@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AGSC 2200 — Attendance &amp; Live Quizzes</title>
+  <title>Soil Science Courses — Attendance &amp; Live Quizzes</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
@@ -12,16 +12,17 @@
         extend: {
           colors: {
             soil: {
-              50: '#f5f7f2',
-              100: '#e7ede0',
-              200: '#cfdcc2',
-              300: '#adc398',
-              400: '#85a36b',
-              500: '#5f8046',
-              600: '#496534',
-              700: '#394f2a',
-              800: '#2f4024',
-              900: '#27351f',
+              50:  'rgb(var(--theme-50) / <alpha-value>)',
+              100: 'rgb(var(--theme-100) / <alpha-value>)',
+              200: 'rgb(var(--theme-200) / <alpha-value>)',
+              300: 'rgb(var(--theme-300) / <alpha-value>)',
+              400: 'rgb(var(--theme-400) / <alpha-value>)',
+              500: 'rgb(var(--theme-500) / <alpha-value>)',
+              600: 'rgb(var(--theme-600) / <alpha-value>)',
+              700: 'rgb(var(--theme-700) / <alpha-value>)',
+              800: 'rgb(var(--theme-800) / <alpha-value>)',
+              900: 'rgb(var(--theme-900) / <alpha-value>)',
+              950: 'rgb(var(--theme-950) / <alpha-value>)',
             },
             tsu: {
               blue: '#00539B',
@@ -33,6 +34,19 @@
     };
   </script>
   <style>
+    :root {
+      --theme-50: 245 247 242;
+      --theme-100: 231 237 224;
+      --theme-200: 207 220 194;
+      --theme-300: 173 195 152;
+      --theme-400: 133 163 107;
+      --theme-500: 95 128 70;
+      --theme-600: 73 101 52;
+      --theme-700: 57 79 42;
+      --theme-800: 47 64 36;
+      --theme-900: 39 53 31;
+      --theme-950: 25 36 19;
+    }
     body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -48,12 +62,15 @@
   <!-- Top Navigation Bar -->
   <header class="bg-soil-900 text-white shadow-md sticky top-0 z-40 no-print">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-soil-600 flex items-center justify-center font-bold text-lg shadow-inner border border-soil-400/40">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="headerCourseIcon" class="w-10 h-10 rounded-xl bg-soil-600 flex items-center justify-center font-bold text-lg shadow-inner border border-soil-400/40 shrink-0">
           🌱
         </div>
-        <div>
-          <h1 id="headerCourseTitle" class="font-bold text-base sm:text-lg leading-tight">AGSC 2200: Fundamentals of Soil Science</h1>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 id="headerCourseTitle" class="font-bold text-base sm:text-lg leading-tight truncate">AGSC 2200: Fundamentals of Soil Science</h1>
+            <span id="headerTermBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-soil-700 text-soil-100 border border-soil-500/40 shrink-0">Spring 2027</span>
+          </div>
           <p id="headerSubTitle" class="text-xs text-soil-200 flex items-center gap-2">
             <span id="headerLocation">AITC Center</span>
             <span>•</span>
@@ -75,20 +92,14 @@
     </div>
   </header>
 
-  <!-- Config Warning Banner (shown only if placeholder config is still in place) -->
+  <!-- Config Warning Banner -->
   <div id="configWarningBanner" class="hidden max-w-4xl mx-auto mt-6 px-4 w-full">
     <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-6 shadow-sm">
       <div class="flex items-start gap-3">
         <div class="text-2xl">⚙️</div>
         <div class="space-y-2 text-sm text-amber-950">
-          <h2 class="text-lg font-bold">One Quick Step Left: Paste Your Firebase Config</h2>
-          <p>This app is ready for production, but it still has placeholder values in <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono">firebaseConfig</code>.</p>
-          <ol class="list-decimal pl-5 space-y-1">
-            <li>Open <strong>index.html</strong> in Notepad or VS Code.</li>
-            <li>Scroll down to <strong>STEP 1: PASTE YOUR FIREBASE CONFIG BELOW</strong> near the bottom script section.</li>
-            <li>Replace the 6 placeholder strings with the values from <strong>Firebase Console → Project settings → Your apps → AGSC2200 Web</strong>.</li>
-            <li>Save the file and upload it to GitHub Pages.</li>
-          </ol>
+          <h2 class="text-lg font-bold">Firebase Config Missing</h2>
+          <p>Paste your Firebase configuration values into <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono">firebaseConfig</code> inside <strong>index.html</strong>.</p>
         </div>
       </div>
     </div>
@@ -103,6 +114,18 @@
     <!-- ======================= STUDENT VIEW ======================= -->
     <section id="studentView" class="max-w-2xl mx-auto space-y-5 fade-in">
 
+      <!-- Student Course Selector Strip (shown only when >1 active course exists) -->
+      <div id="studentCourseSwitcherWrap" class="hidden bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Select Course</span>
+        <select id="studentCourseSelect" class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-semibold text-soil-900 bg-slate-50 focus:ring-2 focus:ring-soil-500 outline-none max-w-full">
+        </select>
+      </div>
+
+      <!-- Archived Course Banner -->
+      <div id="studentArchivedNotice" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 text-sm text-amber-900">
+        📦 This semester's course is archived. Check with your instructor for the active semester link.
+      </div>
+
       <!-- Active Session Status Banner -->
       <div id="studentSessionCard" class="rounded-2xl p-5 border shadow-sm bg-white">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -111,7 +134,7 @@
               Checking schedule...
             </span>
             <h2 id="studentSessionTitle" class="text-xl font-bold mt-2 text-slate-900">Class Schedule</h2>
-            <p id="studentSessionDesc" class="text-sm text-slate-600 mt-0.5">Mon/Wed/Fri Lecture 9:10 AM (10 min window) • Mon Lab 2:00 PM (15 min window)</p>
+            <p id="studentSessionDesc" class="text-sm text-slate-600 mt-0.5">--</p>
           </div>
           <div class="text-right">
             <div id="studentCountdownLabel" class="text-xs uppercase tracking-wide text-slate-500 font-medium">Window</div>
@@ -119,14 +142,14 @@
           </div>
         </div>
         <div id="studentTestModeNotice" class="hidden mt-3 text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 rounded-xl px-3 py-2 font-medium">
-          🧪 Instructor Test Mode is active — geofence check is simulated as inside AITC Center.
+          🧪 Instructor Test Mode is active — geofence check is simulated as inside the classroom.
         </div>
       </div>
 
-      <!-- Student Registration Card (if not registered on this device) -->
+      <!-- Student Registration Card -->
       <div id="studentRegCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-        <h3 class="text-lg font-bold text-slate-900">Student Registration / Sign In</h3>
-        <p class="text-sm text-slate-600 mt-1">Register once with your student info. Your phone will remember you for one-tap attendance and live quizzes.</p>
+        <h3 class="text-lg font-bold text-slate-900">Student Registration — <span id="regCourseLabel">AGSC 2200</span></h3>
+        <p class="text-sm text-slate-600 mt-1">Register once for this course. Your phone will remember you for one-tap attendance and live quizzes.</p>
         <form id="studentRegForm" class="mt-4 space-y-4">
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
@@ -217,10 +240,9 @@
         </div>
       </div>
 
-      <!-- Upcoming Schedule Footer Card -->
-      <div class="bg-white/80 rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 flex flex-wrap justify-between gap-2">
-        <div><strong>Lectures:</strong> Mon, Wed, Fri • 9:10 AM – 10:05 AM CT (<span id="schedLecGrace">10</span> min check-in window)</div>
-        <div><strong>Lab:</strong> Mon • 2:00 PM – 5:00 PM CT (<span id="schedLabGrace">15</span> min check-in window)</div>
+      <!-- Dynamic Schedule Summary Footer Card -->
+      <div id="studentScheduleFooter" class="bg-white/80 rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 flex flex-wrap justify-between gap-2">
+        <div>Loading schedule...</div>
       </div>
     </section>
 
@@ -257,8 +279,31 @@
     <!-- ======================= INSTRUCTOR PORTAL ======================= -->
     <section id="instructorPortalView" class="hidden space-y-5 fade-in">
 
-      <!-- Instructor Top Bar -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+      <!-- Instructor Course & Semester Switcher Bar -->
+      <div class="bg-soil-50 border border-soil-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-xs font-bold uppercase tracking-wide text-soil-800">Active Course / Term:</span>
+          <select id="instCourseSelect" class="rounded-xl border border-soil-300 bg-white px-3.5 py-2 text-sm font-bold text-soil-900 shadow-sm focus:ring-2 focus:ring-soil-500 outline-none">
+          </select>
+          <span id="instDefaultCoursePill" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+            ★ Default Landing Course
+          </span>
+          <span id="instArchivedPill" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+            📦 Archived
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="openNewCourseModalBtn" class="text-xs font-semibold bg-soil-800 hover:bg-soil-900 text-white px-3.5 py-2 rounded-xl shadow-sm transition">
+            + New Course / Semester
+          </button>
+          <button id="instLogoutBtn" class="text-xs font-semibold text-red-700 bg-white hover:bg-red-50 border border-red-200 px-3 py-2 rounded-xl transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- Instructor Tabs Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-3 no-print">
         <div class="flex flex-wrap items-center gap-2">
           <button data-tab="live" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-soil-800 text-white transition">
             📡 Live &amp; Override
@@ -270,15 +315,10 @@
             📊 Roster &amp; Gradebook
           </button>
           <button data-tab="settings" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            ⚙️ Settings &amp; QR
+            ⚙️ Schedule, Settings &amp; QR
           </button>
         </div>
-        <div class="flex items-center gap-3">
-          <span id="instSignedInEmail" class="text-xs text-slate-500 hidden sm:inline">fogunmok@tnstate.edu</span>
-          <button id="instLogoutBtn" class="text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-lg transition">
-            Sign Out
-          </button>
-        </div>
+        <span id="instSignedInEmail" class="text-xs text-slate-500 hidden sm:inline">fogunmok@tnstate.edu</span>
       </div>
 
       <!-- TAB 1: LIVE & OVERRIDE -->
@@ -319,13 +359,13 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">Session Type</label>
               <select id="overrideType" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
                 <option value="lecture">Lecture</option>
                 <option value="lab">Lab</option>
-                <option value="special">Makeup / Special</option>
+                <option value="special">Makeup / Field Day</option>
               </select>
             </div>
             <div>
@@ -338,8 +378,15 @@
               </select>
             </div>
             <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Geo-Wall Location</label>
+              <select id="overrideLocationSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="default">Course Default</option>
+                <option value="live_gps">📍 Use My Current GPS Now</option>
+              </select>
+            </div>
+            <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">Optional Label</label>
-              <input id="overrideLabel" type="text" placeholder="e.g., Test Session"
+              <input id="overrideLabel" type="text" placeholder="e.g., Field Trip / Room 207"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <button id="openOverrideBtn" class="bg-soil-700 hover:bg-soil-800 text-white font-semibold py-2 px-4 rounded-xl text-sm transition">
@@ -438,13 +485,13 @@
               <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Delivery Mode</label>
                 <select id="csvQuizMode" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
-                  <option value="live">Live iClicker (1 question at a time)</option>
                   <option value="timed">Timed Multi-Question Quiz</option>
+                  <option value="live">Live iClicker (1 question at a time)</option>
                 </select>
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Timed Duration (min)</label>
-                <input id="csvQuizDuration" type="number" min="1" max="180" value="10"
+                <input id="csvQuizDuration" type="number" min="1" max="180" value="15"
                   class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               </div>
               <div>
@@ -455,7 +502,25 @@
               <div class="flex items-end pb-1">
                 <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                   <input id="csvRequireGeo" type="checkbox" checked class="w-4 h-4 rounded text-soil-700" />
-                  Require 250 m Geo-Wall
+                  Require Geo-Wall
+                </label>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Timed Quiz Anti-Cheating Options</div>
+              <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-700">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="csvShuffleQ" type="checkbox" checked class="w-4 h-4 rounded text-soil-700" />
+                  Shuffle Questions
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="csvShuffleOpt" type="checkbox" checked class="w-4 h-4 rounded text-soil-700" />
+                  Shuffle Choices (A–D)
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="csvOneAtATime" type="checkbox" checked class="w-4 h-4 rounded text-soil-700" />
+                  1 Question at a Time (1 of N)
                 </label>
               </div>
             </div>
@@ -465,7 +530,7 @@
             </div>
             <div id="csvUploadPreview" class="hidden text-xs bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-900"></div>
             <button id="saveCsvQuizBtn" disabled class="w-full bg-soil-700 hover:bg-soil-800 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-xl text-sm transition">
-              Save Uploaded Quiz to Library
+              Save Uploaded Quiz to Current Course
             </button>
           </div>
 
@@ -473,7 +538,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
             <h3 class="font-bold text-slate-900">Quick Manual Quiz / Poll Builder</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input id="manQuizTitle" type="text" placeholder="Quiz Title (e.g., Week 3 Soil Texture)"
+              <input id="manQuizTitle" type="text" placeholder="Quiz Title (e.g., Week 3 Darcy's Law)"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               <select id="manQuizMode" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
                 <option value="live">Live iClicker (1 question at a time)</option>
@@ -495,6 +560,20 @@
                   Geo-Wall
                 </label>
               </div>
+            </div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="manShuffleQ" type="checkbox" checked class="w-3.5 h-3.5 rounded text-soil-700" />
+                Shuffle Qs
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="manShuffleOpt" type="checkbox" checked class="w-3.5 h-3.5 rounded text-soil-700" />
+                Shuffle A–D
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="manOneAtATime" type="checkbox" checked class="w-3.5 h-3.5 rounded text-soil-700" />
+                1 at a Time
+              </label>
             </div>
 
             <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
@@ -524,16 +603,29 @@
             <div id="manualDraftList" class="text-xs text-slate-500 space-y-1 max-h-32 overflow-y-auto">No questions drafted yet.</div>
             <button id="saveManualQuizBtn" type="button" disabled
               class="w-full bg-soil-700 hover:bg-soil-800 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-xl text-sm transition">
-              Save Manual Quiz to Library
+              Save Manual Quiz to Current Course
             </button>
           </div>
         </div>
 
-        <!-- Quiz Library -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h3 class="font-bold text-slate-900 mb-3">Quiz &amp; Poll Library</h3>
+        <!-- Quiz Library for Current Course -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-slate-900">Quiz &amp; Poll Library — <span id="quizLibCourseLabel" class="text-soil-700">AGSC 2200</span></h3>
+          </div>
           <div id="quizLibraryList" class="space-y-3 text-sm text-slate-500">
-            No quizzes saved yet. Upload a CSV or add one above.
+            No quizzes saved for this course yet.
+          </div>
+
+          <!-- Reusable Quiz Bank (Copy from other courses / semesters) -->
+          <div id="reuseQuizBankWrap" class="hidden pt-4 border-t border-slate-200 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Reuse Quiz From Another Semester or Course</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="reuseQuizSelect" class="flex-1 min-w-[220px] rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50"></select>
+              <button id="cloneQuizBtn" type="button" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">
+                📋 Copy to Current Course
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -543,7 +635,7 @@
         <!-- Export Bar -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="font-bold text-slate-900">Exports &amp; Gradebook</h3>
+            <h3 class="font-bold text-slate-900">Exports &amp; Gradebook — <span id="logsCourseLabel" class="text-soil-700">AGSC 2200</span></h3>
             <p class="text-xs text-slate-500">Download spreadsheets ready for eLearn / D2L / Excel.</p>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -588,7 +680,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 class="font-bold text-slate-900">Student Roster, Attendance % &amp; Quiz Scores</h3>
             <button id="clearDeviceLocksBtn" class="text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-lg">
-              Reset Today's Device Locks
+              Reset Course Device Locks
             </button>
           </div>
           <div class="overflow-x-auto">
@@ -612,74 +704,128 @@
         </div>
       </div>
 
-      <!-- TAB 4: SETTINGS & QR CODE -->
+      <!-- TAB 4: SCHEDULE, SETTINGS & QR CODE -->
       <div id="tab-settings" class="inst-tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <!-- Geofence & Schedule Settings -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <h3 class="font-bold text-slate-900 text-lg">Course &amp; Geo-Wall Settings</h3>
+        <!-- Course Details, Schedule Builder & Geofence -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-slate-900 text-lg">Course, Schedule &amp; Geo-Wall</h3>
+            <span id="settingsCourseIdTag" class="text-[11px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">--</span>
+          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Course Code &amp; Name</label>
-              <input id="setCourseName" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Course Code</label>
+              <input id="setCourseCode" type="text" placeholder="AGSC 2200" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Course Title</label>
+              <input id="setCourseTitle" type="text" placeholder="Fundamentals of Soil Science" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Semester / Term</label>
+              <input id="setCourseTerm" type="text" placeholder="Spring 2027" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="sm:col-span-2">
               <label class="block text-xs font-medium text-slate-600 mb-1">Building / Location Name</label>
-              <input id="setLocationName" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <input id="setLocationName" type="text" placeholder="AITC Center" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
           </div>
 
+          <!-- Course Color Theme & Icon Picker -->
+          <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/60">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900">Course Interface Color &amp; Icon</h4>
+                <p class="text-[11px] text-slate-500">Gives this course its own visual identity across headers, buttons, and QR codes.</p>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer bg-white border border-slate-300 rounded-lg px-2.5 py-1">
+                <span>Custom:</span>
+                <input id="setCustomColor" type="color" value="#394f2a" class="w-5 h-5 border-0 p-0 bg-transparent cursor-pointer" />
+              </label>
+            </div>
+            <div id="settingsColorSwatches" class="flex flex-wrap gap-2"></div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-[11px] font-medium text-slate-500 mr-1">Icon:</span>
+              <div id="settingsIconPicker" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Dynamic Weekly Schedule Builder -->
+          <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/60">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900">Automated Weekly Schedule (Central Time)</h4>
+                <p class="text-[11px] text-slate-500">Attendance opens automatically at each slot's start time and closes after the grace window.</p>
+              </div>
+              <button id="addScheduleSlotBtn" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg shrink-0">
+                + Add Slot
+              </button>
+            </div>
+            <div id="scheduleSlotsContainer" class="space-y-3"></div>
+          </div>
+
+          <!-- Default Course GPS Calibration -->
           <div class="bg-soil-50 border border-soil-200 rounded-xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-sm font-bold text-soil-900">AITC Center GPS Coordinates</span>
+              <span class="text-sm font-bold text-soil-900">Default Course GPS Coordinates</span>
               <button id="calibrateGpsBtn" type="button" class="text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
                 📍 Use My Current GPS
               </button>
             </div>
             <div class="grid grid-cols-3 gap-2">
               <div>
-                <label class="block text-[11px] text-slate-600 mb-1">Latitude</label>
-                <input id="setLat" type="number" step="0.000001" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono bg-white" />
+                <label class="block text-[11px] text-slate-600 mb-1">Latitude (or paste Lat, Lng)</label>
+                <input id="setLat" type="text" inputmode="decimal" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono bg-white" />
               </div>
               <div>
                 <label class="block text-[11px] text-slate-600 mb-1">Longitude</label>
-                <input id="setLng" type="number" step="0.000001" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono bg-white" />
+                <input id="setLng" type="text" inputmode="decimal" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono bg-white" />
               </div>
               <div>
                 <label class="block text-[11px] text-slate-600 mb-1">Radius (meters)</label>
                 <input id="setRadius" type="number" min="25" max="5000" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono bg-white" />
               </div>
             </div>
-            <p class="text-[11px] text-soil-800">Tip: Stand inside the AITC lecture hall before Day 1 and tap <strong>Use My Current GPS</strong>, then click Save Settings.</p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">MWF Lecture Grace (min)</label>
-              <input id="setLecGrace" type="number" min="1" max="55" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Mon Lab Grace (min)</label>
-              <input id="setLabGrace" type="number" min="1" max="120" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            </div>
+            <p class="text-[11px] text-soil-800">Used for all slots unless a slot sets its own room (like Lab in Lawson Hall 207). Stand in the room and tap <strong>Use My Current GPS</strong>, or right-click the building in Google Maps and paste <code>lat, lng</code> into Latitude.</p>
           </div>
 
           <button id="saveSettingsBtn" class="w-full bg-soil-800 hover:bg-soil-900 text-white font-semibold py-2.5 rounded-xl text-sm transition">
-            Save Settings
+            Save Course &amp; Schedule Settings
           </button>
+
+          <!-- Semester Lifecycle Actions -->
+          <div class="pt-4 border-t border-slate-200 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Semester Lifecycle Controls</div>
+            <div class="flex flex-wrap gap-2">
+              <button id="setDefaultCourseBtn" type="button" class="text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-2 rounded-xl">
+                ★ Set as Default Landing Course
+              </button>
+              <button id="cloneForNextSemBtn" type="button" class="text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-3 py-2 rounded-xl">
+                📋 Clone for Next Semester
+              </button>
+              <button id="toggleArchiveCourseBtn" type="button" class="text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 px-3 py-2 rounded-xl">
+                📦 Archive Course
+              </button>
+              <button id="deleteCourseBtn" type="button" class="text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-3 py-2 rounded-xl">
+                Delete Course
+              </button>
+            </div>
+          </div>
         </div>
 
-        <!-- Day-1 QR Code Card -->
+        <!-- Day-1 Course QR Code Card -->
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col items-center justify-between text-center space-y-4">
           <div>
-            <h3 class="font-bold text-slate-900 text-lg">Day-1 Classroom QR Code</h3>
-            <p class="text-xs text-slate-500 mt-1">Project this on your syllabus slide so students can bookmark the app.</p>
+            <h3 class="font-bold text-slate-900 text-lg">Direct Classroom QR Code</h3>
+            <p id="qrCourseSubtitle" class="text-xs text-slate-500 mt-1">Links students straight into this specific course and semester.</p>
           </div>
           <div id="qrCodeBox" class="p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-inner min-h-[212px] min-w-[212px] flex items-center justify-center"></div>
           <div class="w-full space-y-2">
+            <label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">Direct Link (for Syllabus or Google Site Button)</label>
             <input id="qrUrlInput" type="text" class="w-full text-center text-xs font-mono rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" />
             <div class="flex gap-2 justify-center no-print">
-              <button id="copyUrlBtn" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl">Copy Link</button>
+              <button id="copyUrlBtn" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl">Copy Direct Link</button>
               <button id="printQrBtn" class="text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3.5 py-2 rounded-xl">Print / Save PDF</button>
             </div>
           </div>
@@ -689,12 +835,70 @@
     </section>
   </main>
 
+  <!-- ======================= NEW COURSE / SEMESTER MODAL ======================= -->
+  <div id="newCourseModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Create New Course / Semester</h3>
+        <button id="closeNewCourseModalBtn" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <form id="newCourseForm" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Course Code</label>
+            <input id="ncCode" type="text" required placeholder="e.g., AGSC 5700" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Semester / Term</label>
+            <input id="ncTerm" type="text" required placeholder="e.g., Fall 2027" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Course Title</label>
+          <input id="ncTitle" type="text" required placeholder="e.g., Environmental Soil Physics" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Building / Location</label>
+          <input id="ncLocation" type="text" required value="AITC Center" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-700">Course Interface Color</label>
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+              <span>Custom:</span>
+              <input id="ncCustomColor" type="color" value="#1e40af" class="w-5 h-5 border-0 p-0 bg-transparent cursor-pointer" />
+            </label>
+          </div>
+          <div id="ncColorSwatches" class="flex flex-wrap gap-2"></div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+            <span class="text-[11px] text-slate-500 mr-1">Icon:</span>
+            <div id="ncIconPicker" class="flex flex-wrap gap-1"></div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Copy Schedule &amp; GPS From (Optional)</label>
+          <select id="ncCopyFrom" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">Start with a blank schedule</option>
+          </select>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <input id="ncCopyQuizzes" type="checkbox" class="w-4 h-4 rounded text-soil-700" />
+          Also copy quizzes &amp; answer keys from selected course (fresh empty grades)
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelNewCourseBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-soil-800 hover:bg-soil-900 text-white">Create Course</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ======================= PROJECTOR FULLSCREEN OVERLAY ======================= -->
   <div id="projectorOverlay" class="hidden projector-overlay p-6 sm:p-10">
     <div class="max-w-5xl mx-auto space-y-6">
       <div class="flex items-center justify-between gap-4 border-b border-slate-700 pb-4">
         <div>
-          <div class="text-xs uppercase tracking-widest text-emerald-400 font-bold">AGSC 2200 • Live Poll</div>
+          <div id="projCourseTag" class="text-xs uppercase tracking-widest text-emerald-400 font-bold">Live Poll</div>
           <h2 id="projTitle" class="text-2xl sm:text-3xl font-bold mt-1">--</h2>
         </div>
         <button id="closeProjectorBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-600">
@@ -722,6 +926,7 @@
       setDoc,
       updateDoc,
       deleteDoc,
+      deleteField,
       collection,
       onSnapshot,
       getDocs,
@@ -742,58 +947,400 @@
     };
 
     const INSTRUCTOR_EMAIL = "fogunmok@tnstate.edu";
+    const LEGACY_COURSE_ID = "agsc2200-sp27";
+    const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const COURSE_ICONS = ["🌱", "💧", "🪨", "🧪", "🔬", "🌾", "🌍", "📊"];
+
+    const COURSE_THEMES = {
+      soil: {
+        name: "Soil Green",
+        hex: "#394f2a",
+        qrHex: "#27351f",
+        shades: {
+          50: "245 247 242", 100: "231 237 224", 200: "207 220 194", 300: "173 195 152",
+          400: "133 163 107", 500: "95 128 70", 600: "73 101 52", 700: "57 79 42",
+          800: "47 64 36", 900: "39 53 31", 950: "25 36 19"
+        }
+      },
+      navy: {
+        name: "Hydrology Blue",
+        hex: "#1d4ed8",
+        qrHex: "#172554",
+        shades: {
+          50: "239 246 255", 100: "219 234 254", 200: "191 219 254", 300: "147 197 253",
+          400: "96 165 250", 500: "59 130 246", 600: "37 99 235", 700: "29 78 216",
+          800: "30 64 175", 900: "30 58 138", 950: "23 37 84"
+        }
+      },
+      terracotta: {
+        name: "Clay Terracotta",
+        hex: "#b45309",
+        qrHex: "#451a03",
+        shades: {
+          50: "255 247 237", 100: "255 237 213", 200: "254 215 170", 300: "253 186 116",
+          400: "251 146 60", 500: "234 88 12", 600: "194 65 12", 700: "154 52 18",
+          800: "124 45 18", 900: "102 36 14", 950: "67 20 7"
+        }
+      },
+      teal: {
+        name: "Watershed Teal",
+        hex: "#0f766e",
+        qrHex: "#134e4a",
+        shades: {
+          50: "240 253 250", 100: "204 251 241", 200: "153 246 228", 300: "94 234 212",
+          400: "45 212 191", 500: "20 184 166", 600: "13 148 136", 700: "15 118 110",
+          800: "17 94 89", 900: "19 78 74", 950: "4 47 46"
+        }
+      },
+      plum: {
+        name: "Deep Plum",
+        hex: "#6d28d9",
+        qrHex: "#3b0764",
+        shades: {
+          50: "245 243 255", 100: "237 233 254", 200: "221 214 254", 300: "196 181 253",
+          400: "167 139 250", 500: "139 92 246", 600: "124 58 237", 700: "109 40 217",
+          800: "91 33 182", 900: "76 29 149", 950: "46 16 101"
+        }
+      },
+      crimson: {
+        name: "Crimson Red",
+        hex: "#9f1239",
+        qrHex: "#4c0519",
+        shades: {
+          50: "255 241 242", 100: "255 228 230", 200: "254 205 211", 300: "253 164 175",
+          400: "251 113 133", 500: "244 63 94", 600: "225 29 72", 700: "190 18 60",
+          800: "159 18 57", 900: "136 19 55", 950: "76 5 25"
+        }
+      },
+      amber: {
+        name: "Harvest Ochre",
+        hex: "#92400e",
+        qrHex: "#451a03",
+        shades: {
+          50: "255 251 235", 100: "254 243 199", 200: "253 230 138", 300: "252 211 77",
+          400: "251 191 36", 500: "217 119 6", 600: "180 83 9", 700: "146 64 14",
+          800: "120 53 15", 900: "98 42 12", 950: "69 26 3"
+        }
+      },
+      slate: {
+        name: "Graphite Slate",
+        hex: "#334155",
+        qrHex: "#0f172a",
+        shades: {
+          50: "248 250 252", 100: "241 245 249", 200: "226 232 240", 300: "203 213 225",
+          400: "148 163 184", 500: "100 116 139", 600: "71 85 105", 700: "51 65 85",
+          800: "30 41 59", 900: "15 23 42", 950: "2 6 23"
+        }
+      }
+    };
 
     // =========================================================================
-    // DEFAULT COURSE SETTINGS (AGSC 2200 @ AITC Center, Central Time)
+    // DEFAULT MULTI-COURSE / MULTI-SEMESTER HUB
     // =========================================================================
-    const DEFAULT_SETTINGS = {
-      courseName: "AGSC 2200: Fundamentals of Soil Science",
-      locationName: "AITC Center",
-      lat: 36.167800,
-      lng: -86.827700,
-      radiusMeters: 250,
-      lectureGraceMinutes: 10,
-      labGraceMinutes: 15,
-      requireRoomCode: false,
-      roomCode: "2200",
-      testModeGeofence: false,
-      overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 },
-      activeQuizId: null
-    };
+    function createDefaultHub() {
+      return {
+        defaultCourseId: "agsc2200-sp27",
+        courses: {
+          "agsc2200-sp27": {
+            id: "agsc2200-sp27",
+            code: "AGSC 2200",
+            title: "Fundamentals of Soil Science",
+            term: "Spring 2027",
+            theme: "soil",
+            icon: "🌱",
+            locationName: "AITC Center",
+            lat: 36.167800,
+            lng: -86.827700,
+            radiusMeters: 250,
+            archived: false,
+            schedules: [
+              { id: "sch_2200_lec", type: "lecture", label: "Lecture", days: ["Mon", "Wed", "Fri"], startTime: "09:10", endTime: "10:05", graceMinutes: 10 },
+              { id: "sch_2200_lab", type: "lab", label: "Lab", days: ["Mon"], startTime: "14:00", endTime: "17:00", graceMinutes: 15, useCustomLocation: true, locationName: "Lawson Hall 207", lat: 36.167800, lng: -86.827700, radiusMeters: 250 }
+            ],
+            requireRoomCode: false,
+            roomCode: "2200",
+            testModeGeofence: false,
+            overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 },
+            activeQuizId: null,
+            createdAtMs: 1735689600000
+          },
+          "agsc5700-fa27": {
+            id: "agsc5700-fa27",
+            code: "AGSC 5700",
+            title: "Environmental Soil Physics",
+            term: "Fall 2027",
+            theme: "navy",
+            icon: "💧",
+            locationName: "AITC Center",
+            lat: 36.167800,
+            lng: -86.827700,
+            radiusMeters: 250,
+            archived: false,
+            schedules: [
+              { id: "sch_5700_lec", type: "lecture", label: "Lecture", days: ["Tue", "Thu"], startTime: "10:00", endTime: "11:25", graceMinutes: 10 }
+            ],
+            requireRoomCode: false,
+            roomCode: "5700",
+            testModeGeofence: false,
+            overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 },
+            activeQuizId: null,
+            createdAtMs: 1735689601000
+          }
+        }
+      };
+    }
 
     // =========================================================================
     // GLOBAL APP STATE
     // =========================================================================
+    const urlCourseParam = new URLSearchParams(window.location.search).get("course");
+
     const state = {
       configured: !firebaseConfig.apiKey.startsWith("PASTE_YOUR_"),
       user: null,
       isInstructor: false,
       currentView: "student", // "student" | "instructor"
-      settings: { ...DEFAULT_SETTINGS },
-      studentProfile: loadLocalProfile(),
+      hub: createDefaultHub(),
+      hubBootstrapped: false,
+      selectedCourseId: urlCourseParam || "agsc2200-sp27",
+      userPickedCourse: Boolean(urlCourseParam),
+      studentProfile: null,
       deviceId: getOrCreateDeviceId(),
       activeSession: null,
-      studentCheckedInMap: {}, // { sessionKey: attendanceDoc }
+      studentCheckedInMap: {}, // { `${courseId}__${sessionKey}`: attendanceDoc }
       activeQuiz: null,
+      activeQuizIdSubscribed: null,
       studentQuizSubmission: null,
-      studentTimedDraft: {}, // { qIndex: 'A' }
-      // Instructor live collections
-      roster: [],
-      attendance: [],
-      quizzes: [],
-      quizKeys: {}, // { quizId: { answers, points } }
-      quizSubmissions: [],
+      studentTimedDraft: {}, // { origQIndex: canonicalLetter }
+      studentTimedStep: 0,
+      studentTimedQuizKey: null,
+      // Instructor live collections (all courses; filtered by selectedCourseId in UI)
+      allRoster: [],
+      allAttendance: [],
+      allQuizzes: [],
+      quizKeys: {},
+      allQuizSubmissions: [],
       instructorUnsubs: [],
       activeQuizUnsub: null,
       showLiveBars: false,
       csvParsedQuiz: null,
-      manualDraftQuestions: []
+      manualDraftQuestions: [],
+      editingSchedules: [], // working copy of schedule slots in Settings tab
+      editingTheme: "soil",
+      editingCustomColor: "#394f2a",
+      editingIcon: "🌱",
+      ncTheme: "terracotta",
+      ncCustomColor: "#b45309",
+      ncIcon: "🌱"
     };
 
     let app, auth, db;
 
     // =========================================================================
-    // HELPERS: LOCAL STORAGE, CENTRAL TIME, HAVERSINE, CSV, TOASTS
+    // COURSE & FILTER HELPERS
+    // =========================================================================
+    function getCourse() {
+      const courses = state.hub?.courses || {};
+      if (courses[state.selectedCourseId]) return courses[state.selectedCourseId];
+      if (courses[state.hub.defaultCourseId]) {
+        state.selectedCourseId = state.hub.defaultCourseId;
+        return courses[state.selectedCourseId];
+      }
+      const firstId = Object.keys(courses)[0];
+      if (firstId) {
+        state.selectedCourseId = firstId;
+        return courses[firstId];
+      }
+      const fallback = createDefaultHub();
+      state.hub = fallback;
+      state.selectedCourseId = fallback.defaultCourseId;
+      return fallback.courses[fallback.defaultCourseId];
+    }
+
+    function getSortedCourses(includeArchived = true) {
+      const list = Object.values(state.hub?.courses || {});
+      return list
+        .filter((c) => includeArchived || !c.archived)
+        .sort((a, b) => {
+          if (a.id === state.hub.defaultCourseId) return -1;
+          if (b.id === state.hub.defaultCourseId) return 1;
+          if (Boolean(a.archived) !== Boolean(b.archived)) return a.archived ? 1 : -1;
+          return (a.code || "").localeCompare(b.code || "") || (b.createdAtMs || 0) - (a.createdAtMs || 0);
+        });
+    }
+
+    function getCourseDisplayName(c) {
+      if (!c) return "Course";
+      return c.code && c.title ? `${c.code}: ${c.title}` : c.title || c.code || c.id;
+    }
+
+    function getCourseShortLabel(c) {
+      if (!c) return "Course";
+      return `${c.code || c.title}${c.term ? " (" + c.term + ")" : ""}`;
+    }
+
+    function docCourseId(d) {
+      return d?.courseId || LEGACY_COURSE_ID;
+    }
+
+    function getCurrentRoster() {
+      const cid = getCourse().id;
+      return state.allRoster.filter((r) => docCourseId(r) === cid);
+    }
+
+    function getCurrentAttendance() {
+      const cid = getCourse().id;
+      return state.allAttendance.filter((a) => docCourseId(a) === cid);
+    }
+
+    function getCurrentQuizzes() {
+      const cid = getCourse().id;
+      return state.allQuizzes.filter((q) => docCourseId(q) === cid);
+    }
+
+    function getOtherCourseQuizzes() {
+      const cid = getCourse().id;
+      return state.allQuizzes.filter((q) => docCourseId(q) !== cid);
+    }
+
+    function getCurrentQuizSubmissions() {
+      const quizIds = new Set(getCurrentQuizzes().map((q) => q.id));
+      return state.allQuizSubmissions.filter((s) => quizIds.has(s.quizId));
+    }
+
+    function slugifyCourseId(code, term) {
+      const raw = `${code || "course"}-${term || Date.now()}`
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40);
+      let id = raw || "course-" + Date.now();
+      if (state.hub.courses[id]) {
+        id = `${id}-${Math.floor(100 + Math.random() * 900)}`;
+      }
+      return id;
+    }
+
+    function buildDirectCourseUrl(courseId) {
+      const base = window.location.href.split("?")[0].split("#")[0];
+      return `${base}?course=${encodeURIComponent(courseId)}`;
+    }
+
+    // ---- DYNAMIC PER-COURSE COLOR THEME HELPERS ----
+    function hexToRgb(hex) {
+      const clean = String(hex || "").replace("#", "").trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return { r: 57, g: 79, b: 42 };
+      return {
+        r: parseInt(clean.slice(0, 2), 16),
+        g: parseInt(clean.slice(2, 4), 16),
+        b: parseInt(clean.slice(4, 6), 16)
+      };
+    }
+
+    function mixRgb(a, b, weightB) {
+      const r = Math.round(a.r * (1 - weightB) + b.r * weightB);
+      const g = Math.round(a.g * (1 - weightB) + b.g * weightB);
+      const bl = Math.round(a.b * (1 - weightB) + b.b * weightB);
+      return `${r} ${g} ${bl}`;
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+    }
+
+    function buildRampFromHex(hex) {
+      const base = hexToRgb(hex);
+      const white = { r: 255, g: 255, b: 255 };
+      const dark = { r: 10, g: 14, b: 22 };
+      const shades = {
+        50:  mixRgb(base, white, 0.93),
+        100: mixRgb(base, white, 0.85),
+        200: mixRgb(base, white, 0.70),
+        300: mixRgb(base, white, 0.50),
+        400: mixRgb(base, white, 0.28),
+        500: mixRgb(base, white, 0.08),
+        600: mixRgb(base, dark,  0.08),
+        700: mixRgb(base, dark,  0.22),
+        800: mixRgb(base, dark,  0.38),
+        900: mixRgb(base, dark,  0.52),
+        950: mixRgb(base, dark,  0.68)
+      };
+      const qrRgb = {
+        r: base.r * 0.48 + dark.r * 0.52,
+        g: base.g * 0.48 + dark.g * 0.52,
+        b: base.b * 0.48 + dark.b * 0.52
+      };
+      return { shades, qrHex: rgbToHex(qrRgb.r, qrRgb.g, qrRgb.b) };
+    }
+
+    function getCourseThemeMeta(course) {
+      const key = course?.theme || (course?.id?.includes("5700") ? "navy" : "soil");
+      if (key === "custom" && course?.customColor) {
+        const built = buildRampFromHex(course.customColor);
+        return { key: "custom", hex: course.customColor, qrHex: built.qrHex, shades: built.shades };
+      }
+      const preset = COURSE_THEMES[key] || COURSE_THEMES.soil;
+      return { key: COURSE_THEMES[key] ? key : "soil", hex: preset.hex, qrHex: preset.qrHex, shades: preset.shades };
+    }
+
+    function applyThemeVariables(themeKey, customHex = "#394f2a") {
+      const meta =
+        themeKey === "custom"
+          ? { ...buildRampFromHex(customHex), hex: customHex }
+          : COURSE_THEMES[themeKey] || COURSE_THEMES.soil;
+      const root = document.documentElement;
+      Object.entries(meta.shades).forEach(([shade, triplet]) => {
+        root.style.setProperty(`--theme-${shade}`, triplet);
+      });
+    }
+
+    function pickNextUnusedTheme() {
+      const used = new Set(Object.values(state.hub?.courses || {}).map((c) => c.theme || "soil"));
+      const keys = Object.keys(COURSE_THEMES);
+      const free = keys.find((k) => !used.has(k));
+      return free || keys[Object.keys(state.hub?.courses || {}).length % keys.length];
+    }
+
+    function renderColorSwatchPicker(containerId, selectedKey, customHex, onSelect) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = Object.entries(COURSE_THEMES)
+        .map(([k, t]) => {
+          const active = selectedKey === k;
+          return `
+            <button type="button" data-theme-key="${k}" title="${escapeHtml(t.name)}"
+              class="swatch-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition ${
+                active ? "border-slate-900 bg-white ring-2 ring-slate-900/20 shadow-sm text-slate-900" : "border-slate-200 bg-white hover:border-slate-400 text-slate-700"
+              }">
+              <span class="w-4 h-4 rounded-full border border-black/15 shrink-0" style="background:${t.hex}"></span>
+              <span>${escapeHtml(t.name.split(" ")[0])}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      box.querySelectorAll(".swatch-btn").forEach((btn) => {
+        btn.onclick = () => onSelect(btn.dataset.themeKey);
+      });
+    }
+
+    function renderIconPicker(containerId, selectedIcon, onSelect) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = COURSE_ICONS.map((ic) => {
+        const active = selectedIcon === ic;
+        return `<button type="button" data-icon-val="${ic}"
+          class="icon-pick-btn w-8 h-8 rounded-lg border text-base flex items-center justify-center transition ${
+            active ? "border-soil-700 bg-soil-100 ring-2 ring-soil-400" : "border-slate-200 bg-white hover:bg-slate-100"
+          }">${ic}</button>`;
+      }).join("");
+      box.querySelectorAll(".icon-pick-btn").forEach((btn) => {
+        btn.onclick = () => onSelect(btn.dataset.iconVal);
+      });
+    }
+
+    // =========================================================================
+    // HELPERS: LOCAL STORAGE, CENTRAL TIME, HAVERSINE, SHUFFLE, CSV, TOASTS
     // =========================================================================
     function getOrCreateDeviceId() {
       let id = localStorage.getItem("agsc2200_device_id");
@@ -804,19 +1351,41 @@
       return id;
     }
 
-    function loadLocalProfile() {
+    function loadSavedIdentity() {
       try {
-        const raw = localStorage.getItem("agsc2200_student_profile");
+        const raw = localStorage.getItem("agsc_saved_identity") || localStorage.getItem("agsc2200_student_profile");
         return raw ? JSON.parse(raw) : null;
       } catch {
         return null;
       }
     }
 
-    function saveLocalProfile(profile) {
+    function loadLocalProfileForCourse(courseId) {
+      try {
+        const key = `agsc_enrolled_${courseId}`;
+        const raw = localStorage.getItem(key);
+        if (raw) return JSON.parse(raw);
+        // Legacy fallback for AGSC 2200 Spring 2027
+        if (courseId === LEGACY_COURSE_ID) {
+          const leg = localStorage.getItem("agsc2200_student_profile");
+          if (leg) return JSON.parse(leg);
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveLocalProfileForCourse(courseId, profile) {
       state.studentProfile = profile;
-      if (profile) localStorage.setItem("agsc2200_student_profile", JSON.stringify(profile));
-      else localStorage.removeItem("agsc2200_student_profile");
+      const key = `agsc_enrolled_${courseId}`;
+      if (profile) {
+        localStorage.setItem(key, JSON.stringify(profile));
+        localStorage.setItem("agsc_saved_identity", JSON.stringify(profile));
+      } else {
+        localStorage.removeItem(key);
+        if (courseId === LEGACY_COURSE_ID) localStorage.removeItem("agsc2200_student_profile");
+      }
     }
 
     function normalizeStudentId(raw) {
@@ -865,7 +1434,7 @@
       const second = Number(parts.second);
       const dateStr = `${parts.year}-${parts.month}-${parts.day}`;
       return {
-        weekday: parts.weekday, // Mon, Tue, Wed, Thu, Fri, Sat, Sun
+        weekday: parts.weekday,
         dateStr,
         hour,
         minute,
@@ -889,53 +1458,152 @@
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
-    function computeActiveSession() {
+    function formatHHMM12h(hhmm) {
+      if (!hhmm || !hhmm.includes(":")) return hhmm || "";
+      const [hStr, mStr] = hhmm.split(":");
+      const h = Number(hStr);
+      const ampm = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${h12}:${mStr} ${ampm}`;
+    }
+
+    function getDefaultLocation(course = getCourse()) {
+      return {
+        name: course?.locationName || "Campus",
+        lat: Number(course?.lat ?? 36.1678),
+        lng: Number(course?.lng ?? -86.8277),
+        radiusMeters: Number(course?.radiusMeters) || 250
+      };
+    }
+
+    function getSlotLocation(course, slot) {
+      const def = getDefaultLocation(course);
+      if (slot && slot.useCustomLocation) {
+        const lat = Number(slot.lat);
+        const lng = Number(slot.lng);
+        return {
+          name: (slot.locationName || "").trim() || def.name,
+          lat: Number.isFinite(lat) && lat !== 0 ? lat : def.lat,
+          lng: Number.isFinite(lng) && lng !== 0 ? lng : def.lng,
+          radiusMeters: Number(slot.radiusMeters) || def.radiusMeters
+        };
+      }
+      return def;
+    }
+
+    function parseLatLngPair(rawText) {
+      const m = String(rawText || "").trim().match(/^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/);
+      if (!m) return null;
+      return { lat: Number(m[1]), lng: Number(m[2]) };
+    }
+
+    // Returns the active geofence location for attendance OR a quiz taken during class/lab hours
+    function getActiveLocation(course = getCourse()) {
       const now = Date.now();
       const ct = getCentralTimeParts(new Date(now));
-      const s = state.settings;
 
-      // 1. Check Instructor Manual Override first
-      if (s.overrideSession && s.overrideSession.active && s.overrideSession.expiresAt > now) {
+      // 1. Active Manual Override with custom location
+      if (course.overrideSession && course.overrideSession.active && course.overrideSession.expiresAt > now) {
+        const ovLoc = course.overrideSession.location;
+        if (ovLoc && Number.isFinite(Number(ovLoc.lat)) && Number.isFinite(Number(ovLoc.lng))) {
+          return {
+            name: ovLoc.name || course.locationName || "Override Location",
+            lat: Number(ovLoc.lat),
+            lng: Number(ovLoc.lng),
+            radiusMeters: Number(ovLoc.radiusMeters) || Number(course.radiusMeters) || 250
+          };
+        }
+        return getDefaultLocation(course);
+      }
+
+      // 2. Currently in-progress weekly class/lab slot (full startTime -> endTime window so quizzes mid-lab use Lab's room!)
+      const slots = course.schedules || [];
+      for (const sl of slots) {
+        if (!Array.isArray(sl.days) || !sl.days.includes(ct.weekday)) continue;
+        const [sh, sm] = String(sl.startTime || "").split(":").map(Number);
+        if (Number.isNaN(sh) || Number.isNaN(sm)) continue;
+        const startSec = sh * 3600 + sm * 60;
+        let endSec = startSec + (Number(sl.graceMinutes) || 10) * 60;
+        if (sl.endTime && sl.endTime.includes(":")) {
+          const [eh, em] = sl.endTime.split(":").map(Number);
+          if (!Number.isNaN(eh) && !Number.isNaN(em) && eh * 3600 + em * 60 > endSec) {
+            endSec = eh * 3600 + em * 60;
+          }
+        }
+        if (ct.totalSecondsOfDay >= startSec && ct.totalSecondsOfDay < endSec) {
+          return getSlotLocation(course, sl);
+        }
+      }
+
+      return getDefaultLocation(course);
+    }
+
+    function formatScheduleSummary(course) {
+      const slots = course?.schedules || [];
+      if (!slots.length) return "No automated schedule set yet — instructor can open sessions manually or add slots in Settings.";
+      return slots
+        .map((sl) => {
+          const days = (sl.days || []).join("/");
+          const timeRange = sl.endTime ? `${formatHHMM12h(sl.startTime)}–${formatHHMM12h(sl.endTime)}` : formatHHMM12h(sl.startTime);
+          const loc = getSlotLocation(course, sl);
+          return `${sl.label || sl.type} (${loc.name}): ${days || "No days"} ${timeRange} CT (${sl.graceMinutes || 10} min window)`;
+        })
+        .join("  •  ");
+    }
+
+    function computeActiveSession(course = getCourse()) {
+      const now = Date.now();
+      const ct = getCentralTimeParts(new Date(now));
+      const defLoc = getDefaultLocation(course);
+
+      if (course.archived) {
+        return { open: false, isOverride: false, sessionKey: null, sessionDate: ct.dateStr, sessionType: null, label: "Course Archived", remainingMs: 0, location: defLoc };
+      }
+
+      // 1. Manual Override
+      if (course.overrideSession && course.overrideSession.active && course.overrideSession.expiresAt > now) {
+        const ovLoc = course.overrideSession.location;
+        const loc = ovLoc && Number.isFinite(Number(ovLoc.lat)) && Number.isFinite(Number(ovLoc.lng))
+          ? { name: ovLoc.name || defLoc.name, lat: Number(ovLoc.lat), lng: Number(ovLoc.lng), radiusMeters: Number(ovLoc.radiusMeters) || defLoc.radiusMeters }
+          : defLoc;
         return {
           open: true,
           isOverride: true,
-          sessionKey: s.overrideSession.sessionKey,
+          sessionKey: course.overrideSession.sessionKey,
           sessionDate: ct.dateStr,
-          sessionType: s.overrideSession.type || "special",
-          label: s.overrideSession.label || `Manual ${(s.overrideSession.type || "Session").toUpperCase()} Override`,
-          remainingMs: s.overrideSession.expiresAt - now
+          sessionType: course.overrideSession.type || "special",
+          label: course.overrideSession.label || `Manual ${(course.overrideSession.type || "Session").toUpperCase()} Override`,
+          remainingMs: course.overrideSession.expiresAt - now,
+          location: loc
         };
       }
 
-      // 2. Automated Schedule (Central Time)
-      // MWF Lecture: 9:10 AM (550 min) + lectureGraceMinutes (default 10 -> 9:20 AM)
-      const lecStartSec = 9 * 3600 + 10 * 60;
-      const lecEndSec = lecStartSec + (Number(s.lectureGraceMinutes) || 10) * 60;
-      if (["Mon", "Wed", "Fri"].includes(ct.weekday) && ct.totalSecondsOfDay >= lecStartSec && ct.totalSecondsOfDay < lecEndSec) {
-        return {
-          open: true,
-          isOverride: false,
-          sessionKey: `${ct.dateStr}_lecture`,
-          sessionDate: ct.dateStr,
-          sessionType: "lecture",
-          label: `Lecture (${ct.weekday}, ${ct.dateStr})`,
-          remainingMs: (lecEndSec - ct.totalSecondsOfDay) * 1000
-        };
-      }
-
-      // Monday Lab: 2:00 PM (14:00) + labGraceMinutes (default 15 -> 2:15 PM)
-      const labStartSec = 14 * 3600;
-      const labEndSec = labStartSec + (Number(s.labGraceMinutes) || 15) * 60;
-      if (ct.weekday === "Mon" && ct.totalSecondsOfDay >= labStartSec && ct.totalSecondsOfDay < labEndSec) {
-        return {
-          open: true,
-          isOverride: false,
-          sessionKey: `${ct.dateStr}_lab`,
-          sessionDate: ct.dateStr,
-          sessionType: "lab",
-          label: `Lab (Mon, ${ct.dateStr})`,
-          remainingMs: (labEndSec - ct.totalSecondsOfDay) * 1000
-        };
+      // 2. Dynamic Automated Weekly Schedule Slots
+      const slots = course.schedules || [];
+      for (let i = 0; i < slots.length; i++) {
+        const sl = slots[i];
+        if (!Array.isArray(sl.days) || !sl.days.includes(ct.weekday)) continue;
+        const [hStr, mStr] = String(sl.startTime || "").split(":");
+        const h = Number(hStr);
+        const m = Number(mStr);
+        if (Number.isNaN(h) || Number.isNaN(m)) continue;
+        const startSec = h * 3600 + m * 60;
+        const graceSec = (Number(sl.graceMinutes) || 10) * 60;
+        const endSec = startSec + graceSec;
+        if (ct.totalSecondsOfDay >= startSec && ct.totalSecondsOfDay < endSec) {
+          const typeKey = (sl.type || "session").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const timeSuffix = slots.filter((x) => x.type === sl.type).length > 1 ? `_${String(h).padStart(2, "0")}${String(m).padStart(2, "0")}` : "";
+          return {
+            open: true,
+            isOverride: false,
+            sessionKey: `${ct.dateStr}_${typeKey}${timeSuffix}`,
+            sessionDate: ct.dateStr,
+            sessionType: sl.type || "lecture",
+            label: `${sl.label || sl.type || "Class"} (${ct.weekday}, ${ct.dateStr})`,
+            remainingMs: (endSec - ct.totalSecondsOfDay) * 1000,
+            location: getSlotLocation(course, sl)
+          };
+        }
       }
 
       return {
@@ -945,7 +1613,8 @@
         sessionDate: ct.dateStr,
         sessionType: null,
         label: "Attendance Closed",
-        remainingMs: 0
+        remainingMs: 0,
+        location: getActiveLocation(course)
       };
     }
 
@@ -960,14 +1629,18 @@
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function verifyGeofence() {
+    function verifyGeofence(customTarget = null) {
+      const c = getCourse();
+      const target = customTarget || getActiveLocation(c);
       return new Promise((resolve, reject) => {
-        if (state.settings.testModeGeofence) {
+        if (c.testModeGeofence) {
           resolve({
             ok: true,
             distanceMeters: 0,
-            lat: state.settings.lat,
-            lng: state.settings.lng,
+            lat: target.lat,
+            lng: target.lng,
+            targetName: target.name,
+            targetRadius: target.radiusMeters,
             simulated: true
           });
           return;
@@ -979,16 +1652,16 @@
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             const { latitude, longitude, accuracy } = pos.coords;
-            const dist = Math.round(
-              haversineMeters(latitude, longitude, Number(state.settings.lat), Number(state.settings.lng))
-            );
-            const maxR = Number(state.settings.radiusMeters) || 250;
+            const dist = Math.round(haversineMeters(latitude, longitude, Number(target.lat), Number(target.lng)));
+            const maxR = Number(target.radiusMeters) || 250;
             resolve({
               ok: dist <= maxR,
               distanceMeters: dist,
               accuracy: Math.round(accuracy || 0),
               lat: latitude,
               lng: longitude,
+              targetName: target.name,
+              targetRadius: maxR,
               simulated: false
             });
           },
@@ -1005,8 +1678,98 @@
       });
     }
 
-    // Robust CSV parser supporting quoted commas
+    // Deterministic seeded Fisher-Yates shuffle (FNV-1a + Mulberry32)
+    function hashString(str) {
+      let h = 2166136261 >>> 0;
+      const s = String(str || "");
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function seededShuffle(arr, seedStr) {
+      const copy = [...arr];
+      const rng = mulberry32(hashString(seedStr));
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getStudentSeedId() {
+      return state.studentProfile?.studentId || state.deviceId || "student";
+    }
+
+    function getStudentQuestionOrder(quiz) {
+      const n = (quiz?.questions || []).length;
+      const indices = Array.from({ length: n }, (_, i) => i);
+      const shouldShuffle = quiz?.mode === "timed" && (quiz.shuffleQuestions ?? true);
+      if (!shouldShuffle || n <= 1) return indices;
+      return seededShuffle(indices, `${quiz.id}::${getStudentSeedId()}::questions`);
+    }
+
+    function getStudentOptionOrder(quiz, origQIdx, question) {
+      const opts = ["A", "B", "C", "D"].filter((l) => question?.options && question.options[l]);
+      const shouldShuffle = quiz?.mode === "timed" && (quiz.shuffleOptions ?? true);
+      if (!shouldShuffle || opts.length <= 1) return opts;
+      return seededShuffle(opts, `${quiz.id}::${getStudentSeedId()}::opt::${origQIdx}`);
+    }
+
+    function timedDraftStorageKey(quizId) {
+      return `agsc_timed_draft_${quizId}_${getStudentSeedId()}`;
+    }
+
+    function hydrateTimedDraft(quizId) {
+      const key = timedDraftStorageKey(quizId);
+      if (state.studentTimedQuizKey === key) return;
+      state.studentTimedQuizKey = key;
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.studentTimedDraft = parsed.answers || {};
+          state.studentTimedStep = Number(parsed.step || 0);
+          return;
+        }
+      } catch {}
+      state.studentTimedDraft = {};
+      state.studentTimedStep = 0;
+    }
+
+    function persistTimedDraft(quizId) {
+      try {
+        localStorage.setItem(
+          timedDraftStorageKey(quizId),
+          JSON.stringify({ answers: state.studentTimedDraft, step: state.studentTimedStep })
+        );
+      } catch {}
+    }
+
+    function clearTimedDraft(quizId) {
+      state.studentTimedDraft = {};
+      state.studentTimedStep = 0;
+      state.studentTimedQuizKey = null;
+      try {
+        localStorage.removeItem(timedDraftStorageKey(quizId));
+      } catch {}
+    }
+
     function parseCsv(text) {
+      text = String(text || "").replace(/^\uFEFF/, "");
       const rows = [];
       let row = [];
       let val = "";
@@ -1067,11 +1830,13 @@
     // INITIALIZATION & FIREBASE CONNECTION
     // =========================================================================
     function init() {
+      state.studentProfile = loadLocalProfileForCourse(state.selectedCourseId);
       bindUiEvents();
       startClockLoop();
 
       if (!state.configured) {
         document.getElementById("configWarningBanner").classList.remove("hidden");
+        applyCourseToUi();
         renderStudentView();
         return;
       }
@@ -1094,7 +1859,7 @@
         const emailLower = (user.email || "").toLowerCase();
         state.isInstructor = Boolean(!user.isAnonymous && emailLower === INSTRUCTOR_EMAIL.toLowerCase());
 
-        subscribeSettings();
+        subscribeHub();
 
         if (state.isInstructor) {
           subscribeInstructorData();
@@ -1103,41 +1868,109 @@
           unsubscribeInstructorData();
           if (state.currentView === "instructor") showView("instructor");
         }
-
-        if (state.studentProfile) {
-          checkCurrentSessionStatusForStudent();
-        }
       });
     }
 
-    let settingsUnsub = null;
-    function subscribeSettings() {
-      if (settingsUnsub) settingsUnsub();
-      settingsUnsub = onSnapshot(
-        doc(db, "config", "settings"),
-        (snap) => {
-          if (snap.exists()) {
-            state.settings = { ...DEFAULT_SETTINGS, ...snap.data() };
+    let hubUnsub = null;
+    function subscribeHub() {
+      if (hubUnsub) hubUnsub();
+      hubUnsub = onSnapshot(
+        doc(db, "config", "hub"),
+        async (snap) => {
+          if (snap.exists() && snap.data().courses && Object.keys(snap.data().courses).length > 0) {
+            state.hub = snap.data();
           } else {
-            state.settings = { ...DEFAULT_SETTINGS };
-            if (state.isInstructor) {
-              setDoc(doc(db, "config", "settings"), DEFAULT_SETTINGS, { merge: true }).catch(() => {});
+            // Migrate any previously saved legacy config/settings into AGSC 2200 Spring 2027
+            const freshHub = createDefaultHub();
+            try {
+              const legSnap = await getDoc(doc(db, "config", "settings"));
+              if (legSnap.exists()) {
+                const leg = legSnap.data();
+                const c = freshHub.courses["agsc2200-sp27"];
+                if (leg.lat) c.lat = leg.lat;
+                if (leg.lng) c.lng = leg.lng;
+                if (leg.radiusMeters) c.radiusMeters = leg.radiusMeters;
+                if (leg.locationName) c.locationName = leg.locationName;
+                if (leg.lectureGraceMinutes) c.schedules[0].graceMinutes = Number(leg.lectureGraceMinutes);
+                if (leg.labGraceMinutes) c.schedules[1].graceMinutes = Number(leg.labGraceMinutes);
+                if (leg.activeQuizId) c.activeQuizId = leg.activeQuizId;
+                if (leg.testModeGeofence !== undefined) c.testModeGeofence = Boolean(leg.testModeGeofence);
+                if (leg.overrideSession) c.overrideSession = leg.overrideSession;
+                // Copy calibrated GPS to AGSC 5700 as well since both are at AITC Center
+                freshHub.courses["agsc5700-fa27"].lat = c.lat;
+                freshHub.courses["agsc5700-fa27"].lng = c.lng;
+              }
+            } catch {}
+            state.hub = freshHub;
+            if (state.isInstructor && !state.hubBootstrapped) {
+              state.hubBootstrapped = true;
+              setDoc(doc(db, "config", "hub"), freshHub, { merge: true }).catch(() => {});
             }
           }
-          applySettingsToUi();
-          subscribeActiveQuiz(state.settings.activeQuizId);
+
+          if (!state.userPickedCourse || !state.hub.courses[state.selectedCourseId]) {
+            state.selectedCourseId = state.hub.defaultCourseId || Object.keys(state.hub.courses)[0];
+          }
+
+          state.studentProfile = loadLocalProfileForCourse(state.selectedCourseId);
+          applyCourseToUi();
+          const course = getCourse();
+          subscribeActiveQuiz(course.activeQuizId);
+          if (state.studentProfile) checkCurrentSessionStatusForStudent();
+          if (state.isInstructor) renderInstructorViews();
         },
-        (err) => {
-          console.error("Settings listener error:", err);
-        }
+        (err) => console.error("Hub listener error:", err)
       );
     }
 
+    async function patchCurrentCourse(patch) {
+      const course = getCourse();
+      const updated = { ...course, ...patch };
+      state.hub.courses[course.id] = updated;
+      await setDoc(
+        doc(db, "config", "hub"),
+        {
+          defaultCourseId: state.hub.defaultCourseId || course.id,
+          courses: { [course.id]: updated }
+        },
+        { merge: true }
+      );
+    }
+
+    function selectCourse(courseId) {
+      if (!state.hub.courses[courseId]) return;
+      state.selectedCourseId = courseId;
+      state.userPickedCourse = true;
+      state.studentProfile = loadLocalProfileForCourse(courseId);
+      state.studentTimedDraft = {};
+      state.studentTimedStep = 0;
+      state.studentTimedQuizKey = null;
+
+      // Update URL cleanly without reloading
+      try {
+        const nextUrl = buildDirectCourseUrl(courseId);
+        window.history.replaceState({}, "", nextUrl);
+      } catch {}
+
+      applyCourseToUi();
+      const c = getCourse();
+      subscribeActiveQuiz(c.activeQuizId);
+      if (state.studentProfile) checkCurrentSessionStatusForStudent();
+      renderStudentView();
+      if (state.isInstructor) {
+        renderInstructorViews();
+        renderQrCode();
+      }
+    }
+
     function subscribeActiveQuiz(quizId) {
+      if (state.activeQuizIdSubscribed === quizId && state.activeQuizUnsub) return;
       if (state.activeQuizUnsub) {
         state.activeQuizUnsub();
         state.activeQuizUnsub = null;
       }
+      state.activeQuizIdSubscribed = quizId || null;
+
       if (!quizId) {
         state.activeQuiz = null;
         state.studentQuizSubmission = null;
@@ -1145,6 +1978,7 @@
         renderActiveQuizController();
         return;
       }
+
       state.activeQuizUnsub = onSnapshot(
         doc(db, "quizzes", quizId),
         async (snap) => {
@@ -1179,19 +2013,19 @@
       unsubscribeInstructorData();
       state.instructorUnsubs.push(
         onSnapshot(collection(db, "roster"), (snap) => {
-          state.roster = snap.docs
+          state.allRoster = snap.docs
             .map((d) => ({ id: d.id, ...d.data() }))
             .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
           renderInstructorViews();
         }),
         onSnapshot(collection(db, "attendance"), (snap) => {
-          state.attendance = snap.docs
+          state.allAttendance = snap.docs
             .map((d) => ({ id: d.id, ...d.data() }))
             .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
           renderInstructorViews();
         }),
         onSnapshot(collection(db, "quizzes"), (snap) => {
-          state.quizzes = snap.docs
+          state.allQuizzes = snap.docs
             .map((d) => ({ id: d.id, ...d.data() }))
             .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
           renderQuizLibrary();
@@ -1207,7 +2041,7 @@
           renderRosterSummary();
         }),
         onSnapshot(collection(db, "quiz_submissions"), (snap) => {
-          state.quizSubmissions = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          state.allQuizSubmissions = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           renderActiveQuizController();
           renderQuizLibrary();
           renderRosterSummary();
@@ -1247,7 +2081,7 @@
     }
 
     // =========================================================================
-    // VIEW SWITCHING & SETTINGS RENDERING
+    // VIEW SWITCHING & COURSE UI SYNC
     // =========================================================================
     function showView(view) {
       state.currentView = view;
@@ -1269,6 +2103,7 @@
         if (state.isInstructor) {
           document.getElementById("instructorPortalView").classList.remove("hidden");
           document.getElementById("instSignedInEmail").textContent = state.user?.email || INSTRUCTOR_EMAIL;
+          applyCourseToUi();
           renderInstructorViews();
           renderQrCode();
         } else {
@@ -1277,40 +2112,344 @@
       }
     }
 
-    function applySettingsToUi() {
-      const s = state.settings;
-      document.getElementById("headerCourseTitle").textContent = s.courseName;
-      document.getElementById("headerLocation").textContent = s.locationName;
-      document.getElementById("geoRadiusBadge").textContent = `${s.radiusMeters} m radius • ${s.locationName}`;
-      document.getElementById("schedLecGrace").textContent = s.lectureGraceMinutes;
-      document.getElementById("schedLabGrace").textContent = s.labGraceMinutes;
+    function applyCourseToUi() {
+      const c = getCourse();
+      const displayName = getCourseDisplayName(c);
+      const shortLabel = getCourseShortLabel(c);
+
+      const themeMeta = getCourseThemeMeta(c);
+      applyThemeVariables(themeMeta.key, themeMeta.hex);
+      const courseIcon = c.icon || (c.id?.includes("5700") ? "💧" : "🌱");
+      document.getElementById("headerCourseIcon").textContent = courseIcon;
+
+      document.title = `${c.code || "Course"} — Attendance & Quizzes`;
+      document.getElementById("headerCourseTitle").textContent = displayName;
+      document.getElementById("headerTermBadge").textContent = c.term || "Active";
+      document.getElementById("headerLocation").textContent = c.locationName || "Campus";
+      document.getElementById("regCourseLabel").textContent = shortLabel;
+      document.getElementById("geoRadiusBadge").textContent = `${c.radiusMeters || 250} m radius • ${c.locationName || "Campus"}`;
       document.getElementById("gpsStatusMsg").textContent =
-        `Your browser will verify that you are within ${s.radiusMeters} m of ${s.locationName}.`;
+        `Your browser will verify that you are within ${c.radiusMeters || 250} m of ${c.locationName || "the classroom"}.`;
+      document.getElementById("studentScheduleFooter").innerHTML = `<div><strong>Schedule:</strong> ${escapeHtml(formatScheduleSummary(c))}</div>`;
 
-      document.getElementById("studentTestModeNotice").classList.toggle("hidden", !s.testModeGeofence);
-      document.getElementById("roomCodeInputWrap").classList.toggle("hidden", !s.requireRoomCode);
+      document.getElementById("studentTestModeNotice").classList.toggle("hidden", !c.testModeGeofence);
+      document.getElementById("roomCodeInputWrap").classList.toggle("hidden", !c.requireRoomCode);
+      document.getElementById("studentArchivedNotice").classList.toggle("hidden", !c.archived);
 
-      // Instructor controls sync
-      document.getElementById("toggleTestMode").checked = Boolean(s.testModeGeofence);
-      document.getElementById("toggleRoomCode").checked = Boolean(s.requireRoomCode);
+      // Student course switcher (only non-archived courses; if currently viewing archived, include it too)
+      const activeCourses = getSortedCourses(false);
+      const stuWrap = document.getElementById("studentCourseSwitcherWrap");
+      const stuSel = document.getElementById("studentCourseSelect");
+      if (activeCourses.length > 1) {
+        stuWrap.classList.remove("hidden");
+        const opts = activeCourses.some((x) => x.id === c.id) ? activeCourses : [c, ...activeCourses];
+        stuSel.innerHTML = opts
+          .map((x) => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.icon || "🌱")} ${escapeHtml(getCourseShortLabel(x))}${x.archived ? " [Archived]" : ""}</option>`)
+          .join("");
+        stuSel.value = c.id;
+      } else {
+        stuWrap.classList.add("hidden");
+      }
+
+      // Instructor Course Switcher & Pills
+      const allCourses = getSortedCourses(true);
+      const instSel = document.getElementById("instCourseSelect");
+      instSel.innerHTML = allCourses
+        .map((x) => {
+          const star = x.id === state.hub.defaultCourseId ? "★ " : "";
+          const arch = x.archived ? " [Archived]" : "";
+          const ic = x.icon || (x.id?.includes("5700") ? "💧" : "🌱");
+          return `<option value="${escapeHtml(x.id)}">${star}${ic} ${escapeHtml(x.code || "")}: ${escapeHtml(x.title || "")} — ${escapeHtml(x.term || "")}${arch}</option>`;
+        })
+        .join("");
+      instSel.value = c.id;
+
+      const isDefault = c.id === state.hub.defaultCourseId;
+      document.getElementById("instDefaultCoursePill").classList.toggle("hidden", !isDefault);
+      document.getElementById("instArchivedPill").classList.toggle("hidden", !c.archived);
+
+      document.getElementById("quizLibCourseLabel").textContent = shortLabel;
+      document.getElementById("logsCourseLabel").textContent = shortLabel;
+      document.getElementById("projCourseTag").textContent = `${shortLabel} • Live Poll`;
+
+      // Instructor live controls
+      document.getElementById("toggleTestMode").checked = Boolean(c.testModeGeofence);
+      document.getElementById("toggleRoomCode").checked = Boolean(c.requireRoomCode);
       const codeDisp = document.getElementById("currentRoomCodeDisplay");
-      codeDisp.textContent = s.roomCode || "----";
-      codeDisp.classList.toggle("hidden", !s.requireRoomCode);
+      codeDisp.textContent = c.roomCode || "----";
+      codeDisp.classList.toggle("hidden", !c.requireRoomCode);
 
-      document.getElementById("setCourseName").value = s.courseName || "";
-      document.getElementById("setLocationName").value = s.locationName || "";
-      document.getElementById("setLat").value = s.lat ?? 36.1678;
-      document.getElementById("setLng").value = s.lng ?? -86.8277;
-      document.getElementById("setRadius").value = s.radiusMeters ?? 250;
-      document.getElementById("setLecGrace").value = s.lectureGraceMinutes ?? 10;
-      document.getElementById("setLabGrace").value = s.labGraceMinutes ?? 15;
-
-      const isOver = Boolean(s.overrideSession && s.overrideSession.active && s.overrideSession.expiresAt > Date.now());
+      const isOver = Boolean(c.overrideSession && c.overrideSession.active && c.overrideSession.expiresAt > Date.now());
       document.getElementById("closeOverrideBtn").classList.toggle("hidden", !isOver);
+
+      // Populate Manual Override location dropdown
+      const ovLocSel = document.getElementById("overrideLocationSelect");
+      if (ovLocSel) {
+        const prevOvVal = ovLocSel.value;
+        const defLoc = getDefaultLocation(c);
+        const slotLocOpts = (c.schedules || [])
+          .filter((sl) => sl.useCustomLocation && sl.locationName)
+          .map((sl) => `<option value="slot:${escapeHtml(sl.id)}">${escapeHtml(sl.label || sl.type)} — ${escapeHtml(sl.locationName)}</option>`)
+          .join("");
+        ovLocSel.innerHTML =
+          `<option value="default">Default (${escapeHtml(defLoc.name)})</option>` +
+          slotLocOpts +
+          `<option value="live_gps">📍 My Current GPS Now (Field / Temp)</option>`;
+        if ([...ovLocSel.options].some((o) => o.value === prevOvVal)) ovLocSel.value = prevOvVal;
+      }
+
+      // Settings form sync
+      document.getElementById("settingsCourseIdTag").textContent = `ID: ${c.id}`;
+      document.getElementById("setCourseCode").value = c.code || "";
+      document.getElementById("setCourseTitle").value = c.title || "";
+      document.getElementById("setCourseTerm").value = c.term || "";
+      document.getElementById("setLocationName").value = c.locationName || "";
+      document.getElementById("setLat").value = c.lat ?? 36.1678;
+      document.getElementById("setLng").value = c.lng ?? -86.8277;
+      document.getElementById("setRadius").value = c.radiusMeters ?? 250;
+
+      document.getElementById("toggleArchiveCourseBtn").textContent = c.archived ? "♻️ Restore Course" : "📦 Archive Course";
+      document.getElementById("setDefaultCourseBtn").disabled = isDefault;
+      document.getElementById("setDefaultCourseBtn").textContent = isDefault ? "★ Currently Default Course" : "★ Set as Default Landing Course";
+      document.getElementById("qrCourseSubtitle").textContent = `Links students directly to ${shortLabel}.`;
+
+      state.editingTheme = themeMeta.key;
+      state.editingCustomColor = c.customColor || themeMeta.hex;
+      state.editingIcon = courseIcon;
+      document.getElementById("setCustomColor").value = state.editingCustomColor;
+      renderSettingsThemeControls();
+
+      state.editingSchedules = JSON.parse(JSON.stringify(c.schedules || []));
+      renderScheduleEditor();
+      renderSessionBanner();
+      renderStudentView();
+    }
+
+    function renderSettingsThemeControls() {
+      renderColorSwatchPicker("settingsColorSwatches", state.editingTheme, state.editingCustomColor, (key) => {
+        state.editingTheme = key;
+        if (COURSE_THEMES[key]) {
+          state.editingCustomColor = COURSE_THEMES[key].hex;
+          document.getElementById("setCustomColor").value = state.editingCustomColor;
+        }
+        applyThemeVariables(state.editingTheme, state.editingCustomColor);
+        renderSettingsThemeControls();
+      });
+      renderIconPicker("settingsIconPicker", state.editingIcon, (ic) => {
+        state.editingIcon = ic;
+        document.getElementById("headerCourseIcon").textContent = ic;
+        renderSettingsThemeControls();
+      });
+    }
+
+    function renderNewCourseThemeControls() {
+      renderColorSwatchPicker("ncColorSwatches", state.ncTheme, state.ncCustomColor, (key) => {
+        state.ncTheme = key;
+        if (COURSE_THEMES[key]) {
+          state.ncCustomColor = COURSE_THEMES[key].hex;
+          document.getElementById("ncCustomColor").value = state.ncCustomColor;
+        }
+        renderNewCourseThemeControls();
+      });
+      renderIconPicker("ncIconPicker", state.ncIcon, (ic) => {
+        state.ncIcon = ic;
+        renderNewCourseThemeControls();
+      });
+    }
+
+    function renderScheduleEditor() {
+      const box = document.getElementById("scheduleSlotsContainer");
+      const defLoc = getDefaultLocation(getCourse());
+      if (!state.editingSchedules.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-3">No weekly slots configured. Click <strong>+ Add Slot</strong> to automate attendance windows.</div>`;
+        return;
+      }
+
+      box.innerHTML = state.editingSchedules
+        .map((sl, idx) => {
+          const customLoc = Boolean(sl.useCustomLocation);
+          return `
+            <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5" data-slot-idx="${idx}">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <select class="slot-type rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold bg-slate-50" data-idx="${idx}">
+                    <option value="lecture" ${sl.type === "lecture" ? "selected" : ""}>Lecture</option>
+                    <option value="lab" ${sl.type === "lab" ? "selected" : ""}>Lab</option>
+                    <option value="seminar" ${sl.type === "seminar" ? "selected" : ""}>Seminar</option>
+                  </select>
+                  <input type="text" class="slot-label rounded-lg border border-slate-300 px-2.5 py-1 text-xs w-28" value="${escapeHtml(sl.label || "")}" placeholder="Label" data-idx="${idx}" />
+                </div>
+                <button type="button" class="slot-del text-xs text-red-600 hover:underline font-medium" data-idx="${idx}">Remove</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${WEEKDAYS.map((day) => {
+                  const active = (sl.days || []).includes(day);
+                  return `<button type="button" data-idx="${idx}" data-day="${day}"
+                    class="slot-day-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition ${
+                      active ? "bg-soil-700 text-white border-soil-700" : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }">${day}</button>`;
+                }).join("")}
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <label class="block text-[10px] text-slate-500 mb-0.5">Start (CT)</label>
+                  <input type="time" class="slot-start w-full rounded-lg border border-slate-300 px-2 py-1 font-mono" value="${escapeHtml(sl.startTime || "09:10")}" data-idx="${idx}" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 mb-0.5">End (CT)</label>
+                  <input type="time" class="slot-end w-full rounded-lg border border-slate-300 px-2 py-1 font-mono" value="${escapeHtml(sl.endTime || "10:05")}" data-idx="${idx}" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 mb-0.5">Grace (min)</label>
+                  <input type="number" min="1" max="180" class="slot-grace w-full rounded-lg border border-slate-300 px-2 py-1 font-mono" value="${Number(sl.graceMinutes) || 10}" data-idx="${idx}" />
+                </div>
+              </div>
+
+              <!-- Per-Slot Custom Location / Room Override -->
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input type="checkbox" class="slot-custom-loc w-3.5 h-3.5 rounded text-soil-700" data-idx="${idx}" ${customLoc ? "checked" : ""} />
+                  <span>Different room / building for this slot?</span>
+                  ${!customLoc ? `<span class="text-[11px] text-slate-400">(Uses default: ${escapeHtml(defLoc.name)})</span>` : ""}
+                </label>
+                ${
+                  customLoc
+                    ? `<div class="bg-soil-50/70 border border-soil-200 rounded-lg p-2.5 space-y-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <input type="text" class="slot-loc-name flex-1 min-w-[150px] rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white"
+                            value="${escapeHtml(sl.locationName || "")}" placeholder="e.g., Lawson Hall 207" data-idx="${idx}" />
+                          <button type="button" class="slot-gps-btn text-[11px] font-semibold bg-soil-700 hover:bg-soil-800 text-white px-2.5 py-1 rounded-lg shrink-0" data-idx="${idx}">
+                            📍 Use Current GPS
+                          </button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-[11px]">
+                          <div>
+                            <label class="block text-[10px] text-slate-500 mb-0.5">Lat (or Lat, Lng)</label>
+                            <input type="text" inputmode="decimal" class="slot-loc-lat w-full rounded-lg border border-slate-300 px-2 py-1 font-mono bg-white"
+                              value="${sl.lat ?? defLoc.lat}" data-idx="${idx}" />
+                          </div>
+                          <div>
+                            <label class="block text-[10px] text-slate-500 mb-0.5">Longitude</label>
+                            <input type="text" inputmode="decimal" class="slot-loc-lng w-full rounded-lg border border-slate-300 px-2 py-1 font-mono bg-white"
+                              value="${sl.lng ?? defLoc.lng}" data-idx="${idx}" />
+                          </div>
+                          <div>
+                            <label class="block text-[10px] text-slate-500 mb-0.5">Radius (m)</label>
+                            <input type="number" min="25" max="5000" class="slot-loc-rad w-full rounded-lg border border-slate-300 px-2 py-1 font-mono bg-white"
+                              value="${Number(sl.radiusMeters) || defLoc.radiusMeters}" data-idx="${idx}" />
+                          </div>
+                        </div>
+                      </div>`
+                    : ""
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      box.querySelectorAll(".slot-type").forEach((el) => {
+        el.onchange = () => {
+          const i = Number(el.dataset.idx);
+          state.editingSchedules[i].type = el.value;
+          if (!state.editingSchedules[i].label || ["Lecture", "Lab", "Seminar"].includes(state.editingSchedules[i].label)) {
+            state.editingSchedules[i].label = el.value.charAt(0).toUpperCase() + el.value.slice(1);
+            renderScheduleEditor();
+          }
+        };
+      });
+      box.querySelectorAll(".slot-label").forEach((el) => {
+        el.oninput = () => (state.editingSchedules[Number(el.dataset.idx)].label = el.value);
+      });
+      box.querySelectorAll(".slot-start").forEach((el) => {
+        el.onchange = () => (state.editingSchedules[Number(el.dataset.idx)].startTime = el.value);
+      });
+      box.querySelectorAll(".slot-end").forEach((el) => {
+        el.onchange = () => (state.editingSchedules[Number(el.dataset.idx)].endTime = el.value);
+      });
+      box.querySelectorAll(".slot-grace").forEach((el) => {
+        el.oninput = () => (state.editingSchedules[Number(el.dataset.idx)].graceMinutes = Number(el.value) || 10);
+      });
+      box.querySelectorAll(".slot-day-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.idx);
+          const d = btn.dataset.day;
+          const days = state.editingSchedules[i].days || [];
+          const pos = days.indexOf(d);
+          if (pos >= 0) days.splice(pos, 1);
+          else days.push(d);
+          state.editingSchedules[i].days = WEEKDAYS.filter((wd) => days.includes(wd));
+          renderScheduleEditor();
+        };
+      });
+      box.querySelectorAll(".slot-del").forEach((btn) => {
+        btn.onclick = () => {
+          state.editingSchedules.splice(Number(btn.dataset.idx), 1);
+          renderScheduleEditor();
+        };
+      });
+      box.querySelectorAll(".slot-custom-loc").forEach((chk) => {
+        chk.onchange = () => {
+          const i = Number(chk.dataset.idx);
+          const sl = state.editingSchedules[i];
+          sl.useCustomLocation = chk.checked;
+          if (chk.checked) {
+            if (!sl.locationName) sl.locationName = "";
+            if (!sl.lat) sl.lat = defLoc.lat;
+            if (!sl.lng) sl.lng = defLoc.lng;
+            if (!sl.radiusMeters) sl.radiusMeters = defLoc.radiusMeters;
+          }
+          renderScheduleEditor();
+        };
+      });
+      box.querySelectorAll(".slot-loc-name").forEach((el) => {
+        el.oninput = () => (state.editingSchedules[Number(el.dataset.idx)].locationName = el.value);
+      });
+      box.querySelectorAll(".slot-loc-lat").forEach((el) => {
+        el.oninput = () => {
+          const i = Number(el.dataset.idx);
+          const pair = parseLatLngPair(el.value);
+          if (pair) {
+            state.editingSchedules[i].lat = pair.lat;
+            state.editingSchedules[i].lng = pair.lng;
+            renderScheduleEditor();
+            showToast("Split pasted Lat, Lng automatically!", "info");
+          } else {
+            state.editingSchedules[i].lat = Number(el.value);
+          }
+        };
+      });
+      box.querySelectorAll(".slot-loc-lng").forEach((el) => {
+        el.oninput = () => (state.editingSchedules[Number(el.dataset.idx)].lng = Number(el.value));
+      });
+      box.querySelectorAll(".slot-loc-rad").forEach((el) => {
+        el.oninput = () => (state.editingSchedules[Number(el.dataset.idx)].radiusMeters = Number(el.value) || 250);
+      });
+      box.querySelectorAll(".slot-gps-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.idx);
+          if (!navigator.geolocation) {
+            showToast("Geolocation is unavailable on this browser.", "error");
+            return;
+          }
+          showToast("Reading current GPS for this slot...", "info");
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              state.editingSchedules[i].lat = Number(pos.coords.latitude.toFixed(6));
+              state.editingSchedules[i].lng = Number(pos.coords.longitude.toFixed(6));
+              renderScheduleEditor();
+              showToast(`Slot GPS captured (±${Math.round(pos.coords.accuracy)} m). Click Save Settings!`, "success");
+            },
+            (err) => showToast("GPS error: " + err.message, "error"),
+            { enableHighAccuracy: true, timeout: 15000 }
+          );
+        };
+      });
     }
 
     function renderSessionBanner() {
-      const sess = state.activeSession || computeActiveSession();
+      const c = getCourse();
+      const sess = state.activeSession || computeActiveSession(c);
       const card = document.getElementById("studentSessionCard");
       const badge = document.getElementById("studentSessionBadge");
       const title = document.getElementById("studentSessionTitle");
@@ -1319,12 +2458,18 @@
       const label = document.getElementById("studentCountdownLabel");
       const checkBtn = document.getElementById("checkInBtn");
 
+      const activeLoc = sess.location || getActiveLocation(c);
+      document.getElementById("headerLocation").textContent = activeLoc.name;
+      document.getElementById("geoRadiusBadge").textContent = `${activeLoc.radiusMeters} m radius • ${activeLoc.name}`;
+      document.getElementById("gpsStatusMsg").textContent =
+        `Your browser will verify that you are within ${activeLoc.radiusMeters} m of ${activeLoc.name}.`;
+
       if (sess.open) {
         card.className = "rounded-2xl p-5 border border-emerald-300 shadow-sm bg-emerald-50/70";
         badge.className = "inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white";
         badge.textContent = sess.isOverride ? "● OPEN (INSTRUCTOR OVERRIDE)" : "● ATTENDANCE OPEN";
-        title.textContent = sess.label;
-        desc.textContent = `Check in now while inside the ${state.settings.radiusMeters} m geo-wall around ${state.settings.locationName}.`;
+        title.textContent = `${sess.label} — ${activeLoc.name}`;
+        desc.textContent = `Check in now while inside the ${activeLoc.radiusMeters} m geo-wall around ${activeLoc.name}.`;
         label.textContent = "Closes In";
         timer.textContent = formatCountdown(sess.remainingMs);
         timer.className = "text-2xl font-mono font-bold text-emerald-800";
@@ -1332,23 +2477,23 @@
       } else {
         card.className = "rounded-2xl p-5 border border-slate-200 shadow-sm bg-white";
         badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
-        badge.textContent = "● ATTENDANCE CLOSED";
-        title.textContent = "No Active Check-In Window";
-        desc.textContent = `Opens automatically Mon/Wed/Fri 9:10 AM (${state.settings.lectureGraceMinutes} min) & Mon Lab 2:00 PM (${state.settings.labGraceMinutes} min).`;
+        badge.textContent = c.archived ? "● ARCHIVED" : "● ATTENDANCE CLOSED";
+        title.textContent = c.archived ? "Course Archived" : "No Active Check-In Window";
+        desc.textContent = formatScheduleSummary(c);
         label.textContent = "Status";
         timer.textContent = "Closed";
         timer.className = "text-lg font-mono font-semibold text-slate-400";
         checkBtn.disabled = true;
       }
 
-      // Update already-checked-in state for current session
-      const alreadyRec = sess.sessionKey ? state.studentCheckedInMap[sess.sessionKey] : null;
+      const mapKey = sess.sessionKey ? `${c.id}__${sess.sessionKey}` : null;
+      const alreadyRec = mapKey ? state.studentCheckedInMap[mapKey] : null;
       document.getElementById("attendanceAlreadyBox").classList.toggle("hidden", !alreadyRec);
       document.getElementById("attendanceActionBox").classList.toggle("hidden", Boolean(alreadyRec));
       if (alreadyRec) {
         const t = alreadyRec.timestamp ? new Date(alreadyRec.timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
         document.getElementById("attendanceAlreadyMeta").textContent =
-          `${alreadyRec.sessionLabel || sess.label} • Recorded at ${t} (${alreadyRec.distanceMeters ?? 0} m from ${state.settings.locationName})`;
+          `${alreadyRec.sessionLabel || sess.label} • Recorded at ${t} (${alreadyRec.distanceMeters ?? 0} m from ${alreadyRec.locationName || activeLoc.name})`;
       }
     }
 
@@ -1356,7 +2501,16 @@
       const p = state.studentProfile;
       document.getElementById("studentRegCard").classList.toggle("hidden", Boolean(p));
       document.getElementById("studentDash").classList.toggle("hidden", !p);
-      if (p) {
+
+      if (!p) {
+        // Conveniently pre-fill from saved identity if returning student in a new course
+        const saved = loadSavedIdentity();
+        if (saved && !document.getElementById("regName").value) {
+          document.getElementById("regName").value = saved.name || "";
+          document.getElementById("regStudentId").value = saved.studentId || "";
+          document.getElementById("regEmail").value = saved.email || "";
+        }
+      } else {
         const initials = (p.name || "ST")
           .split(" ")
           .map((w) => w[0])
@@ -1372,16 +2526,18 @@
     }
 
     async function checkCurrentSessionStatusForStudent() {
+      const c = getCourse();
       if (!db || !state.studentProfile || !state.activeSession?.sessionKey) return;
       const key = state.activeSession.sessionKey;
+      const mapKey = `${c.id}__${key}`;
       try {
-        const recId = `${key}__${state.studentProfile.studentId}`;
-        const snap = await getDoc(doc(db, "attendance", recId));
-        if (snap.exists()) {
-          state.studentCheckedInMap[key] = snap.data();
-        } else {
-          delete state.studentCheckedInMap[key];
+        const scopedId = `${c.id}__${key}__${state.studentProfile.studentId}`;
+        let snap = await getDoc(doc(db, "attendance", scopedId));
+        if (!snap.exists() && c.id === LEGACY_COURSE_ID) {
+          snap = await getDoc(doc(db, "attendance", `${key}__${state.studentProfile.studentId}`));
         }
+        if (snap.exists()) state.studentCheckedInMap[mapKey] = snap.data();
+        else delete state.studentCheckedInMap[mapKey];
         renderSessionBanner();
       } catch (e) {
         console.error(e);
@@ -1393,8 +2549,9 @@
     // =========================================================================
     async function handleStudentRegistration(e) {
       e.preventDefault();
+      const c = getCourse();
       if (!state.configured || !state.user) {
-        showToast("Please finish pasting your Firebase config first.", "warn");
+        showToast("Firebase is not connected yet.", "warn");
         return;
       }
       const name = document.getElementById("regName").value.trim();
@@ -1411,11 +2568,13 @@
       btn.textContent = "Saving profile...";
 
       try {
-        const ref = doc(db, "roster", studentId);
+        const docId = `${c.id}__${studentId}`;
+        const ref = doc(db, "roster", docId);
         const snap = await getDoc(ref);
 
         if (!snap.exists()) {
           await setDoc(ref, {
+            courseId: c.id,
             studentId,
             name,
             email,
@@ -1424,18 +2583,17 @@
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp()
           });
-          saveLocalProfile({ studentId, name, email });
-          showToast("Registered successfully!", "success");
+          saveLocalProfileForCourse(c.id, { studentId, name, email });
+          showToast(`Enrolled in ${getCourseShortLabel(c)}!`, "success");
         } else {
           const existing = snap.data();
           if (existing.email && existing.email.toLowerCase() !== email) {
-            throw new Error("That Student ID is already registered under a different email. Double-check your ID or ask your instructor.");
+            throw new Error("That Student ID is already registered under a different email for this course.");
           }
-          // Only write update if same uid (respects strict Firestore rule)
           if (existing.uid === state.user.uid && existing.name !== name) {
             await updateDoc(ref, { name, updatedAt: serverTimestamp() });
           }
-          saveLocalProfile({
+          saveLocalProfileForCourse(c.id, {
             studentId,
             name: existing.uid === state.user.uid ? name : existing.name,
             email: existing.email || email
@@ -1455,17 +2613,17 @@
     }
 
     async function handleStudentCheckIn() {
+      const c = getCourse();
       if (!state.configured || !state.user || !state.studentProfile) return;
-      const sess = computeActiveSession();
+      const sess = computeActiveSession(c);
       if (!sess.open) {
         showToast("Attendance window is currently closed.", "warn");
         return;
       }
 
-      // Verify room code if enabled
-      if (state.settings.requireRoomCode) {
+      if (c.requireRoomCode) {
         const entered = document.getElementById("studentRoomCode").value.trim().toUpperCase();
-        const expected = String(state.settings.roomCode || "").trim().toUpperCase();
+        const expected = String(c.roomCode || "").trim().toUpperCase();
         if (!entered || entered !== expected) {
           showToast("Incorrect room code. Check the code on the projector.", "error");
           return;
@@ -1478,28 +2636,27 @@
       btnText.textContent = "Verifying GPS location...";
 
       try {
-        const geo = await verifyGeofence();
+        const targetLoc = sess.location || getActiveLocation(c);
+        const geo = await verifyGeofence(targetLoc);
         if (!geo.ok) {
           throw new Error(
-            `Outside geo-wall: you are ${geo.distanceMeters} m from ${state.settings.locationName} (limit: ${state.settings.radiusMeters} m).`
+            `Outside geo-wall: you are ${geo.distanceMeters} m from ${geo.targetName} (limit: ${geo.targetRadius} m).`
           );
         }
 
         const studentId = state.studentProfile.studentId;
-        const recordId = `${sess.sessionKey}__${studentId}`;
+        const recordId = `${c.id}__${sess.sessionKey}__${studentId}`;
         const attRef = doc(db, "attendance", recordId);
 
-        // Check if already checked in
         const existingAtt = await getDoc(attRef);
         if (existingAtt.exists()) {
-          state.studentCheckedInMap[sess.sessionKey] = existingAtt.data();
+          state.studentCheckedInMap[`${c.id}__${sess.sessionKey}`] = existingAtt.data();
           renderSessionBanner();
           showToast("You are already checked in for this session!", "info");
           return;
         }
 
-        // Anti-buddy-punching device lock check
-        const lockId = `${sess.sessionKey}__${state.deviceId}`;
+        const lockId = `${c.id}__${sess.sessionKey}__${state.deviceId}`;
         const lockRef = doc(db, "device_locks", lockId);
         const lockSnap = await getDoc(lockRef);
         if (lockSnap.exists() && lockSnap.data().studentId !== studentId) {
@@ -1507,6 +2664,7 @@
         }
         if (!lockSnap.exists()) {
           await setDoc(lockRef, {
+            courseId: c.id,
             sessionKey: sess.sessionKey,
             deviceId: state.deviceId,
             studentId,
@@ -1516,6 +2674,7 @@
         }
 
         const record = {
+          courseId: c.id,
           uid: state.user.uid,
           studentId,
           name: state.studentProfile.name,
@@ -1524,6 +2683,7 @@
           sessionDate: sess.sessionDate,
           sessionType: sess.sessionType,
           sessionLabel: sess.label,
+          locationName: geo.targetName,
           distanceMeters: geo.distanceMeters,
           lat: geo.lat,
           lng: geo.lng,
@@ -1535,13 +2695,13 @@
         };
 
         await setDoc(attRef, record);
-        state.studentCheckedInMap[sess.sessionKey] = record;
+        state.studentCheckedInMap[`${c.id}__${sess.sessionKey}`] = record;
         renderSessionBanner();
-        showToast(`Checked in! (${geo.distanceMeters} m from ${state.settings.locationName})`, "success");
+        showToast(`Checked in at ${geo.targetName}! (${geo.distanceMeters} m away)`, "success");
       } catch (err) {
         showToast(err.message || "Check-in failed.", "error");
       } finally {
-        btn.disabled = !computeActiveSession().open;
+        btn.disabled = !computeActiveSession(c).open;
         btnText.textContent = "Check In Now";
       }
     }
@@ -1568,6 +2728,7 @@
     }
 
     function renderStudentQuiz() {
+      const c = getCourse();
       const badge = document.getElementById("studentQuizStatusBadge");
       const body = document.getElementById("studentQuizBody");
       const q = state.activeQuiz;
@@ -1582,7 +2743,7 @@
       const sub = state.studentQuizSubmission;
       const myAnswers = sub?.answers || {};
 
-      // ---- MODE 1: LIVE ICLICKER POLL (1 question at a time) ----
+      // ---- MODE 1: LIVE ICLICKER POLL ----
       if (q.mode === "live") {
         const qIdx = Number(q.currentQuestionIndex || 0);
         const question = (q.questions || [])[qIdx];
@@ -1632,11 +2793,7 @@
                     <button type="button" data-live-opt="${letter}" ${!isOpen ? "disabled" : ""}
                       class="live-opt-btn w-full text-left p-3.5 rounded-xl border-2 transition flex items-center gap-3 disabled:cursor-default ${cls}">
                       <span class="w-8 h-8 rounded-lg font-bold flex items-center justify-center shrink-0 ${
-                        isCorrect
-                          ? "bg-emerald-600 text-white"
-                          : isSelected
-                          ? "bg-soil-700 text-white"
-                          : "bg-slate-100 text-slate-700"
+                        isCorrect ? "bg-emerald-600 text-white" : isSelected ? "bg-soil-700 text-white" : "bg-slate-100 text-slate-700"
                       }">${letter}</span>
                       <span class="text-sm font-medium flex-1">${escapeHtml(question.options[letter])}</span>
                       ${isCorrect ? '<span class="text-xs font-bold text-emerald-700">✓ Correct</span>' : ""}
@@ -1649,7 +2806,7 @@
             </div>
             <div class="text-xs text-slate-500 flex items-center justify-between">
               <span>${chosen ? `Your response (<strong>${chosen}</strong>) is saved.` : isOpen ? "Tap an option to submit." : "Poll is closed for this question."}</span>
-              ${q.requireGeofence ? `<span>📍 ${state.settings.radiusMeters} m geo-wall</span>` : ""}
+              ${q.requireGeofence ? `<span>📍 ${getActiveLocation(c).radiusMeters} m geo-wall (${escapeHtml(getActiveLocation(c).name)})</span>` : ""}
             </div>
           </div>
         `;
@@ -1660,23 +2817,31 @@
         return;
       }
 
-      // ---- MODE 2: TIMED MULTI-QUESTION QUIZ ----
+      // ---- MODE 2: TIMED MULTI-QUESTION QUIZ (Shuffled per student & 1-at-a-time) ----
+      hydrateTimedDraft(q.id);
       const timerExpired = q.closesAt && Date.now() >= q.closesAt;
       const isOpen = q.status === "open" && !timerExpired;
       const alreadySubmitted = Boolean(sub && sub.completed);
       const revealed = q.revealedAnswers || {};
       const hasRevealed = Object.keys(revealed).length > 0;
+      const order = getStudentQuestionOrder(q);
+      const totalQ = order.length;
+      const oneAtATime = q.oneAtATime ?? true;
+      const displayLetters = ["A", "B", "C", "D"];
 
       badge.className = isOpen && !alreadySubmitted
         ? "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"
         : "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700";
-      badge.textContent = alreadySubmitted ? "Submitted ✓" : isOpen ? "TIMED QUIZ OPEN" : "QUIZ CLOSED";
+      badge.textContent = alreadySubmitted
+        ? "Submitted ✓"
+        : isOpen
+        ? (oneAtATime ? `Question ${Math.min(state.studentTimedStep + 1, totalQ)} of ${totalQ}` : "TIMED QUIZ OPEN")
+        : "QUIZ CLOSED";
 
       if (alreadySubmitted) {
         let correctCount = 0;
-        const totalQ = (q.questions || []).length;
         if (hasRevealed) {
-          q.questions.forEach((_, idx) => {
+          (q.questions || []).forEach((_, idx) => {
             if (myAnswers[String(idx)] && myAnswers[String(idx)] === revealed[String(idx)]) correctCount++;
           });
         }
@@ -1691,15 +2856,20 @@
             ${
               hasRevealed
                 ? `<div class="space-y-3">
-                    ${q.questions
-                      .map((qu, idx) => {
-                        const mine = myAnswers[String(idx)] || "—";
-                        const corr = revealed[String(idx)];
-                        const ok = mine === corr;
+                    ${order
+                      .map((origIdx, dispIdx) => {
+                        const qu = q.questions[origIdx];
+                        const mine = myAnswers[String(origIdx)] || "";
+                        const corr = revealed[String(origIdx)] || "";
+                        const ok = mine && mine === corr;
+                        const myText = mine ? (qu.options?.[mine] || mine) : "No answer";
+                        const corrText = corr ? (qu.options?.[corr] || corr) : "—";
                         return `
-                          <div class="p-3 rounded-xl border ${ok ? "border-emerald-200 bg-emerald-50/40" : "border-red-200 bg-red-50/40"} text-xs">
-                            <div class="font-semibold text-slate-900">Q${idx + 1}. ${escapeHtml(qu.text)}</div>
-                            <div class="mt-1">Your answer: <strong>${mine}</strong> • Correct: <strong class="text-emerald-700">${corr}</strong></div>
+                          <div class="p-3 rounded-xl border ${ok ? "border-emerald-200 bg-emerald-50/40" : "border-red-200 bg-red-50/40"} text-xs space-y-1">
+                            <div class="text-[11px] font-semibold text-slate-500">${dispIdx + 1} of ${totalQ} ${ok ? "• ✓ Correct" : "• ✕ Incorrect"}</div>
+                            <div class="font-semibold text-slate-900">${escapeHtml(qu.text)}</div>
+                            <div>Your answer: <strong>${escapeHtml(myText)}</strong></div>
+                            <div>Correct answer: <strong class="text-emerald-700">${escapeHtml(corrText)}</strong></div>
                           </div>
                         `;
                       })
@@ -1717,34 +2887,162 @@
         return;
       }
 
+      if (!totalQ) {
+        body.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">This quiz has no questions.</div>`;
+        return;
+      }
+
+      const answeredCount = order.filter((origIdx) => Boolean(state.studentTimedDraft[String(origIdx)])).length;
+      const pctDone = Math.round((answeredCount / totalQ) * 100);
+
+      if (oneAtATime) {
+        if (state.studentTimedStep < 0) state.studentTimedStep = 0;
+        if (state.studentTimedStep >= totalQ) state.studentTimedStep = totalQ - 1;
+        const step = state.studentTimedStep;
+        const origIdx = order[step];
+        const qu = q.questions[origIdx];
+        const optOrder = getStudentOptionOrder(q, origIdx, qu);
+        const sel = state.studentTimedDraft[String(origIdx)] || "";
+        const isLast = step === totalQ - 1;
+
+        body.innerHTML = `
+          <div class="text-left space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-soil-800 text-sm">${escapeHtml(q.title)}</span>
+              <span id="studentQuizTimerSpan" class="font-mono font-bold text-amber-700">${q.closesAt ? "⏱ " + formatCountdown(q.closesAt - Date.now()) : ""}</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs text-slate-600">
+                <span class="font-bold text-slate-900">Question ${step + 1} of ${totalQ}</span>
+                <span>${answeredCount} of ${totalQ} answered (${pctDone}%)</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-soil-600 transition-all duration-200" style="width: ${pctDone}%"></div>
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(qu.text)}</div>
+              <div class="grid grid-cols-1 gap-2.5">
+                ${optOrder
+                  .map((origLetter, dispOptIdx) => {
+                    const shownLabel = displayLetters[dispOptIdx] || origLetter;
+                    const isSelected = sel === origLetter;
+                    return `
+                      <label class="flex items-center gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition ${
+                        isSelected
+                          ? "border-soil-700 bg-soil-100 text-soil-950 ring-1 ring-soil-600"
+                          : "border-slate-200 bg-white hover:border-soil-400 hover:bg-soil-50/50 text-slate-800"
+                      }">
+                        <input type="radio" name="timed_q_${origIdx}" value="${origLetter}" ${isSelected ? "checked" : ""}
+                          class="timed-radio sr-only" data-qidx="${origIdx}" />
+                        <span class="w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
+                          isSelected ? "bg-soil-700 text-white" : "bg-slate-100 text-slate-700"
+                        }">${shownLabel}</span>
+                        <span class="text-sm font-medium flex-1">${escapeHtml(qu.options[origLetter])}</span>
+                        ${isSelected ? '<span class="text-xs font-bold text-soil-800 shrink-0">✓</span>' : ""}
+                      </label>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" id="timedPrevBtn" ${step === 0 ? "disabled" : ""}
+                class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 text-sm font-semibold text-slate-700 transition">
+                ← Previous
+              </button>
+              ${
+                isLast
+                  ? `<button type="button" id="submitTimedQuizBtn"
+                      class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-sm transition">
+                      Submit Quiz (${answeredCount}/${totalQ})
+                    </button>`
+                  : `<button type="button" id="timedNextBtn"
+                      class="px-5 py-2.5 rounded-xl bg-soil-700 hover:bg-soil-800 text-white text-sm font-semibold shadow-sm transition">
+                      Next →
+                    </button>`
+              }
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span>Jump to question (randomized order)</span>
+                ${!isLast ? `<button type="button" id="submitTimedQuizBtnAlt" class="text-soil-700 hover:text-soil-900 font-semibold underline">Finish &amp; Submit (${answeredCount}/${totalQ})</button>` : ""}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${order
+                  .map((oIdx, dIdx) => {
+                    const isCurr = dIdx === step;
+                    const isAns = Boolean(state.studentTimedDraft[String(oIdx)]);
+                    const pillCls = isCurr
+                      ? "bg-soil-800 text-white ring-2 ring-soil-400"
+                      : isAns
+                      ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200";
+                    return `<button type="button" data-step-jump="${dIdx}" class="timed-jump-btn w-8 h-8 rounded-lg text-xs font-bold transition ${pillCls}">${dIdx + 1}</button>`;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          </div>
+        `;
+
+        body.querySelectorAll(".timed-radio").forEach((r) => {
+          r.addEventListener("change", () => {
+            state.studentTimedDraft[r.dataset.qidx] = r.value;
+            persistTimedDraft(q.id);
+            renderStudentQuiz();
+          });
+        });
+        const prevBtn = document.getElementById("timedPrevBtn");
+        if (prevBtn) prevBtn.onclick = () => { if (state.studentTimedStep > 0) { state.studentTimedStep--; persistTimedDraft(q.id); renderStudentQuiz(); } };
+        const nextBtn = document.getElementById("timedNextBtn");
+        if (nextBtn) nextBtn.onclick = () => { if (state.studentTimedStep < totalQ - 1) { state.studentTimedStep++; persistTimedDraft(q.id); renderStudentQuiz(); } };
+        body.querySelectorAll(".timed-jump-btn").forEach((b) => {
+          b.onclick = () => { state.studentTimedStep = Number(b.dataset.stepJump); persistTimedDraft(q.id); renderStudentQuiz(); };
+        });
+        const subBtn = document.getElementById("submitTimedQuizBtn");
+        if (subBtn) subBtn.onclick = () => submitTimedQuiz(q);
+        const subAlt = document.getElementById("submitTimedQuizBtnAlt");
+        if (subAlt) subAlt.onclick = () => submitTimedQuiz(q);
+        return;
+      }
+
+      // Full-list fallback (shuffled & labeled Question 1 of N)
       body.innerHTML = `
         <div class="text-left space-y-4">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-soil-800 text-sm">${escapeHtml(q.title)}</span>
+            <span class="font-bold text-soil-800 text-sm">${escapeHtml(q.title)} (${answeredCount}/${totalQ})</span>
             <span id="studentQuizTimerSpan" class="font-mono font-bold text-amber-700">${q.closesAt ? "⏱ " + formatCountdown(q.closesAt - Date.now()) : ""}</span>
           </div>
           <div class="space-y-4">
-            ${(q.questions || [])
-              .map((qu, idx) => {
-                const opts = ["A", "B", "C", "D"].filter((l) => qu.options && qu.options[l]);
-                const sel = state.studentTimedDraft[String(idx)] || "";
+            ${order
+              .map((origIdx, dispIdx) => {
+                const qu = q.questions[origIdx];
+                const optOrder = getStudentOptionOrder(q, origIdx, qu);
+                const sel = state.studentTimedDraft[String(origIdx)] || "";
                 return `
                   <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5">
-                    <div class="text-sm font-bold text-slate-900">Q${idx + 1}. ${escapeHtml(qu.text)}</div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Question ${dispIdx + 1} of ${totalQ}</div>
+                    <div class="text-sm font-bold text-slate-900">${escapeHtml(qu.text)}</div>
                     <div class="grid grid-cols-1 gap-2">
-                      ${opts
-                        .map(
-                          (l) => `
-                        <label class="flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition ${
-                          sel === l ? "border-soil-600 bg-soil-50" : "border-slate-200 bg-white hover:bg-slate-50"
-                        }">
-                          <input type="radio" name="timed_q_${idx}" value="${l}" ${sel === l ? "checked" : ""}
-                            class="timed-radio text-soil-700" data-qidx="${idx}" />
-                          <span class="font-bold text-xs text-soil-800">${l}.</span>
-                          <span class="text-sm text-slate-800">${escapeHtml(qu.options[l])}</span>
-                        </label>
-                      `
-                        )
+                      ${optOrder
+                        .map((origLetter, dispOptIdx) => {
+                          const shownLabel = displayLetters[dispOptIdx] || origLetter;
+                          return `
+                            <label class="flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition ${
+                              sel === origLetter ? "border-soil-600 bg-soil-50" : "border-slate-200 bg-white hover:bg-slate-50"
+                            }">
+                              <input type="radio" name="timed_q_${origIdx}" value="${origLetter}" ${sel === origLetter ? "checked" : ""}
+                                class="timed-radio text-soil-700" data-qidx="${origIdx}" />
+                              <span class="font-bold text-xs text-soil-800">${shownLabel}.</span>
+                              <span class="text-sm text-slate-800">${escapeHtml(qu.options[origLetter])}</span>
+                            </label>
+                          `;
+                        })
                         .join("")}
                     </div>
                   </div>
@@ -1753,7 +3051,7 @@
               .join("")}
           </div>
           <button id="submitTimedQuizBtn" class="w-full bg-soil-700 hover:bg-soil-800 text-white font-bold py-3 rounded-xl transition shadow-sm">
-            Submit Quiz Answers
+            Submit Quiz Answers (${answeredCount}/${totalQ})
           </button>
         </div>
       `;
@@ -1761,6 +3059,7 @@
       body.querySelectorAll(".timed-radio").forEach((r) => {
         r.addEventListener("change", () => {
           state.studentTimedDraft[r.dataset.qidx] = r.value;
+          persistTimedDraft(q.id);
           renderStudentQuiz();
         });
       });
@@ -1768,14 +3067,16 @@
     }
 
     async function submitLivePollAnswer(quiz, qIdx, optionLetter) {
+      const c = getCourse();
       if (!state.studentProfile || !state.user) return;
       try {
         let geoInfo = { distanceMeters: 0, ok: true };
         if (quiz.requireGeofence && !(state.studentQuizSubmission && state.studentQuizSubmission.geoVerified)) {
-          showToast("Verifying 250 m geo-wall...", "info");
-          geoInfo = await verifyGeofence();
+          const activeLoc = getActiveLocation(c);
+          showToast(`Verifying ${activeLoc.radiusMeters} m geo-wall (${activeLoc.name})...`, "info");
+          geoInfo = await verifyGeofence(activeLoc);
           if (!geoInfo.ok) {
-            throw new Error(`Outside geo-wall (${geoInfo.distanceMeters} m from ${state.settings.locationName}).`);
+            throw new Error(`Outside geo-wall (${geoInfo.distanceMeters} m from ${geoInfo.targetName}, limit ${geoInfo.targetRadius} m).`);
           }
         }
 
@@ -1785,6 +3086,7 @@
 
         if (!snap.exists()) {
           const payload = {
+            courseId: c.id,
             uid: state.user.uid,
             quizId: quiz.id,
             studentId: state.studentProfile.studentId,
@@ -1805,10 +3107,7 @@
             throw new Error("This quiz was started on a different browser/device. Ask your instructor if you need it reset.");
           }
           const updatedAnswers = { ...(existing.answers || {}), [String(qIdx)]: optionLetter };
-          await updateDoc(ref, {
-            answers: updatedAnswers,
-            updatedAt: Date.now()
-          });
+          await updateDoc(ref, { answers: updatedAnswers, updatedAt: Date.now() });
           state.studentQuizSubmission = { id: subId, ...existing, answers: updatedAnswers, updatedAt: Date.now() };
         }
 
@@ -1820,6 +3119,7 @@
     }
 
     async function submitTimedQuiz(quiz) {
+      const c = getCourse();
       if (!state.studentProfile || !state.user) return;
       const totalQ = (quiz.questions || []).length;
       const answeredCount = Object.keys(state.studentTimedDraft).length;
@@ -1836,9 +3136,10 @@
       try {
         let geoInfo = { distanceMeters: 0, ok: true };
         if (quiz.requireGeofence) {
-          geoInfo = await verifyGeofence();
+          const activeLoc = getActiveLocation(c);
+          geoInfo = await verifyGeofence(activeLoc);
           if (!geoInfo.ok) {
-            throw new Error(`Outside geo-wall (${geoInfo.distanceMeters} m from ${state.settings.locationName}).`);
+            throw new Error(`Outside geo-wall (${geoInfo.distanceMeters} m from ${geoInfo.targetName}, limit ${geoInfo.targetRadius} m).`);
           }
         }
 
@@ -1846,6 +3147,7 @@
         const ref = doc(db, "quiz_submissions", subId);
         const snap = await getDoc(ref);
         const payload = {
+          courseId: c.id,
           uid: state.user.uid,
           quizId: quiz.id,
           studentId: state.studentProfile.studentId,
@@ -1862,17 +3164,13 @@
         if (!snap.exists()) {
           await setDoc(ref, payload);
         } else if (snap.data().uid === state.user.uid) {
-          await updateDoc(ref, {
-            answers: payload.answers,
-            completed: true,
-            updatedAt: Date.now()
-          });
+          await updateDoc(ref, { answers: payload.answers, completed: true, updatedAt: Date.now() });
         } else {
           throw new Error("A submission already exists for this Student ID from another device.");
         }
 
         state.studentQuizSubmission = { id: subId, ...payload };
-        state.studentTimedDraft = {};
+        clearTimedDraft(quiz.id);
         renderStudentQuiz();
         showToast("Quiz submitted!", "success");
       } catch (err) {
@@ -1891,12 +3189,6 @@
       e.preventDefault();
       const errBox = document.getElementById("instLoginError");
       errBox.classList.add("hidden");
-
-      if (!state.configured) {
-        errBox.textContent = "Paste your Firebase config in index.html first.";
-        errBox.classList.remove("hidden");
-        return;
-      }
 
       const email = document.getElementById("instEmail").value.trim();
       const password = document.getElementById("instPassword").value;
@@ -1943,13 +3235,16 @@
     function renderInstructorLiveHeader() {
       if (!state.isInstructor) return;
       const sess = state.activeSession || computeActiveSession();
+      const roster = getCurrentRoster();
+      const attendance = getCurrentAttendance();
+
       document.getElementById("instLiveStatus").textContent = sess.open ? sess.label : "Closed";
       document.getElementById("instLiveTimer").textContent = sess.open ? `Closes in ${formatCountdown(sess.remainingMs)}` : "Waiting for next class";
-      document.getElementById("instRosterCount").textContent = state.roster.length;
+      document.getElementById("instRosterCount").textContent = roster.length;
 
-      const targetKey = sess.sessionKey || (state.attendance[0]?.sessionKey || null);
+      const targetKey = sess.sessionKey || (attendance[0]?.sessionKey || null);
       if (targetKey) {
-        const count = state.attendance.filter((a) => a.sessionKey === targetKey).length;
+        const count = attendance.filter((a) => a.sessionKey === targetKey).length;
         document.getElementById("instCheckedInCount").textContent = count;
         document.getElementById("instActiveSessionKeyLabel").textContent = `Session: ${targetKey}`;
       } else {
@@ -1959,20 +3254,18 @@
     }
 
     function renderLiveFeed() {
+      const attendance = getCurrentAttendance();
       const sel = document.getElementById("liveFeedSessionSelect");
       const currentVal = sel.value;
-      const sessionKeys = [...new Set(state.attendance.map((a) => a.sessionKey))].sort().reverse();
-      sel.innerHTML = `<option value="">All Recent Check-Ins (${state.attendance.length})</option>` +
+      const sessionKeys = [...new Set(attendance.map((a) => a.sessionKey))].sort().reverse();
+      sel.innerHTML = `<option value="">All Recent Check-Ins (${attendance.length})</option>` +
         sessionKeys.map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
       if (sessionKeys.includes(currentVal)) sel.value = currentVal;
 
-      const filtered = sel.value
-        ? state.attendance.filter((a) => a.sessionKey === sel.value)
-        : state.attendance.slice(0, 60);
-
+      const filtered = sel.value ? attendance.filter((a) => a.sessionKey === sel.value) : attendance.slice(0, 60);
       const tbody = document.getElementById("liveFeedTbody");
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No check-ins recorded.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No check-ins recorded for this course.</td></tr>`;
         return;
       }
 
@@ -1993,7 +3286,7 @@
               <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(r.name)}</td>
               <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(r.studentId)}</td>
               <td class="py-2.5 px-3 text-xs text-slate-600">${escapeHtml(r.sessionKey)}</td>
-              <td class="py-2.5 px-3 text-xs text-slate-600">${r.distanceMeters ?? 0} m <span class="text-slate-400">(${escapeHtml(r.method || "GPS")})</span></td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${r.distanceMeters ?? 0} m <span class="text-slate-400">(${escapeHtml(r.locationName || r.method || "GPS")})</span></td>
               <td class="py-2.5 px-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${statusColor}">${escapeHtml(r.status || "Present")}</span></td>
               <td class="py-2.5 px-3 text-right">
                 <button data-del-att="${escapeHtml(r.id)}" class="del-att-btn text-xs text-red-600 hover:underline">Delete</button>
@@ -2012,10 +3305,9 @@
       });
     }
 
-    // ---- QUIZ GRADING HELPER ----
     function gradeQuizForStudent(quiz, studentId) {
       const keyDoc = state.quizKeys[quiz.id];
-      const sub = state.quizSubmissions.find((s) => s.quizId === quiz.id && s.studentId === studentId);
+      const sub = state.allQuizSubmissions.find((s) => s.quizId === quiz.id && s.studentId === studentId);
       const questions = quiz.questions || [];
       const partPerQ = Number(quiz.participationPoints || 0);
 
@@ -2049,86 +3341,114 @@
         }
       });
 
-      return {
-        participated: answeredCount > 0,
-        partPts,
-        accPts,
-        totalPts: partPts + accPts,
-        maxPts: maxPart + maxAcc,
-        correctCount,
-        answeredCount
-      };
+      return { participated: answeredCount > 0, partPts, accPts, totalPts: partPts + accPts, maxPts: maxPart + maxAcc, correctCount, answeredCount };
     }
 
     function renderQuizLibrary() {
+      const c = getCourse();
+      const quizzes = getCurrentQuizzes();
       const container = document.getElementById("quizLibraryList");
-      if (!state.quizzes.length) {
-        container.innerHTML = `<div class="text-sm text-slate-400 py-4 text-center">No quizzes saved yet. Upload a CSV or build one above.</div>`;
-        return;
+
+      if (!quizzes.length) {
+        container.innerHTML = `<div class="text-sm text-slate-400 py-4 text-center">No quizzes saved for ${escapeHtml(getCourseShortLabel(c))} yet. Upload a CSV, build one above, or copy from another semester below.</div>`;
+      } else {
+        container.innerHTML = quizzes
+          .map((q) => {
+            const isActive = c.activeQuizId === q.id && q.status === "open";
+            const subs = state.allQuizSubmissions.filter((s) => s.quizId === q.id);
+            const shufQ = q.mode === "timed" && (q.shuffleQuestions ?? true);
+            const shufOpt = q.mode === "timed" && (q.shuffleOptions ?? true);
+            const oneQ = q.mode === "timed" && (q.oneAtATime ?? true);
+            return `
+              <div class="rounded-xl border ${isActive ? "border-emerald-400 bg-emerald-50/40" : "border-slate-200 bg-slate-50/50"} p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-slate-900">${escapeHtml(q.title)}</span>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                      ${q.mode === "live" ? "Live iClicker" : `Timed (${q.durationMinutes || 10} min)`}
+                    </span>
+                    ${shufQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">🔀 Shuffled Qs</span>' : ""}
+                    ${shufOpt ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">Shuffled A–D</span>' : ""}
+                    ${oneQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">1-at-a-time</span>' : ""}
+                    ${isActive ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">ACTIVE</span>' : ""}
+                  </div>
+                  <div class="text-xs text-slate-500 mt-1">
+                    ${(q.questions || []).length} questions • ${subs.length} submissions • Part: ${q.participationPoints ?? 1} pt/Q • ${q.requireGeofence ? "Geo-walled" : "Open GPS"}
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button data-launch-quiz="${escapeHtml(q.id)}" class="launch-quiz-btn text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
+                    ${isActive ? "Focus Live Controls" : "▶ Launch"}
+                  </button>
+                  ${
+                    q.mode === "timed"
+                      ? `<button data-toggle-shuffle="${escapeHtml(q.id)}" class="toggle-shuffle-btn text-xs font-semibold bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-lg">
+                          🔀 ${shufQ ? "Shuffle: ON" : "Shuffle: OFF"}
+                        </button>`
+                      : ""
+                  }
+                  <button data-export-one-quiz="${escapeHtml(q.id)}" class="export-one-quiz-btn text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">
+                    ⬇ Results CSV
+                  </button>
+                  <button data-del-quiz="${escapeHtml(q.id)}" class="del-quiz-btn text-xs font-semibold text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg">
+                    Delete
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        container.querySelectorAll(".launch-quiz-btn").forEach((b) => {
+          b.addEventListener("click", () => launchQuiz(b.dataset.launchQuiz));
+        });
+        container.querySelectorAll(".toggle-shuffle-btn").forEach((b) => {
+          b.addEventListener("click", async () => {
+            const q = state.allQuizzes.find((x) => x.id === b.dataset.toggleShuffle);
+            if (!q) return;
+            const nextVal = !(q.shuffleQuestions ?? true);
+            await updateDoc(doc(db, "quizzes", q.id), { shuffleQuestions: nextVal, shuffleOptions: nextVal });
+            showToast(nextVal ? "Shuffled questions & choices enabled!" : "Shuffling turned off.", "info");
+          });
+        });
+        container.querySelectorAll(".export-one-quiz-btn").forEach((b) => {
+          b.addEventListener("click", () => exportSingleQuizCsv(b.dataset.exportOneQuiz));
+        });
+        container.querySelectorAll(".del-quiz-btn").forEach((b) => {
+          b.addEventListener("click", async () => {
+            if (!confirm("Delete this quiz and its answer key?")) return;
+            const qid = b.dataset.delQuiz;
+            if (getCourse().activeQuizId === qid) await patchCurrentCourse({ activeQuizId: null });
+            await deleteDoc(doc(db, "quizzes", qid));
+            await deleteDoc(doc(db, "quiz_keys", qid)).catch(() => {});
+            showToast("Quiz deleted.", "info");
+          });
+        });
       }
 
-      container.innerHTML = state.quizzes
-        .map((q) => {
-          const isActive = state.settings.activeQuizId === q.id && q.status === "open";
-          const subs = state.quizSubmissions.filter((s) => s.quizId === q.id);
-          return `
-            <div class="rounded-xl border ${isActive ? "border-emerald-400 bg-emerald-50/40" : "border-slate-200 bg-slate-50/50"} p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="font-bold text-slate-900">${escapeHtml(q.title)}</span>
-                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
-                    ${q.mode === "live" ? "Live iClicker" : `Timed (${q.durationMinutes || 10} min)`}
-                  </span>
-                  ${isActive ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">ACTIVE</span>' : ""}
-                </div>
-                <div class="text-xs text-slate-500 mt-1">
-                  ${(q.questions || []).length} questions • ${subs.length} student submissions • Participation: ${q.participationPoints ?? 1} pt/Q • ${q.requireGeofence ? "Geo-walled" : "Open GPS"}
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button data-launch-quiz="${escapeHtml(q.id)}" class="launch-quiz-btn text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
-                  ${isActive ? "Focus Live Controls" : "▶ Launch"}
-                </button>
-                <button data-export-one-quiz="${escapeHtml(q.id)}" class="export-one-quiz-btn text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">
-                  ⬇ Results CSV
-                </button>
-                <button data-del-quiz="${escapeHtml(q.id)}" class="del-quiz-btn text-xs font-semibold text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg">
-                  Delete
-                </button>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-
-      container.querySelectorAll(".launch-quiz-btn").forEach((b) => {
-        b.addEventListener("click", () => launchQuiz(b.dataset.launchQuiz));
-      });
-      container.querySelectorAll(".export-one-quiz-btn").forEach((b) => {
-        b.addEventListener("click", () => exportSingleQuizCsv(b.dataset.exportOneQuiz));
-      });
-      container.querySelectorAll(".del-quiz-btn").forEach((b) => {
-        b.addEventListener("click", async () => {
-          if (!confirm("Delete this quiz and its answer key?")) return;
-          const qid = b.dataset.delQuiz;
-          if (state.settings.activeQuizId === qid) {
-            await setDoc(doc(db, "config", "settings"), { activeQuizId: null }, { merge: true });
-          }
-          await deleteDoc(doc(db, "quizzes", qid));
-          await deleteDoc(doc(db, "quiz_keys", qid)).catch(() => {});
-          showToast("Quiz deleted.", "info");
-        });
-      });
+      // Populate Reuse Quiz Bank from other courses/semesters
+      const others = getOtherCourseQuizzes();
+      const reuseWrap = document.getElementById("reuseQuizBankWrap");
+      const reuseSel = document.getElementById("reuseQuizSelect");
+      if (others.length > 0) {
+        reuseWrap.classList.remove("hidden");
+        reuseSel.innerHTML = others
+          .map((q) => {
+            const srcC = state.hub.courses[docCourseId(q)];
+            const srcLabel = srcC ? getCourseShortLabel(srcC) : docCourseId(q);
+            return `<option value="${escapeHtml(q.id)}">[${escapeHtml(srcLabel)}] ${escapeHtml(q.title)} (${(q.questions || []).length} Qs)</option>`;
+          })
+          .join("");
+      } else {
+        reuseWrap.classList.add("hidden");
+      }
     }
 
     async function launchQuiz(quizId) {
-      const q = state.quizzes.find((x) => x.id === quizId);
+      const q = state.allQuizzes.find((x) => x.id === quizId);
       if (!q) return;
 
-      const patch = {
-        status: "open",
-        updatedAt: Date.now()
-      };
+      const patch = { status: "open", updatedAt: Date.now() };
       if (q.mode === "live") {
         patch.currentQuestionIndex = q.currentQuestionIndex || 0;
         patch.questionState = "open";
@@ -2138,11 +3458,12 @@
       }
 
       await updateDoc(doc(db, "quizzes", quizId), patch);
-      await setDoc(doc(db, "config", "settings"), { activeQuizId: quizId }, { merge: true });
-      showToast(`Launched "${q.title}"! Students see it now.`, "success");
+      await patchCurrentCourse({ activeQuizId: quizId });
+      showToast(`Launched "${q.title}" for ${getCourseShortLabel(getCourse())}!`, "success");
     }
 
     function renderActiveQuizController() {
+      const c = getCourse();
       const card = document.getElementById("activeQuizControlCard");
       const q = state.activeQuiz;
       if (!state.isInstructor || !q) {
@@ -2154,9 +3475,10 @@
       card.classList.remove("hidden");
       document.getElementById("ctrlQuizTitle").textContent = q.title;
       document.getElementById("ctrlQuizModeBadge").textContent = q.mode === "live" ? "Live iClicker Poll" : "Timed Quiz";
-      document.getElementById("ctrlQuizGeoBadge").textContent = q.requireGeofence ? `${state.settings.radiusMeters} m Geofenced` : "No Geofence";
+      const _aLoc = getActiveLocation(c); document.getElementById("ctrlQuizGeoBadge").textContent = q.requireGeofence ? `${_aLoc.radiusMeters} m • ${_aLoc.name}` : "No Geofence";
 
-      const subs = state.quizSubmissions.filter((s) => s.quizId === q.id);
+      const subs = state.allQuizSubmissions.filter((s) => s.quizId === q.id);
+      const rosterCount = getCurrentRoster().length;
       const keyDoc = state.quizKeys[q.id] || { answers: {} };
       const body = document.getElementById("ctrlLivePollControls");
 
@@ -2179,7 +3501,6 @@
         const correctOpt = keyDoc.answers?.[String(qIdx)] || "";
         const isRevealed = Boolean(q.revealedAnswers && q.revealedAnswers[String(qIdx)]);
         const isOpen = q.questionState === "open" && (!q.timerEndsAt || Date.now() < q.timerEndsAt);
-
         const optLetters = ["A", "B", "C", "D"].filter((l) => qu.options && qu.options[l]);
 
         body.innerHTML = `
@@ -2188,11 +3509,10 @@
               <span class="font-bold text-emerald-300">Question ${qIdx + 1} of ${totalQ} • ${isOpen ? "ACCEPTING ANSWERS" : isRevealed ? "ANSWER REVEALED" : "POLL CLOSED"}</span>
               <div class="flex items-center gap-3">
                 <span class="font-mono text-amber-300" id="ctrlTimerDisplay">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
-                <span class="bg-slate-700 px-2.5 py-1 rounded-lg font-semibold text-white">${responded} / ${state.roster.length || responded} responded</span>
+                <span class="bg-slate-700 px-2.5 py-1 rounded-lg font-semibold text-white">${responded} / ${rosterCount || responded} responded</span>
               </div>
             </div>
             <div class="text-lg font-bold text-white">${escapeHtml(qu.text)}</div>
-
             <div class="space-y-2 pt-1">
               ${optLetters
                 .map((l) => {
@@ -2218,15 +3538,13 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap gap-2">
-              <button id="pollPrevBtn" ${qIdx === 0 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">← Prev</button>
-              <button id="pollTimer60Btn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">⏱ Start 60s Timer</button>
-              <button id="pollToggleOpenBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${isOpen ? "⏸ Close Poll" : "▶ Reopen Poll"}</button>
-              <button id="pollToggleBarsBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">${state.showLiveBars ? "🙈 Hide Live Bars" : "📊 Show Live Bars"}</button>
-              <button id="pollRevealBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">✓ Reveal Answer (${correctOpt || "?"})</button>
-              <button id="pollNextBtn" ${qIdx >= totalQ - 1 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">Next →</button>
-            </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="pollPrevBtn" ${qIdx === 0 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">← Prev</button>
+            <button id="pollTimer60Btn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">⏱ Start 60s Timer</button>
+            <button id="pollToggleOpenBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${isOpen ? "⏸ Close Poll" : "▶ Reopen Poll"}</button>
+            <button id="pollToggleBarsBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">${state.showLiveBars ? "🙈 Hide Live Bars" : "📊 Show Live Bars"}</button>
+            <button id="pollRevealBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">✓ Reveal Answer (${correctOpt || "?"})</button>
+            <button id="pollNextBtn" ${qIdx >= totalQ - 1 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">Next →</button>
           </div>
         `;
 
@@ -2242,17 +3560,12 @@
         };
         document.getElementById("pollRevealBtn").onclick = async () => {
           const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: correctOpt };
-          await updateDoc(doc(db, "quizzes", q.id), {
-            questionState: "revealed",
-            timerEndsAt: null,
-            revealedAnswers: rev
-          });
+          await updateDoc(doc(db, "quizzes", q.id), { questionState: "revealed", timerEndsAt: null, revealedAnswers: rev });
           showToast(`Revealed answer ${correctOpt} to students!`, "success");
         };
 
         renderProjectorView(q, qu, qIdx, totalQ, counts, responded, correctOpt, isRevealed, isOpen);
       } else {
-        // Timed Multi-Question Controller
         const completedCount = subs.filter((s) => s.completed).length;
         const isOpen = q.status === "open" && (!q.closesAt || Date.now() < q.closesAt);
         const hasReleased = Object.keys(q.revealedAnswers || {}).length > 0;
@@ -2260,7 +3573,7 @@
         body.innerHTML = `
           <div class="bg-slate-800 rounded-xl p-4 border border-slate-700 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div class="text-sm font-bold text-white">${completedCount} / ${state.roster.length || completedCount} students submitted</div>
+              <div class="text-sm font-bold text-white">${completedCount} / ${rosterCount || completedCount} students submitted</div>
               <div class="text-xs text-slate-300 mt-1" id="ctrlTimerDisplay">
                 ${isOpen && q.closesAt ? "Closes in " + formatCountdown(q.closesAt - Date.now()) : "Submission window closed"}
               </div>
@@ -2276,17 +3589,11 @@
         `;
 
         document.getElementById("timedExtendBtn").onclick = () =>
-          updateDoc(doc(db, "quizzes", q.id), {
-            status: "open",
-            closesAt: Math.max(Date.now(), q.closesAt || Date.now()) + 5 * 60000
-          });
+          updateDoc(doc(db, "quizzes", q.id), { status: "open", closesAt: Math.max(Date.now(), q.closesAt || Date.now()) + 5 * 60000 });
         document.getElementById("timedCloseBtn").onclick = () =>
           updateDoc(doc(db, "quizzes", q.id), isOpen ? { status: "closed", closesAt: Date.now() } : { status: "open", closesAt: Date.now() + 10 * 60000 });
         document.getElementById("timedReleaseBtn").onclick = async () => {
-          await updateDoc(doc(db, "quizzes", q.id), {
-            status: "closed",
-            revealedAnswers: keyDoc.answers || {}
-          });
+          await updateDoc(doc(db, "quizzes", q.id), { status: "closed", revealedAnswers: keyDoc.answers || {} });
           showToast("Answer key released to students!", "success");
         };
       }
@@ -2351,34 +3658,33 @@
 
     async function changeLiveQuestion(q, newIdx) {
       if (newIdx < 0 || newIdx >= (q.questions || []).length) return;
-      await updateDoc(doc(db, "quizzes", q.id), {
-        currentQuestionIndex: newIdx,
-        questionState: "open",
-        timerEndsAt: null
-      });
+      await updateDoc(doc(db, "quizzes", q.id), { currentQuestionIndex: newIdx, questionState: "open", timerEndsAt: null });
     }
 
     // ---- ROSTER & COMBINED GRADEBOOK TABLE ----
     function renderRosterSummary() {
+      const roster = getCurrentRoster();
+      const attendance = getCurrentAttendance();
+      const quizzes = getCurrentQuizzes();
       const tbody = document.getElementById("rosterSummaryTbody");
-      const allSessionKeys = [...new Set(state.attendance.map((a) => a.sessionKey))];
+      const allSessionKeys = [...new Set(attendance.map((a) => a.sessionKey))];
       const totalSessions = allSessionKeys.length;
 
-      if (!state.roster.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No students registered yet.</td></tr>`;
+      if (!roster.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No students registered in this course yet.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = state.roster
+      tbody.innerHTML = roster
         .map((st) => {
-          const presentCount = state.attendance.filter(
+          const presentCount = attendance.filter(
             (a) => a.studentId === st.studentId && ["Present", "Excused", "Late"].includes(a.status || "Present")
           ).length;
           const pct = totalSessions ? Math.round((presentCount / totalSessions) * 100) : 0;
 
           let earnedQ = 0;
           let maxQ = 0;
-          state.quizzes.forEach((q) => {
+          quizzes.forEach((q) => {
             const g = gradeQuizForStudent(q, st.studentId);
             earnedQ += g.totalPts;
             maxQ += g.maxPts;
@@ -2402,7 +3708,7 @@
 
       tbody.querySelectorAll(".del-roster-btn").forEach((b) => {
         b.addEventListener("click", async () => {
-          if (!confirm("Remove this student from the roster?")) return;
+          if (!confirm("Remove this student from this course roster?")) return;
           await deleteDoc(doc(db, "roster", b.dataset.delRoster));
           showToast("Student removed from roster.", "info");
         });
@@ -2410,10 +3716,11 @@
     }
 
     function populateManualAttStudents() {
+      const roster = getCurrentRoster();
       const sel = document.getElementById("manAttStudent");
       const val = sel.value;
       sel.innerHTML = `<option value="">Select Registered Student...</option>` +
-        state.roster
+        roster
           .map((s) => `<option value="${escapeHtml(s.studentId)}">${escapeHtml(s.name)} (${escapeHtml(s.studentId)})</option>`)
           .join("");
       sel.value = val;
@@ -2423,13 +3730,20 @@
     }
 
     // ---- EXPORTS ----
+    function filePrefix() {
+      const c = getCourse();
+      return `${c.code || c.id}_${c.term || ""}`.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "");
+    }
+
     function exportAttendanceMatrixCsv() {
-      const sessions = [...new Set(state.attendance.map((a) => a.sessionKey))].sort();
+      const roster = getCurrentRoster();
+      const attendance = getCurrentAttendance();
+      const sessions = [...new Set(attendance.map((a) => a.sessionKey))].sort();
       const headers = ["Student ID", "Full Name", "Email", "Sessions Attended", "Total Sessions", "Attendance %", ...sessions];
-      const rows = state.roster.map((st) => {
+      const rows = roster.map((st) => {
         let attended = 0;
         const perSession = sessions.map((sk) => {
-          const rec = state.attendance.find((a) => a.studentId === st.studentId && a.sessionKey === sk);
+          const rec = attendance.find((a) => a.studentId === st.studentId && a.sessionKey === sk);
           if (rec) {
             attended++;
             return rec.status || "Present";
@@ -2439,21 +3753,21 @@
         const pct = sessions.length ? ((attended / sessions.length) * 100).toFixed(1) : "0.0";
         return [st.studentId, st.name, st.email, attended, sessions.length, pct, ...perSession];
       });
-      downloadCsvFile(`AGSC2200_Attendance_${getCentralTimeParts().dateStr}.csv`, headers, rows);
+      downloadCsvFile(`${filePrefix()}_Attendance_${getCentralTimeParts().dateStr}.csv`, headers, rows);
     }
 
     function exportAllQuizzesCsv() {
+      const roster = getCurrentRoster();
+      const quizzes = getCurrentQuizzes();
       const headers = ["Student ID", "Full Name", "Email"];
-      state.quizzes.forEach((q) => {
-        headers.push(`${q.title} (Part)`, `${q.title} (Acc)`, `${q.title} (Total)`);
-      });
+      quizzes.forEach((q) => headers.push(`${q.title} (Part)`, `${q.title} (Acc)`, `${q.title} (Total)`));
       headers.push("Total Quiz Earned", "Total Quiz Possible", "Quiz %");
 
-      const rows = state.roster.map((st) => {
+      const rows = roster.map((st) => {
         const row = [st.studentId, st.name, st.email];
         let totEarned = 0;
         let totMax = 0;
-        state.quizzes.forEach((q) => {
+        quizzes.forEach((q) => {
           const g = gradeQuizForStudent(q, st.studentId);
           row.push(g.partPts, g.accPts, g.totalPts);
           totEarned += g.totalPts;
@@ -2462,55 +3776,37 @@
         row.push(totEarned, totMax, totMax ? ((totEarned / totMax) * 100).toFixed(1) : "0.0");
         return row;
       });
-      downloadCsvFile(`AGSC2200_QuizGrades_${getCentralTimeParts().dateStr}.csv`, headers, rows);
+      downloadCsvFile(`${filePrefix()}_QuizGrades_${getCentralTimeParts().dateStr}.csv`, headers, rows);
     }
 
     function exportSingleQuizCsv(quizId) {
-      const q = state.quizzes.find((x) => x.id === quizId);
+      const q = state.allQuizzes.find((x) => x.id === quizId);
       if (!q) return;
-      const headers = [
-        "Student ID",
-        "Full Name",
-        "Email",
-        "Answered",
-        "Correct",
-        "Participation Pts",
-        "Accuracy Pts",
-        "Total Pts",
-        "Max Pts",
-        "Percent %"
-      ];
-      const rows = state.roster.map((st) => {
+      const roster = getCurrentRoster();
+      const headers = ["Student ID", "Full Name", "Email", "Answered", "Correct", "Participation Pts", "Accuracy Pts", "Total Pts", "Max Pts", "Percent %"];
+      const rows = roster.map((st) => {
         const g = gradeQuizForStudent(q, st.studentId);
-        return [
-          st.studentId,
-          st.name,
-          st.email,
-          g.answeredCount,
-          g.correctCount,
-          g.partPts,
-          g.accPts,
-          g.totalPts,
-          g.maxPts,
-          g.maxPts ? ((g.totalPts / g.maxPts) * 100).toFixed(1) : "0.0"
-        ];
+        return [st.studentId, st.name, st.email, g.answeredCount, g.correctCount, g.partPts, g.accPts, g.totalPts, g.maxPts, g.maxPts ? ((g.totalPts / g.maxPts) * 100).toFixed(1) : "0.0"];
       });
-      downloadCsvFile(`${q.title.replace(/[^a-z0-9]/gi, "_")}_Grades.csv`, headers, rows);
+      downloadCsvFile(`${filePrefix()}_${q.title.replace(/[^a-z0-9]/gi, "_")}_Grades.csv`, headers, rows);
     }
 
     function exportCombinedGradebookCsv() {
-      const sessions = [...new Set(state.attendance.map((a) => a.sessionKey))].sort();
+      const roster = getCurrentRoster();
+      const attendance = getCurrentAttendance();
+      const quizzes = getCurrentQuizzes();
+      const sessions = [...new Set(attendance.map((a) => a.sessionKey))].sort();
       const headers = ["Student ID", "Full Name", "Email", "Attendance Count", "Attendance %"];
-      state.quizzes.forEach((q) => headers.push(`Quiz: ${q.title}`));
+      quizzes.forEach((q) => headers.push(`Quiz: ${q.title}`));
       headers.push("Total Quiz Earned", "Total Quiz Possible", "Quiz %");
 
-      const rows = state.roster.map((st) => {
-        const attCount = state.attendance.filter((a) => a.studentId === st.studentId).length;
+      const rows = roster.map((st) => {
+        const attCount = attendance.filter((a) => a.studentId === st.studentId).length;
         const attPct = sessions.length ? ((attCount / sessions.length) * 100).toFixed(1) : "0.0";
         const row = [st.studentId, st.name, st.email, attCount, attPct];
         let earned = 0;
         let max = 0;
-        state.quizzes.forEach((q) => {
+        quizzes.forEach((q) => {
           const g = gradeQuizForStudent(q, st.studentId);
           row.push(g.totalPts);
           earned += g.totalPts;
@@ -2519,16 +3815,16 @@
         row.push(earned, max, max ? ((earned / max) * 100).toFixed(1) : "0.0");
         return row;
       });
-      downloadCsvFile(`AGSC2200_Combined_Gradebook_${getCentralTimeParts().dateStr}.csv`, headers, rows);
+      downloadCsvFile(`${filePrefix()}_Combined_Gradebook_${getCentralTimeParts().dateStr}.csv`, headers, rows);
     }
 
     // ---- QR CODE ----
     function renderQrCode() {
+      const c = getCourse();
       const box = document.getElementById("qrCodeBox");
       const urlInput = document.getElementById("qrUrlInput");
-      const currentUrl = window.location.href.split("#")[0];
-      if (!urlInput.value) urlInput.value = currentUrl;
-      const targetUrl = urlInput.value.trim() || currentUrl;
+      const targetUrl = buildDirectCourseUrl(c.id);
+      urlInput.value = targetUrl;
 
       box.innerHTML = "";
       if (typeof QRCode !== "undefined") {
@@ -2536,11 +3832,89 @@
           text: targetUrl,
           width: 196,
           height: 196,
-          colorDark: "#27351f",
+          colorDark: getCourseThemeMeta(c).qrHex || "#27351f",
           colorLight: "#ffffff"
         });
       } else {
         box.innerHTML = `<div class="text-xs text-slate-500 p-4">QR generator loading... Share link below.</div>`;
+      }
+    }
+
+    // =========================================================================
+    // NEW COURSE / CLONE COURSE MODAL
+    // =========================================================================
+    function openNewCourseModal(prefillFromCourse = null) {
+      const copySel = document.getElementById("ncCopyFrom");
+      const courses = getSortedCourses(true);
+      copySel.innerHTML = `<option value="">Start with a blank schedule</option>` +
+        courses.map((x) => `<option value="${escapeHtml(x.id)}">${escapeHtml(getCourseShortLabel(x))}</option>`).join("");
+
+      if (prefillFromCourse) {
+        document.getElementById("ncCode").value = prefillFromCourse.code || "";
+        document.getElementById("ncTitle").value = prefillFromCourse.title || "";
+        document.getElementById("ncLocation").value = prefillFromCourse.locationName || "AITC Center";
+        // Increment year if term contains a 4-digit year
+        const nextTerm = String(prefillFromCourse.term || "").replace(/(20\d{2})/, (m) => String(Number(m) + 1));
+        document.getElementById("ncTerm").value = nextTerm || "Spring 2028";
+        copySel.value = prefillFromCourse.id;
+        document.getElementById("ncCopyQuizzes").checked = true;
+      } else {
+        document.getElementById("ncCode").value = "";
+        document.getElementById("ncTitle").value = "";
+        document.getElementById("ncTerm").value = "";
+        document.getElementById("ncLocation").value = getCourse().locationName || "AITC Center";
+        copySel.value = "";
+        document.getElementById("ncCopyQuizzes").checked = false;
+      }
+
+      if (prefillFromCourse) {
+        const meta = getCourseThemeMeta(prefillFromCourse);
+        state.ncTheme = meta.key;
+        state.ncCustomColor = prefillFromCourse.customColor || meta.hex;
+        state.ncIcon = prefillFromCourse.icon || "🌱";
+      } else {
+        const nextTheme = pickNextUnusedTheme();
+        state.ncTheme = nextTheme;
+        state.ncCustomColor = COURSE_THEMES[nextTheme]?.hex || "#1d4ed8";
+        const usedIcons = new Set(Object.values(state.hub?.courses || {}).map((c) => c.icon));
+        state.ncIcon = COURSE_ICONS.find((ic) => !usedIcons.has(ic)) || "🌱";
+      }
+      document.getElementById("ncCustomColor").value = state.ncCustomColor;
+      renderNewCourseThemeControls();
+
+      document.getElementById("newCourseModal").classList.remove("hidden");
+    }
+
+    async function cloneSingleQuizToCourse(sourceQuizId, targetCourseId) {
+      const srcQ = state.allQuizzes.find((x) => x.id === sourceQuizId);
+      if (!srcQ) return;
+      const srcKey = state.quizKeys[sourceQuizId];
+      const newQuizId = `quiz_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+
+      await setDoc(doc(db, "quizzes", newQuizId), {
+        courseId: targetCourseId,
+        title: srcQ.title,
+        mode: srcQ.mode || "timed",
+        durationMinutes: srcQ.durationMinutes || 10,
+        participationPoints: srcQ.participationPoints ?? 1,
+        requireGeofence: srcQ.requireGeofence ?? true,
+        shuffleQuestions: srcQ.shuffleQuestions ?? true,
+        shuffleOptions: srcQ.shuffleOptions ?? true,
+        oneAtATime: srcQ.oneAtATime ?? true,
+        status: "draft",
+        currentQuestionIndex: 0,
+        questionState: "closed",
+        revealedAnswers: {},
+        questions: srcQ.questions || [],
+        createdAtMs: Date.now()
+      });
+
+      if (srcKey) {
+        await setDoc(doc(db, "quiz_keys", newQuizId), {
+          answers: srcKey.answers || {},
+          points: srcKey.points || {},
+          updatedAt: Date.now()
+        });
       }
     }
 
@@ -2552,6 +3926,10 @@
       document.getElementById("navStudentBtn").onclick = () => showView("student");
       document.getElementById("navInstructorBtn").onclick = () => showView("instructor");
 
+      // Course switchers
+      document.getElementById("studentCourseSelect").onchange = (e) => selectCourse(e.target.value);
+      document.getElementById("instCourseSelect").onchange = (e) => selectCourse(e.target.value);
+
       // Student forms
       document.getElementById("studentRegForm").onsubmit = handleStudentRegistration;
       document.getElementById("switchStudentBtn").onclick = () => {
@@ -2560,7 +3938,7 @@
           document.getElementById("regStudentId").value = state.studentProfile.studentId || "";
           document.getElementById("regEmail").value = state.studentProfile.email || "";
         }
-        saveLocalProfile(null);
+        saveLocalProfileForCourse(getCourse().id, null);
         renderStudentView();
       };
       document.getElementById("checkInBtn").onclick = handleStudentCheckIn;
@@ -2585,49 +3963,73 @@
 
       // Live & Override controls
       document.getElementById("toggleTestMode").onchange = async (e) => {
-        await setDoc(doc(db, "config", "settings"), { testModeGeofence: e.target.checked }, { merge: true });
-        showToast(e.target.checked ? "Test Mode enabled (geofence simulated)." : "Test Mode disabled (real GPS active).", "info");
+        await patchCurrentCourse({ testModeGeofence: e.target.checked });
+        showToast(e.target.checked ? "Test Mode enabled for this course." : "Test Mode disabled (real GPS active).", "info");
       };
 
       document.getElementById("openOverrideBtn").onclick = async () => {
+        const c = getCourse();
         const type = document.getElementById("overrideType").value;
         const mins = Number(document.getElementById("overrideDuration").value) || 10;
         const customLabel = document.getElementById("overrideLabel").value.trim();
+        const locChoice = document.getElementById("overrideLocationSelect").value;
         const ct = getCentralTimeParts();
         const key = `${ct.dateStr}_${type}_${String(ct.hour).padStart(2, "0")}${String(ct.minute).padStart(2, "0")}`;
-        await setDoc(
-          doc(db, "config", "settings"),
-          {
-            overrideSession: {
-              active: true,
-              type,
-              label: customLabel || `${type.charAt(0).toUpperCase() + type.slice(1)} (${ct.dateStr})`,
-              sessionKey: key,
-              expiresAt: Date.now() + mins * 60000
-            }
-          },
-          { merge: true }
-        );
-        showToast(`Attendance forced open for ${mins} minutes!`, "success");
+
+        let chosenLocation = getDefaultLocation(c);
+        if (locChoice.startsWith("slot:")) {
+          const slotId = locChoice.slice(5);
+          const slot = (c.schedules || []).find((s) => s.id === slotId);
+          if (slot) chosenLocation = getSlotLocation(c, slot);
+        } else if (locChoice === "live_gps") {
+          if (!navigator.geolocation) {
+            showToast("Geolocation is unavailable on this browser.", "error");
+            return;
+          }
+          showToast("Capturing your current GPS for this override...", "info");
+          try {
+            const pos = await new Promise((res, rej) =>
+              navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000 })
+            );
+            chosenLocation = {
+              name: customLabel || "Current Field / Room Location",
+              lat: Number(pos.coords.latitude.toFixed(6)),
+              lng: Number(pos.coords.longitude.toFixed(6)),
+              radiusMeters: Number(c.radiusMeters) || 250
+            };
+          } catch (err) {
+            showToast("Could not read GPS: " + (err.message || "permission denied"), "error");
+            return;
+          }
+        }
+
+        await patchCurrentCourse({
+          overrideSession: {
+            active: true,
+            type,
+            label: customLabel || `${type.charAt(0).toUpperCase() + type.slice(1)} (${ct.dateStr})`,
+            sessionKey: key,
+            expiresAt: Date.now() + mins * 60000,
+            location: chosenLocation
+          }
+        });
+        showToast(`Attendance forced open at ${chosenLocation.name} for ${mins} minutes!`, "success");
       };
 
       document.getElementById("closeOverrideBtn").onclick = async () => {
-        await setDoc(
-          doc(db, "config", "settings"),
-          { overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 } },
-          { merge: true }
-        );
+        await patchCurrentCourse({ overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 } });
         showToast("Manual override closed.", "info");
       };
 
       document.getElementById("toggleRoomCode").onchange = async (e) => {
-        const code = state.settings.roomCode || String(Math.floor(1000 + Math.random() * 9000));
-        await setDoc(doc(db, "config", "settings"), { requireRoomCode: e.target.checked, roomCode: code }, { merge: true });
+        const c = getCourse();
+        const code = c.roomCode || String(Math.floor(1000 + Math.random() * 9000));
+        await patchCurrentCourse({ requireRoomCode: e.target.checked, roomCode: code });
       };
 
       document.getElementById("regenRoomCodeBtn").onclick = async () => {
         const code = String(Math.floor(1000 + Math.random() * 9000));
-        await setDoc(doc(db, "config", "settings"), { roomCode: code }, { merge: true });
+        await patchCurrentCourse({ roomCode: code });
         showToast(`New room code: ${code}`, "success");
       };
 
@@ -2637,38 +4039,11 @@
       document.getElementById("downloadSampleCsvBtn").onclick = () => {
         const headers = ["QuizName", "Question", "A", "B", "C", "D", "CorrectOption", "Points"];
         const sampleRows = [
-          [
-            "Week 2 Soil Texture Check",
-            "Which soil separate has the smallest particle diameter (< 0.002 mm)?",
-            "Sand",
-            "Silt",
-            "Clay",
-            "Gravel",
-            "C",
-            "2"
-          ],
-          [
-            "Week 2 Soil Texture Check",
-            "A typical mineral surface soil with a bulk density of 1.33 g/cm3 and particle density of 2.65 g/cm3 has a total porosity near:",
-            "25%",
-            "50%",
-            "75%",
-            "90%",
-            "B",
-            "2"
-          ],
-          [
-            "Week 2 Soil Texture Check",
-            "In unsaturated soil, matric potential is generally:",
-            "Positive",
-            "Zero",
-            "Negative",
-            "Always equal to gravitational potential",
-            "C",
-            "2"
-          ]
+          ["Week 2 Soil Texture Check", "Which soil separate has the smallest particle diameter (< 0.002 mm)?", "Sand", "Silt", "Clay", "Gravel", "C", "2"],
+          ["Week 2 Soil Texture Check", "A typical mineral surface soil with bulk density 1.33 g/cm3 and particle density 2.65 g/cm3 has total porosity near:", "25%", "50%", "75%", "90%", "B", "2"],
+          ["Week 2 Soil Texture Check", "In unsaturated soil, matric potential is generally:", "Positive", "Zero", "Negative", "Always equal to gravitational potential", "C", "2"]
         ];
-        downloadCsvFile("AGSC2200_Sample_Quiz.csv", headers, sampleRows);
+        downloadCsvFile("SoilScience_Sample_Quiz.csv", headers, sampleRows);
       };
 
       document.getElementById("quizCsvFileInput").onchange = async (e) => {
@@ -2711,12 +4086,7 @@
           questions.push({
             index: qIdx,
             text: qText,
-            options: {
-              A: r[idx("a", 2)] || "",
-              B: r[idx("b", 3)] || "",
-              C: r[idx("c", 4)] || "",
-              D: r[idx("d", 5)] || ""
-            },
+            options: { A: r[idx("a", 2)] || "", B: r[idx("b", 3)] || "", C: r[idx("c", 4)] || "", D: r[idx("d", 5)] || "" },
             points: pts
           });
           answerKey[String(qIdx)] = corr;
@@ -2729,21 +4099,26 @@
         }
 
         state.csvParsedQuiz = { title: quizTitle, questions, answerKey, pointKey };
-        prev.textContent = `Parsed "${quizTitle}" with ${questions.length} question(s). Click Save Uploaded Quiz to add to your library.`;
+        prev.textContent = `Parsed "${quizTitle}" with ${questions.length} question(s). Click Save Uploaded Quiz to add to ${getCourseShortLabel(getCourse())}.`;
         prev.classList.remove("hidden");
         saveBtn.disabled = false;
       };
 
       document.getElementById("saveCsvQuizBtn").onclick = async () => {
         if (!state.csvParsedQuiz) return;
+        const c = getCourse();
         const { title, questions, answerKey, pointKey } = state.csvParsedQuiz;
         const quizId = "quiz_" + Date.now();
         await setDoc(doc(db, "quizzes", quizId), {
+          courseId: c.id,
           title,
           mode: document.getElementById("csvQuizMode").value,
-          durationMinutes: Number(document.getElementById("csvQuizDuration").value) || 10,
+          durationMinutes: Number(document.getElementById("csvQuizDuration").value) || 15,
           participationPoints: Number(document.getElementById("csvPartPts").value) || 0,
           requireGeofence: document.getElementById("csvRequireGeo").checked,
+          shuffleQuestions: document.getElementById("csvShuffleQ").checked,
+          shuffleOptions: document.getElementById("csvShuffleOpt").checked,
+          oneAtATime: document.getElementById("csvOneAtATime").checked,
           status: "draft",
           currentQuestionIndex: 0,
           questionState: "closed",
@@ -2751,16 +4126,12 @@
           questions,
           createdAtMs: Date.now()
         });
-        await setDoc(doc(db, "quiz_keys", quizId), {
-          answers: answerKey,
-          points: pointKey,
-          updatedAt: Date.now()
-        });
+        await setDoc(doc(db, "quiz_keys", quizId), { answers: answerKey, points: pointKey, updatedAt: Date.now() });
         state.csvParsedQuiz = null;
         document.getElementById("quizCsvFileInput").value = "";
         document.getElementById("csvUploadPreview").classList.add("hidden");
         document.getElementById("saveCsvQuizBtn").disabled = true;
-        showToast(`Saved "${title}" to Quiz Library!`, "success");
+        showToast(`Saved "${title}" to ${getCourseShortLabel(c)}!`, "success");
       };
 
       // Manual Quiz Builder
@@ -2787,7 +4158,8 @@
       };
 
       document.getElementById("saveManualQuizBtn").onclick = async () => {
-        const title = document.getElementById("manQuizTitle").value.trim() || `AGSC 2200 Quiz (${getCentralTimeParts().dateStr})`;
+        const c = getCourse();
+        const title = document.getElementById("manQuizTitle").value.trim() || `${c.code || "Course"} Quiz (${getCentralTimeParts().dateStr})`;
         if (!state.manualDraftQuestions.length) return;
 
         const quizId = "quiz_" + Date.now();
@@ -2802,11 +4174,15 @@
         });
 
         await setDoc(doc(db, "quizzes", quizId), {
+          courseId: c.id,
           title,
           mode: document.getElementById("manQuizMode").value,
           durationMinutes: Number(document.getElementById("manDuration").value) || 10,
           participationPoints: Number(document.getElementById("manPartPts").value) || 0,
           requireGeofence: document.getElementById("manRequireGeo").checked,
+          shuffleQuestions: document.getElementById("manShuffleQ").checked,
+          shuffleOptions: document.getElementById("manShuffleOpt").checked,
+          oneAtATime: document.getElementById("manOneAtATime").checked,
           status: "draft",
           currentQuestionIndex: 0,
           questionState: "closed",
@@ -2819,7 +4195,15 @@
         state.manualDraftQuestions = [];
         document.getElementById("manQuizTitle").value = "";
         renderManualDraftList();
-        showToast(`Saved "${title}" to Quiz Library!`, "success");
+        showToast(`Saved "${title}" to ${getCourseShortLabel(c)}!`, "success");
+      };
+
+      // Clone Quiz From Another Course
+      document.getElementById("cloneQuizBtn").onclick = async () => {
+        const srcId = document.getElementById("reuseQuizSelect").value;
+        if (!srcId) return;
+        await cloneSingleQuizToCourse(srcId, getCourse().id);
+        showToast(`Copied quiz to ${getCourseShortLabel(getCourse())}!`, "success");
       };
 
       // Active Quiz Stop & Projector
@@ -2827,7 +4211,7 @@
         if (state.activeQuiz) {
           await updateDoc(doc(db, "quizzes", state.activeQuiz.id), { status: "closed", questionState: "closed" });
         }
-        await setDoc(doc(db, "config", "settings"), { activeQuizId: null }, { merge: true });
+        await patchCurrentCourse({ activeQuizId: null });
         document.getElementById("projectorOverlay").classList.add("hidden");
         showToast("Quiz / Poll ended.", "info");
       };
@@ -2843,16 +4227,18 @@
       // Manual Attendance Entry
       document.getElementById("manualAttForm").onsubmit = async (e) => {
         e.preventDefault();
+        const c = getCourse();
         const studentId = document.getElementById("manAttStudent").value;
         const dateStr = document.getElementById("manAttDate").value;
         const type = document.getElementById("manAttType").value;
         const status = document.getElementById("manAttStatus").value;
-        const st = state.roster.find((r) => r.studentId === studentId);
+        const st = getCurrentRoster().find((r) => r.studentId === studentId);
         if (!st || !dateStr) return;
 
         const sessionKey = `${dateStr}_${type}`;
-        const recordId = `${sessionKey}__${studentId}`;
+        const recordId = `${c.id}__${sessionKey}__${studentId}`;
         await setDoc(doc(db, "attendance", recordId), {
+          courseId: c.id,
           uid: state.user.uid,
           studentId: st.studentId,
           name: st.name,
@@ -2870,12 +4256,14 @@
         showToast(`Saved ${status} entry for ${st.name}.`, "success");
       };
 
-      // Reset Device Locks
+      // Reset Course Device Locks
       document.getElementById("clearDeviceLocksBtn").onclick = async () => {
-        if (!confirm("Clear all saved device locks? (Useful after testing multiple student accounts on one phone.)")) return;
+        const c = getCourse();
+        if (!confirm(`Clear saved device locks for ${getCourseShortLabel(c)}?`)) return;
         const snap = await getDocs(collection(db, "device_locks"));
-        await Promise.all(snap.docs.map((d) => deleteDoc(doc(db, "device_locks", d.id))));
-        showToast(`Cleared ${snap.size} device lock(s).`, "success");
+        const toDel = snap.docs.filter((d) => (d.data().courseId || LEGACY_COURSE_ID) === c.id);
+        await Promise.all(toDel.map((d) => deleteDoc(doc(db, "device_locks", d.id))));
+        showToast(`Cleared ${toDel.length} device lock(s).`, "success");
       };
 
       // Exports
@@ -2883,7 +4271,29 @@
       document.getElementById("exportQuizCsvBtn").onclick = exportAllQuizzesCsv;
       document.getElementById("exportCombinedCsvBtn").onclick = exportCombinedGradebookCsv;
 
-      // Settings & GPS Calibration
+      // Schedule Builder & Settings
+      document.getElementById("addScheduleSlotBtn").onclick = () => {
+        state.editingSchedules.push({
+          id: "sch_" + Date.now(),
+          type: "lecture",
+          label: "Lecture",
+          days: ["Mon", "Wed"],
+          startTime: "10:00",
+          endTime: "11:15",
+          graceMinutes: 10
+        });
+        renderScheduleEditor();
+      };
+
+      document.getElementById("setLat").oninput = (e) => {
+        const pair = parseLatLngPair(e.target.value);
+        if (pair) {
+          document.getElementById("setLat").value = pair.lat;
+          document.getElementById("setLng").value = pair.lng;
+          showToast("Split pasted Lat, Lng automatically!", "info");
+        }
+      };
+
       document.getElementById("calibrateGpsBtn").onclick = () => {
         if (!navigator.geolocation) {
           showToast("Geolocation is unavailable on this browser.", "error");
@@ -2901,25 +4311,129 @@
         );
       };
 
+      document.getElementById("setCustomColor").oninput = (e) => {
+        state.editingTheme = "custom";
+        state.editingCustomColor = e.target.value;
+        applyThemeVariables("custom", state.editingCustomColor);
+        renderSettingsThemeControls();
+      };
+
+      document.getElementById("ncCustomColor").oninput = (e) => {
+        state.ncTheme = "custom";
+        state.ncCustomColor = e.target.value;
+        renderNewCourseThemeControls();
+      };
+
       document.getElementById("saveSettingsBtn").onclick = async () => {
-        const patch = {
-          courseName: document.getElementById("setCourseName").value.trim() || DEFAULT_SETTINGS.courseName,
-          locationName: document.getElementById("setLocationName").value.trim() || DEFAULT_SETTINGS.locationName,
-          lat: Number(document.getElementById("setLat").value) || DEFAULT_SETTINGS.lat,
-          lng: Number(document.getElementById("setLng").value) || DEFAULT_SETTINGS.lng,
+        const c = getCourse();
+        await patchCurrentCourse({
+          code: document.getElementById("setCourseCode").value.trim() || c.code,
+          title: document.getElementById("setCourseTitle").value.trim() || c.title,
+          term: document.getElementById("setCourseTerm").value.trim() || c.term,
+          theme: state.editingTheme,
+          customColor: state.editingCustomColor,
+          icon: state.editingIcon,
+          locationName: document.getElementById("setLocationName").value.trim() || c.locationName,
+          lat: Number(document.getElementById("setLat").value) || c.lat,
+          lng: Number(document.getElementById("setLng").value) || c.lng,
           radiusMeters: Number(document.getElementById("setRadius").value) || 250,
-          lectureGraceMinutes: Number(document.getElementById("setLecGrace").value) || 10,
-          labGraceMinutes: Number(document.getElementById("setLabGrace").value) || 15
+          schedules: state.editingSchedules
+        });
+        renderQrCode();
+        showToast("Course, color & schedule settings saved!", "success");
+      };
+
+      // Course Lifecycle buttons
+      document.getElementById("setDefaultCourseBtn").onclick = async () => {
+        const c = getCourse();
+        state.hub.defaultCourseId = c.id;
+        await setDoc(doc(db, "config", "hub"), { defaultCourseId: c.id }, { merge: true });
+        showToast(`${getCourseShortLabel(c)} is now the default landing course!`, "success");
+      };
+
+      document.getElementById("cloneForNextSemBtn").onclick = () => openNewCourseModal(getCourse());
+
+      document.getElementById("toggleArchiveCourseBtn").onclick = async () => {
+        const c = getCourse();
+        const nextArch = !c.archived;
+        await patchCurrentCourse({ archived: nextArch });
+        showToast(nextArch ? `${getCourseShortLabel(c)} archived (hidden from students).` : `${getCourseShortLabel(c)} restored!`, "info");
+      };
+
+      document.getElementById("deleteCourseBtn").onclick = async () => {
+        const courses = Object.keys(state.hub.courses || {});
+        if (courses.length <= 1) {
+          showToast("You must keep at least one course.", "warn");
+          return;
+        }
+        const c = getCourse();
+        if (!confirm(`Delete "${getCourseShortLabel(c)}" from your course list? (Export your CSV gradebook first if you want a backup.)`)) return;
+        const remainingId = courses.find((id) => id !== c.id);
+        const updatePayload = { [`courses.${c.id}`]: deleteField() };
+        if (state.hub.defaultCourseId === c.id) updatePayload.defaultCourseId = remainingId;
+        await updateDoc(doc(db, "config", "hub"), updatePayload);
+        selectCourse(remainingId);
+        showToast("Course removed.", "info");
+      };
+
+      // New Course Modal bindings
+      document.getElementById("openNewCourseModalBtn").onclick = () => openNewCourseModal(null);
+      document.getElementById("closeNewCourseModalBtn").onclick = () => document.getElementById("newCourseModal").classList.add("hidden");
+      document.getElementById("cancelNewCourseBtn").onclick = () => document.getElementById("newCourseModal").classList.add("hidden");
+
+      document.getElementById("newCourseForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const code = document.getElementById("ncCode").value.trim();
+        const term = document.getElementById("ncTerm").value.trim();
+        const title = document.getElementById("ncTitle").value.trim();
+        const locationName = document.getElementById("ncLocation").value.trim() || "AITC Center";
+        const copyFromId = document.getElementById("ncCopyFrom").value;
+        const copyQuizzes = document.getElementById("ncCopyQuizzes").checked;
+
+        const src = copyFromId ? state.hub.courses[copyFromId] : null;
+        const newId = slugifyCourseId(code, term);
+
+        const newCourse = {
+          id: newId,
+          code,
+          title,
+          term,
+          theme: state.ncTheme || "soil",
+          customColor: state.ncCustomColor || "#394f2a",
+          icon: state.ncIcon || "🌱",
+          locationName,
+          lat: src?.lat ?? getCourse().lat ?? 36.1678,
+          lng: src?.lng ?? getCourse().lng ?? -86.8277,
+          radiusMeters: src?.radiusMeters ?? 250,
+          archived: false,
+          schedules: src ? JSON.parse(JSON.stringify(src.schedules || [])) : [],
+          requireRoomCode: false,
+          roomCode: String(Math.floor(1000 + Math.random() * 9000)),
+          testModeGeofence: false,
+          overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 },
+          activeQuizId: null,
+          createdAtMs: Date.now()
         };
-        await setDoc(doc(db, "config", "settings"), patch, { merge: true });
-        showToast("Settings saved!", "success");
+
+        await setDoc(doc(db, "config", "hub"), { courses: { [newId]: newCourse } }, { merge: true });
+
+        if (src && copyQuizzes) {
+          const srcQuizzes = state.allQuizzes.filter((q) => docCourseId(q) === src.id);
+          for (const sq of srcQuizzes) {
+            await cloneSingleQuizToCourse(sq.id, newId);
+          }
+        }
+
+        document.getElementById("newCourseModal").classList.add("hidden");
+        state.hub.courses[newId] = newCourse;
+        selectCourse(newId);
+        showToast(`Created ${code} (${term})!`, "success");
       };
 
       // QR buttons
-      document.getElementById("qrUrlInput").onchange = renderQrCode;
       document.getElementById("copyUrlBtn").onclick = async () => {
         await navigator.clipboard.writeText(document.getElementById("qrUrlInput").value);
-        showToast("Link copied to clipboard!", "success");
+        showToast("Direct course link copied!", "success");
       };
       document.getElementById("printQrBtn").onclick = () => window.print();
     }
