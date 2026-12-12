@@ -1,0 +1,2959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGSC 2200 — Attendance &amp; Live Quizzes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            soil: {
+              50: '#f5f7f2',
+              100: '#e7ede0',
+              200: '#cfdcc2',
+              300: '#adc398',
+              400: '#85a36b',
+              500: '#5f8046',
+              600: '#496534',
+              700: '#394f2a',
+              800: '#2f4024',
+              900: '#27351f',
+            },
+            tsu: {
+              blue: '#00539B',
+              dark: '#00386B'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .projector-overlay { position: fixed; inset: 0; z-index: 60; background: #0f172a; color: #f8fafc; overflow-y: auto; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-soil-900 text-white shadow-md sticky top-0 z-40 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-soil-600 flex items-center justify-center font-bold text-lg shadow-inner border border-soil-400/40">
+          🌱
+        </div>
+        <div>
+          <h1 id="headerCourseTitle" class="font-bold text-base sm:text-lg leading-tight">AGSC 2200: Fundamentals of Soil Science</h1>
+          <p id="headerSubTitle" class="text-xs text-soil-200 flex items-center gap-2">
+            <span id="headerLocation">AITC Center</span>
+            <span>•</span>
+            <span id="liveCentralClock" class="font-mono">--:--:-- CT</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="bg-soil-800 p-1 rounded-xl flex text-xs sm:text-sm border border-soil-700">
+          <button id="navStudentBtn" class="px-3 py-1.5 rounded-lg font-medium bg-white text-soil-900 shadow-sm transition">
+            Student View
+          </button>
+          <button id="navInstructorBtn" class="px-3 py-1.5 rounded-lg font-medium text-soil-100 hover:text-white transition">
+            Instructor Portal
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Config Warning Banner (shown only if placeholder config is still in place) -->
+  <div id="configWarningBanner" class="hidden max-w-4xl mx-auto mt-6 px-4 w-full">
+    <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-6 shadow-sm">
+      <div class="flex items-start gap-3">
+        <div class="text-2xl">⚙️</div>
+        <div class="space-y-2 text-sm text-amber-950">
+          <h2 class="text-lg font-bold">One Quick Step Left: Paste Your Firebase Config</h2>
+          <p>This app is ready for production, but it still has placeholder values in <code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono">firebaseConfig</code>.</p>
+          <ol class="list-decimal pl-5 space-y-1">
+            <li>Open <strong>index.html</strong> in Notepad or VS Code.</li>
+            <li>Scroll down to <strong>STEP 1: PASTE YOUR FIREBASE CONFIG BELOW</strong> near the bottom script section.</li>
+            <li>Replace the 6 placeholder strings with the values from <strong>Firebase Console → Project settings → Your apps → AGSC2200 Web</strong>.</li>
+            <li>Save the file and upload it to GitHub Pages.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 py-6 w-full flex-1">
+
+    <!-- ======================= STUDENT VIEW ======================= -->
+    <section id="studentView" class="max-w-2xl mx-auto space-y-5 fade-in">
+
+      <!-- Active Session Status Banner -->
+      <div id="studentSessionCard" class="rounded-2xl p-5 border shadow-sm bg-white">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span id="studentSessionBadge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+              Checking schedule...
+            </span>
+            <h2 id="studentSessionTitle" class="text-xl font-bold mt-2 text-slate-900">Class Schedule</h2>
+            <p id="studentSessionDesc" class="text-sm text-slate-600 mt-0.5">Mon/Wed/Fri Lecture 9:10 AM (10 min window) • Mon Lab 2:00 PM (15 min window)</p>
+          </div>
+          <div class="text-right">
+            <div id="studentCountdownLabel" class="text-xs uppercase tracking-wide text-slate-500 font-medium">Window</div>
+            <div id="studentCountdownTimer" class="text-2xl font-mono font-bold text-slate-800">--:--</div>
+          </div>
+        </div>
+        <div id="studentTestModeNotice" class="hidden mt-3 text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 rounded-xl px-3 py-2 font-medium">
+          🧪 Instructor Test Mode is active — geofence check is simulated as inside AITC Center.
+        </div>
+      </div>
+
+      <!-- Student Registration Card (if not registered on this device) -->
+      <div id="studentRegCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <h3 class="text-lg font-bold text-slate-900">Student Registration / Sign In</h3>
+        <p class="text-sm text-slate-600 mt-1">Register once with your student info. Your phone will remember you for one-tap attendance and live quizzes.</p>
+        <form id="studentRegForm" class="mt-4 space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+            <input id="regName" type="text" required placeholder="e.g., Jordan Taylor"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-soil-500 focus:border-soil-500 outline-none" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Student ID (T-Number)</label>
+              <input id="regStudentId" type="text" required placeholder="e.g., T00123456"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase focus:ring-2 focus:ring-soil-500 focus:border-soil-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">University Email</label>
+              <input id="regEmail" type="email" required placeholder="e.g., jtaylor@my.tnstate.edu"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-soil-500 focus:border-soil-500 outline-none" />
+            </div>
+          </div>
+          <button type="submit" id="regSubmitBtn"
+            class="w-full bg-soil-700 hover:bg-soil-800 text-white font-semibold py-3 rounded-xl shadow-sm transition">
+            Save My Profile &amp; Continue
+          </button>
+        </form>
+      </div>
+
+      <!-- Student Logged-in Dashboard -->
+      <div id="studentDash" class="hidden space-y-5">
+        <!-- Student Profile Strip -->
+        <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex items-center justify-between shadow-sm">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full bg-soil-100 text-soil-800 font-bold flex items-center justify-center shrink-0" id="studentAvatar">ST</div>
+            <div class="min-w-0">
+              <div id="profileDisplayName" class="font-semibold text-slate-900 truncate">--</div>
+              <div id="profileDisplayMeta" class="text-xs text-slate-500 truncate">--</div>
+            </div>
+          </div>
+          <button id="switchStudentBtn" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 shrink-0">
+            Edit Profile
+          </button>
+        </div>
+
+        <!-- Attendance Check-In Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="text-lg font-bold text-slate-900">1. Geofenced Attendance</h3>
+            <span id="geoRadiusBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-soil-50 text-soil-700 border border-soil-200">
+              250 m radius • AITC Center
+            </span>
+          </div>
+
+          <div id="roomCodeInputWrap" class="hidden mb-4">
+            <label class="block text-sm font-medium text-slate-700 mb-1">4-Digit Room Code (from projector)</label>
+            <input id="studentRoomCode" type="text" maxlength="8" placeholder="Enter code"
+              class="w-full sm:w-48 rounded-xl border border-slate-300 px-3.5 py-2.5 text-center font-mono text-lg tracking-widest uppercase focus:ring-2 focus:ring-soil-500 outline-none" />
+          </div>
+
+          <div id="attendanceAlreadyBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-emerald-900">
+            <div class="flex items-center gap-2 font-bold text-base">
+              <span>✅</span>
+              <span>Checked In for This Session</span>
+            </div>
+            <p id="attendanceAlreadyMeta" class="text-sm text-emerald-800 mt-1">--</p>
+          </div>
+
+          <div id="attendanceActionBox" class="space-y-3">
+            <button id="checkInBtn"
+              class="w-full py-3.5 px-4 rounded-xl font-bold text-white bg-soil-700 hover:bg-soil-800 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed shadow-sm transition flex items-center justify-center gap-2 text-base">
+              <span>📍</span>
+              <span id="checkInBtnText">Check In Now</span>
+            </button>
+            <div id="gpsStatusMsg" class="text-xs text-slate-500 text-center">
+              Your browser will verify that you are within 250 m of AITC Center.
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Quiz / Live iClicker Poll Card -->
+        <div id="studentQuizCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="text-lg font-bold text-slate-900">2. Live Poll &amp; Quizzes</h3>
+            <span id="studentQuizStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+              No active quiz
+            </span>
+          </div>
+          <div id="studentQuizBody" class="text-sm text-slate-500 py-4 text-center">
+            When your instructor opens a live iClicker poll or timed quiz, it will appear here automatically.
+          </div>
+        </div>
+      </div>
+
+      <!-- Upcoming Schedule Footer Card -->
+      <div class="bg-white/80 rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 flex flex-wrap justify-between gap-2">
+        <div><strong>Lectures:</strong> Mon, Wed, Fri • 9:10 AM – 10:05 AM CT (<span id="schedLecGrace">10</span> min check-in window)</div>
+        <div><strong>Lab:</strong> Mon • 2:00 PM – 5:00 PM CT (<span id="schedLabGrace">15</span> min check-in window)</div>
+      </div>
+    </section>
+
+    <!-- ======================= INSTRUCTOR LOGIN ======================= -->
+    <section id="instructorLoginView" class="hidden max-w-md mx-auto mt-6 fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-11 h-11 rounded-xl bg-soil-100 text-soil-800 flex items-center justify-center text-xl">🔐</div>
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Instructor Portal Login</h2>
+            <p class="text-xs text-slate-500">Sign in with your Firebase instructor email &amp; password</p>
+          </div>
+        </div>
+        <form id="instructorLoginForm" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Instructor Email</label>
+            <input id="instEmail" type="email" required value="fogunmok@tnstate.edu"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-soil-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+            <input id="instPassword" type="password" required placeholder="Enter instructor password"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-soil-500 outline-none" />
+          </div>
+          <div id="instLoginError" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+          <button type="submit" id="instLoginBtn"
+            class="w-full bg-soil-800 hover:bg-soil-900 text-white font-semibold py-2.5 rounded-xl transition">
+            Sign In to Instructor Portal
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ======================= INSTRUCTOR PORTAL ======================= -->
+    <section id="instructorPortalView" class="hidden space-y-5 fade-in">
+
+      <!-- Instructor Top Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <button data-tab="live" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-soil-800 text-white transition">
+            📡 Live &amp; Override
+          </button>
+          <button data-tab="quizzes" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            📝 Quizzes &amp; iClicker
+          </button>
+          <button data-tab="logs" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            📊 Roster &amp; Gradebook
+          </button>
+          <button data-tab="settings" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            ⚙️ Settings &amp; QR
+          </button>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="instSignedInEmail" class="text-xs text-slate-500 hidden sm:inline">fogunmok@tnstate.edu</span>
+          <button id="instLogoutBtn" class="text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-lg transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: LIVE & OVERRIDE -->
+      <div id="tab-live" class="inst-tab-panel space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs uppercase font-semibold text-slate-500">Current Session</div>
+            <div id="instLiveStatus" class="text-lg font-bold mt-1 text-slate-900">Closed</div>
+            <div id="instLiveTimer" class="text-sm font-mono text-soil-700 mt-1">--:--</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs uppercase font-semibold text-slate-500">Checked In (Active/Latest)</div>
+            <div class="text-3xl font-bold mt-1 text-soil-800"><span id="instCheckedInCount">0</span> <span class="text-base font-normal text-slate-400">/ <span id="instRosterCount">0</span></span></div>
+            <div id="instActiveSessionKeyLabel" class="text-xs text-slate-500 mt-1">No active session</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs uppercase font-semibold text-slate-500">Geo-Wall &amp; Test Mode</div>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span class="text-sm font-medium text-slate-700">Simulate Inside Geofence</span>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="toggleTestMode" type="checkbox" class="sr-only peer" />
+                <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+              </label>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">Turn on while testing off-campus; turn off before class.</p>
+          </div>
+        </div>
+
+        <!-- Manual Override & Room Code Controls -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900">Manual Attendance Override</h3>
+              <p class="text-xs text-slate-500">Force-open a session anytime for makeup classes, field days, or testing.</p>
+            </div>
+            <button id="closeOverrideBtn" class="hidden text-xs font-semibold bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl">
+              Close Override Now
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Session Type</label>
+              <select id="overrideType" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="lecture">Lecture</option>
+                <option value="lab">Lab</option>
+                <option value="special">Makeup / Special</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Open Duration</label>
+              <select id="overrideDuration" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="10">10 minutes</option>
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">60 minutes</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Optional Label</label>
+              <input id="overrideLabel" type="text" placeholder="e.g., Test Session"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <button id="openOverrideBtn" class="bg-soil-700 hover:bg-soil-800 text-white font-semibold py-2 px-4 rounded-xl text-sm transition">
+              Force-Open Session
+            </button>
+          </div>
+
+          <!-- Optional Room Code Bar -->
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+                <input id="toggleRoomCode" type="checkbox" class="rounded border-slate-300 text-soil-700 focus:ring-soil-500 w-4 h-4" />
+                Require 4-digit Room Code
+              </label>
+              <span id="currentRoomCodeDisplay" class="hidden font-mono font-bold text-lg tracking-widest bg-amber-100 text-amber-900 px-3 py-0.5 rounded-lg border border-amber-300">----</span>
+            </div>
+            <button id="regenRoomCodeBtn" class="text-xs font-semibold text-soil-700 hover:text-soil-900 bg-soil-50 hover:bg-soil-100 border border-soil-200 px-3 py-1.5 rounded-lg">
+              Generate New Code
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Check-In Feed -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-bold text-slate-900">Live Check-In Feed</h3>
+            <select id="liveFeedSessionSelect" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white">
+              <option value="">All Recent Check-Ins</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 bg-slate-50 border-y border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Time</th>
+                  <th class="py-2.5 px-3">Student</th>
+                  <th class="py-2.5 px-3">ID</th>
+                  <th class="py-2.5 px-3">Session</th>
+                  <th class="py-2.5 px-3">Distance</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="liveFeedTbody" class="divide-y divide-slate-100">
+                <tr><td colspan="7" class="py-6 text-center text-slate-400">No check-ins yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: QUIZZES & ICLICKER POLLING -->
+      <div id="tab-quizzes" class="inst-tab-panel hidden space-y-5">
+
+        <!-- Active Quiz Live Controller -->
+        <div id="activeQuizControlCard" class="hidden bg-slate-900 text-white rounded-2xl p-6 shadow-md space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  ● LIVE NOW
+                </span>
+                <span id="ctrlQuizModeBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">Live Poll</span>
+                <span id="ctrlQuizGeoBadge" class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200">250 m Geofenced</span>
+              </div>
+              <h3 id="ctrlQuizTitle" class="text-xl font-bold mt-2">--</h3>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="openProjectorBtn" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
+                🖥️ Projector View
+              </button>
+              <button id="stopActiveQuizBtn" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
+                End Quiz / Poll
+              </button>
+            </div>
+          </div>
+
+          <div id="ctrlLivePollControls" class="space-y-4"></div>
+        </div>
+
+        <!-- Create / Upload Quiz Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Upload CSV Quiz -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-slate-900">Upload Quiz from CSV</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Columns: <code class="bg-slate-100 px-1 rounded">QuizName, Question, A, B, C, D, CorrectOption, Points</code></p>
+              </div>
+              <button id="downloadSampleCsvBtn" class="text-xs font-semibold text-soil-700 bg-soil-50 hover:bg-soil-100 border border-soil-200 px-3 py-1.5 rounded-lg shrink-0">
+                ⬇ Sample CSV
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Delivery Mode</label>
+                <select id="csvQuizMode" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="live">Live iClicker (1 question at a time)</option>
+                  <option value="timed">Timed Multi-Question Quiz</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Timed Duration (min)</label>
+                <input id="csvQuizDuration" type="number" min="1" max="180" value="10"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Participation Pts (per question)</label>
+                <input id="csvPartPts" type="number" min="0" step="0.5" value="1"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input id="csvRequireGeo" type="checkbox" checked class="w-4 h-4 rounded text-soil-700" />
+                  Require 250 m Geo-Wall
+                </label>
+              </div>
+            </div>
+
+            <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-soil-500 transition">
+              <input id="quizCsvFileInput" type="file" accept=".csv,text/csv" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-soil-100 file:text-soil-800 hover:file:bg-soil-200" />
+            </div>
+            <div id="csvUploadPreview" class="hidden text-xs bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-900"></div>
+            <button id="saveCsvQuizBtn" disabled class="w-full bg-soil-700 hover:bg-soil-800 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+              Save Uploaded Quiz to Library
+            </button>
+          </div>
+
+          <!-- Quick Manual Question Builder -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <h3 class="font-bold text-slate-900">Quick Manual Quiz / Poll Builder</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="manQuizTitle" type="text" placeholder="Quiz Title (e.g., Week 3 Soil Texture)"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <select id="manQuizMode" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="live">Live iClicker (1 question at a time)</option>
+                <option value="timed">Timed Multi-Question Quiz</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-500">Part. Pts/Q</label>
+                <input id="manPartPts" type="number" min="0" step="0.5" value="1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-500">Timed Min</label>
+                <input id="manDuration" type="number" min="1" value="10" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                  <input id="manRequireGeo" type="checkbox" checked class="w-4 h-4 rounded text-soil-700" />
+                  Geo-Wall
+                </label>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+              <input id="manQText" type="text" placeholder="Question prompt..."
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="manOptA" type="text" placeholder="Option A" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                <input id="manOptB" type="text" placeholder="Option B" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                <input id="manOptC" type="text" placeholder="Option C" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                <input id="manOptD" type="text" placeholder="Option D" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-2 text-xs">
+                  <label class="font-medium text-slate-600">Correct:</label>
+                  <select id="manCorrect" class="rounded-lg border border-slate-300 px-2 py-1 bg-white font-semibold">
+                    <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+                  </select>
+                  <label class="font-medium text-slate-600 ml-2">Accuracy Pts:</label>
+                  <input id="manAccPts" type="number" min="0" step="0.5" value="2" class="w-16 rounded-lg border border-slate-300 px-2 py-1 bg-white" />
+                </div>
+                <button id="addManualQBtn" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg">
+                  + Add Question
+                </button>
+              </div>
+            </div>
+
+            <div id="manualDraftList" class="text-xs text-slate-500 space-y-1 max-h-32 overflow-y-auto">No questions drafted yet.</div>
+            <button id="saveManualQuizBtn" type="button" disabled
+              class="w-full bg-soil-700 hover:bg-soil-800 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+              Save Manual Quiz to Library
+            </button>
+          </div>
+        </div>
+
+        <!-- Quiz Library -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="font-bold text-slate-900 mb-3">Quiz &amp; Poll Library</h3>
+          <div id="quizLibraryList" class="space-y-3 text-sm text-slate-500">
+            No quizzes saved yet. Upload a CSV or add one above.
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ROSTER, ATTENDANCE MATRIX & GRADEBOOK -->
+      <div id="tab-logs" class="inst-tab-panel hidden space-y-5">
+        <!-- Export Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-900">Exports &amp; Gradebook</h3>
+            <p class="text-xs text-slate-500">Download spreadsheets ready for eLearn / D2L / Excel.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="exportAttendanceCsvBtn" class="bg-soil-700 hover:bg-soil-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
+              ⬇ Attendance Matrix CSV
+            </button>
+            <button id="exportQuizCsvBtn" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
+              ⬇ Quiz Grades CSV
+            </button>
+            <button id="exportCombinedCsvBtn" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
+              ⬇ Combined Gradebook CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Add Manual / Excused Entry -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h3 class="font-bold text-slate-900 text-sm">Add Manual / Excused Attendance Entry</h3>
+          <form id="manualAttForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+            <select id="manAttStudent" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white sm:col-span-2">
+              <option value="">Select Registered Student...</option>
+            </select>
+            <input id="manAttDate" type="date" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <select id="manAttType" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="lecture">Lecture</option>
+              <option value="lab">Lab</option>
+              <option value="special">Special</option>
+            </select>
+            <div class="flex gap-2">
+              <select id="manAttStatus" class="rounded-xl border border-slate-300 px-2.5 py-2 text-sm bg-white flex-1">
+                <option value="Present">Present</option>
+                <option value="Excused">Excused</option>
+                <option value="Late">Late</option>
+              </select>
+              <button type="submit" class="bg-soil-700 hover:bg-soil-800 text-white font-semibold px-4 py-2 rounded-xl text-sm">Add</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Combined Student Summary Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-bold text-slate-900">Student Roster, Attendance % &amp; Quiz Scores</h3>
+            <button id="clearDeviceLocksBtn" class="text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-lg">
+              Reset Today's Device Locks
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 bg-slate-50 border-y border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Student Name</th>
+                  <th class="py-2.5 px-3">Student ID</th>
+                  <th class="py-2.5 px-3">Email</th>
+                  <th class="py-2.5 px-3">Sessions</th>
+                  <th class="py-2.5 px-3">Attendance %</th>
+                  <th class="py-2.5 px-3">Quiz Pts</th>
+                  <th class="py-2.5 px-3 text-right">Manage</th>
+                </tr>
+              </thead>
+              <tbody id="rosterSummaryTbody" class="divide-y divide-slate-100">
+                <tr><td colspan="7" class="py-6 text-center text-slate-400">No students registered yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: SETTINGS & QR CODE -->
+      <div id="tab-settings" class="inst-tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Geofence & Schedule Settings -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <h3 class="font-bold text-slate-900 text-lg">Course &amp; Geo-Wall Settings</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Course Code &amp; Name</label>
+              <input id="setCourseName" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Building / Location Name</label>
+              <input id="setLocationName" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="bg-soil-50 border border-soil-200 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-bold text-soil-900">AITC Center GPS Coordinates</span>
+              <button id="calibrateGpsBtn" type="button" class="text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
+                📍 Use My Current GPS
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-600 mb-1">Latitude</label>
+                <input id="setLat" type="number" step="0.000001" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-600 mb-1">Longitude</label>
+                <input id="setLng" type="number" step="0.000001" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-600 mb-1">Radius (meters)</label>
+                <input id="setRadius" type="number" min="25" max="5000" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono bg-white" />
+              </div>
+            </div>
+            <p class="text-[11px] text-soil-800">Tip: Stand inside the AITC lecture hall before Day 1 and tap <strong>Use My Current GPS</strong>, then click Save Settings.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">MWF Lecture Grace (min)</label>
+              <input id="setLecGrace" type="number" min="1" max="55" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Mon Lab Grace (min)</label>
+              <input id="setLabGrace" type="number" min="1" max="120" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <button id="saveSettingsBtn" class="w-full bg-soil-800 hover:bg-soil-900 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+            Save Settings
+          </button>
+        </div>
+
+        <!-- Day-1 QR Code Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col items-center justify-between text-center space-y-4">
+          <div>
+            <h3 class="font-bold text-slate-900 text-lg">Day-1 Classroom QR Code</h3>
+            <p class="text-xs text-slate-500 mt-1">Project this on your syllabus slide so students can bookmark the app.</p>
+          </div>
+          <div id="qrCodeBox" class="p-4 bg-white border-2 border-slate-200 rounded-2xl shadow-inner min-h-[212px] min-w-[212px] flex items-center justify-center"></div>
+          <div class="w-full space-y-2">
+            <input id="qrUrlInput" type="text" class="w-full text-center text-xs font-mono rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" />
+            <div class="flex gap-2 justify-center no-print">
+              <button id="copyUrlBtn" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl">Copy Link</button>
+              <button id="printQrBtn" class="text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3.5 py-2 rounded-xl">Print / Save PDF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ======================= PROJECTOR FULLSCREEN OVERLAY ======================= -->
+  <div id="projectorOverlay" class="hidden projector-overlay p-6 sm:p-10">
+    <div class="max-w-5xl mx-auto space-y-6">
+      <div class="flex items-center justify-between gap-4 border-b border-slate-700 pb-4">
+        <div>
+          <div class="text-xs uppercase tracking-widest text-emerald-400 font-bold">AGSC 2200 • Live Poll</div>
+          <h2 id="projTitle" class="text-2xl sm:text-3xl font-bold mt-1">--</h2>
+        </div>
+        <button id="closeProjectorBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-600">
+          ✕ Exit Projector
+        </button>
+      </div>
+      <div id="projectorBody" class="space-y-6"></div>
+    </div>
+  </div>
+
+  <!-- ======================= FIREBASE APP MODULE ======================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInAnonymously,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      onSnapshot,
+      getDocs,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // =========================================================================
+    // Firebase Configuration (AGSC2200-Attendance)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCYeHvdiHJtfBa1K2CbD6r8qd_XzBk8awc",
+      authDomain: "agsc2200-attendance.firebaseapp.com",
+      projectId: "agsc2200-attendance",
+      storageBucket: "agsc2200-attendance.firebasestorage.app",
+      messagingSenderId: "1013925035679",
+      appId: "1:1013925035679:web:6c49149e30b0d7bf73acaa",
+      measurementId: "G-S7G7HQMQ2X"
+    };
+
+    const INSTRUCTOR_EMAIL = "fogunmok@tnstate.edu";
+
+    // =========================================================================
+    // DEFAULT COURSE SETTINGS (AGSC 2200 @ AITC Center, Central Time)
+    // =========================================================================
+    const DEFAULT_SETTINGS = {
+      courseName: "AGSC 2200: Fundamentals of Soil Science",
+      locationName: "AITC Center",
+      lat: 36.167800,
+      lng: -86.827700,
+      radiusMeters: 250,
+      lectureGraceMinutes: 10,
+      labGraceMinutes: 15,
+      requireRoomCode: false,
+      roomCode: "2200",
+      testModeGeofence: false,
+      overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 },
+      activeQuizId: null
+    };
+
+    // =========================================================================
+    // GLOBAL APP STATE
+    // =========================================================================
+    const state = {
+      configured: !firebaseConfig.apiKey.startsWith("PASTE_YOUR_"),
+      user: null,
+      isInstructor: false,
+      currentView: "student", // "student" | "instructor"
+      settings: { ...DEFAULT_SETTINGS },
+      studentProfile: loadLocalProfile(),
+      deviceId: getOrCreateDeviceId(),
+      activeSession: null,
+      studentCheckedInMap: {}, // { sessionKey: attendanceDoc }
+      activeQuiz: null,
+      studentQuizSubmission: null,
+      studentTimedDraft: {}, // { qIndex: 'A' }
+      // Instructor live collections
+      roster: [],
+      attendance: [],
+      quizzes: [],
+      quizKeys: {}, // { quizId: { answers, points } }
+      quizSubmissions: [],
+      instructorUnsubs: [],
+      activeQuizUnsub: null,
+      showLiveBars: false,
+      csvParsedQuiz: null,
+      manualDraftQuestions: []
+    };
+
+    let app, auth, db;
+
+    // =========================================================================
+    // HELPERS: LOCAL STORAGE, CENTRAL TIME, HAVERSINE, CSV, TOASTS
+    // =========================================================================
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem("agsc2200_device_id");
+      if (!id) {
+        id = "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+        localStorage.setItem("agsc2200_device_id", id);
+      }
+      return id;
+    }
+
+    function loadLocalProfile() {
+      try {
+        const raw = localStorage.getItem("agsc2200_student_profile");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveLocalProfile(profile) {
+      state.studentProfile = profile;
+      if (profile) localStorage.setItem("agsc2200_student_profile", JSON.stringify(profile));
+      else localStorage.removeItem("agsc2200_student_profile");
+    }
+
+    function normalizeStudentId(raw) {
+      return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(message, type = "info") {
+      const colors = {
+        info: "bg-slate-900 text-white",
+        success: "bg-emerald-700 text-white",
+        error: "bg-red-700 text-white",
+        warn: "bg-amber-600 text-white"
+      };
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto rounded-xl px-4 py-3 text-sm font-medium shadow-lg fade-in ${colors[type] || colors.info}`;
+      el.textContent = message;
+      document.getElementById("toastContainer").appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    function getCentralTimeParts(date = new Date()) {
+      const fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Chicago",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      });
+      const parts = {};
+      for (const p of fmt.formatToParts(date)) parts[p.type] = p.value;
+      const hour = Number(parts.hour) % 24;
+      const minute = Number(parts.minute);
+      const second = Number(parts.second);
+      const dateStr = `${parts.year}-${parts.month}-${parts.day}`;
+      return {
+        weekday: parts.weekday, // Mon, Tue, Wed, Thu, Fri, Sat, Sun
+        dateStr,
+        hour,
+        minute,
+        second,
+        totalSecondsOfDay: hour * 3600 + minute * 60 + second,
+        displayTime: new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Chicago",
+          hour: "numeric",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        }).format(date) + " CT"
+      };
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return "00:00";
+      const totalSec = Math.ceil(ms / 1000);
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function computeActiveSession() {
+      const now = Date.now();
+      const ct = getCentralTimeParts(new Date(now));
+      const s = state.settings;
+
+      // 1. Check Instructor Manual Override first
+      if (s.overrideSession && s.overrideSession.active && s.overrideSession.expiresAt > now) {
+        return {
+          open: true,
+          isOverride: true,
+          sessionKey: s.overrideSession.sessionKey,
+          sessionDate: ct.dateStr,
+          sessionType: s.overrideSession.type || "special",
+          label: s.overrideSession.label || `Manual ${(s.overrideSession.type || "Session").toUpperCase()} Override`,
+          remainingMs: s.overrideSession.expiresAt - now
+        };
+      }
+
+      // 2. Automated Schedule (Central Time)
+      // MWF Lecture: 9:10 AM (550 min) + lectureGraceMinutes (default 10 -> 9:20 AM)
+      const lecStartSec = 9 * 3600 + 10 * 60;
+      const lecEndSec = lecStartSec + (Number(s.lectureGraceMinutes) || 10) * 60;
+      if (["Mon", "Wed", "Fri"].includes(ct.weekday) && ct.totalSecondsOfDay >= lecStartSec && ct.totalSecondsOfDay < lecEndSec) {
+        return {
+          open: true,
+          isOverride: false,
+          sessionKey: `${ct.dateStr}_lecture`,
+          sessionDate: ct.dateStr,
+          sessionType: "lecture",
+          label: `Lecture (${ct.weekday}, ${ct.dateStr})`,
+          remainingMs: (lecEndSec - ct.totalSecondsOfDay) * 1000
+        };
+      }
+
+      // Monday Lab: 2:00 PM (14:00) + labGraceMinutes (default 15 -> 2:15 PM)
+      const labStartSec = 14 * 3600;
+      const labEndSec = labStartSec + (Number(s.labGraceMinutes) || 15) * 60;
+      if (ct.weekday === "Mon" && ct.totalSecondsOfDay >= labStartSec && ct.totalSecondsOfDay < labEndSec) {
+        return {
+          open: true,
+          isOverride: false,
+          sessionKey: `${ct.dateStr}_lab`,
+          sessionDate: ct.dateStr,
+          sessionType: "lab",
+          label: `Lab (Mon, ${ct.dateStr})`,
+          remainingMs: (labEndSec - ct.totalSecondsOfDay) * 1000
+        };
+      }
+
+      return {
+        open: false,
+        isOverride: false,
+        sessionKey: null,
+        sessionDate: ct.dateStr,
+        sessionType: null,
+        label: "Attendance Closed",
+        remainingMs: 0
+      };
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function verifyGeofence() {
+      return new Promise((resolve, reject) => {
+        if (state.settings.testModeGeofence) {
+          resolve({
+            ok: true,
+            distanceMeters: 0,
+            lat: state.settings.lat,
+            lng: state.settings.lng,
+            simulated: true
+          });
+          return;
+        }
+        if (!navigator.geolocation) {
+          reject(new Error("GPS / Geolocation is not supported on this browser."));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude, longitude, accuracy } = pos.coords;
+            const dist = Math.round(
+              haversineMeters(latitude, longitude, Number(state.settings.lat), Number(state.settings.lng))
+            );
+            const maxR = Number(state.settings.radiusMeters) || 250;
+            resolve({
+              ok: dist <= maxR,
+              distanceMeters: dist,
+              accuracy: Math.round(accuracy || 0),
+              lat: latitude,
+              lng: longitude,
+              simulated: false
+            });
+          },
+          (err) => {
+            const msgs = {
+              1: "Location permission denied. Enable location access for this site in your browser settings.",
+              2: "Unable to determine GPS position. Move near a window or turn on High Accuracy location.",
+              3: "GPS request timed out. Please tap again."
+            };
+            reject(new Error(msgs[err.code] || "Location check failed."));
+          },
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+      });
+    }
+
+    // Robust CSV parser supporting quoted commas
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let val = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            val += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            val += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(val.trim());
+            val = "";
+          } else if (ch === "\n") {
+            row.push(val.trim());
+            if (row.some((cell) => cell !== "")) rows.push(row);
+            row = [];
+            val = "";
+          } else if (ch !== "\r") {
+            val += ch;
+          }
+        }
+      }
+      if (val.length > 0 || row.length > 0) {
+        row.push(val.trim());
+        if (row.some((cell) => cell !== "")) rows.push(row);
+      }
+      return rows;
+    }
+
+    function downloadCsvFile(filename, headers, rows) {
+      const esc = (v) => {
+        const s = String(v ?? "");
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))];
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // INITIALIZATION & FIREBASE CONNECTION
+    // =========================================================================
+    function init() {
+      bindUiEvents();
+      startClockLoop();
+
+      if (!state.configured) {
+        document.getElementById("configWarningBanner").classList.remove("hidden");
+        renderStudentView();
+        return;
+      }
+
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          try {
+            await signInAnonymously(auth);
+          } catch (e) {
+            showToast("Auth error: " + e.message, "error");
+          }
+          return;
+        }
+
+        state.user = user;
+        const emailLower = (user.email || "").toLowerCase();
+        state.isInstructor = Boolean(!user.isAnonymous && emailLower === INSTRUCTOR_EMAIL.toLowerCase());
+
+        subscribeSettings();
+
+        if (state.isInstructor) {
+          subscribeInstructorData();
+          if (state.currentView === "instructor") showView("instructor");
+        } else {
+          unsubscribeInstructorData();
+          if (state.currentView === "instructor") showView("instructor");
+        }
+
+        if (state.studentProfile) {
+          checkCurrentSessionStatusForStudent();
+        }
+      });
+    }
+
+    let settingsUnsub = null;
+    function subscribeSettings() {
+      if (settingsUnsub) settingsUnsub();
+      settingsUnsub = onSnapshot(
+        doc(db, "config", "settings"),
+        (snap) => {
+          if (snap.exists()) {
+            state.settings = { ...DEFAULT_SETTINGS, ...snap.data() };
+          } else {
+            state.settings = { ...DEFAULT_SETTINGS };
+            if (state.isInstructor) {
+              setDoc(doc(db, "config", "settings"), DEFAULT_SETTINGS, { merge: true }).catch(() => {});
+            }
+          }
+          applySettingsToUi();
+          subscribeActiveQuiz(state.settings.activeQuizId);
+        },
+        (err) => {
+          console.error("Settings listener error:", err);
+        }
+      );
+    }
+
+    function subscribeActiveQuiz(quizId) {
+      if (state.activeQuizUnsub) {
+        state.activeQuizUnsub();
+        state.activeQuizUnsub = null;
+      }
+      if (!quizId) {
+        state.activeQuiz = null;
+        state.studentQuizSubmission = null;
+        renderStudentQuiz();
+        renderActiveQuizController();
+        return;
+      }
+      state.activeQuizUnsub = onSnapshot(
+        doc(db, "quizzes", quizId),
+        async (snap) => {
+          if (!snap.exists()) {
+            state.activeQuiz = null;
+          } else {
+            state.activeQuiz = { id: snap.id, ...snap.data() };
+            await loadStudentSubmissionForActiveQuiz();
+          }
+          renderStudentQuiz();
+          renderActiveQuizController();
+        },
+        (err) => console.error("Active quiz listener error:", err)
+      );
+    }
+
+    async function loadStudentSubmissionForActiveQuiz() {
+      if (!state.activeQuiz || !state.studentProfile || !db) {
+        state.studentQuizSubmission = null;
+        return;
+      }
+      try {
+        const subId = `${state.activeQuiz.id}__${state.studentProfile.studentId}`;
+        const snap = await getDoc(doc(db, "quiz_submissions", subId));
+        state.studentQuizSubmission = snap.exists() ? { id: snap.id, ...snap.data() } : null;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function subscribeInstructorData() {
+      unsubscribeInstructorData();
+      state.instructorUnsubs.push(
+        onSnapshot(collection(db, "roster"), (snap) => {
+          state.roster = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+          renderInstructorViews();
+        }),
+        onSnapshot(collection(db, "attendance"), (snap) => {
+          state.attendance = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          renderInstructorViews();
+        }),
+        onSnapshot(collection(db, "quizzes"), (snap) => {
+          state.quizzes = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+          renderQuizLibrary();
+          renderActiveQuizController();
+          renderRosterSummary();
+        }),
+        onSnapshot(collection(db, "quiz_keys"), (snap) => {
+          const map = {};
+          snap.docs.forEach((d) => (map[d.id] = d.data()));
+          state.quizKeys = map;
+          renderQuizLibrary();
+          renderActiveQuizController();
+          renderRosterSummary();
+        }),
+        onSnapshot(collection(db, "quiz_submissions"), (snap) => {
+          state.quizSubmissions = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderActiveQuizController();
+          renderQuizLibrary();
+          renderRosterSummary();
+        })
+      );
+    }
+
+    function unsubscribeInstructorData() {
+      state.instructorUnsubs.forEach((u) => u && u());
+      state.instructorUnsubs = [];
+    }
+
+    // =========================================================================
+    // CLOCK & SCHEDULE TICK
+    // =========================================================================
+    function startClockLoop() {
+      const tick = () => {
+        const ct = getCentralTimeParts();
+        document.getElementById("liveCentralClock").textContent = ct.displayTime;
+
+        const prevKey = state.activeSession?.sessionKey;
+        state.activeSession = computeActiveSession();
+
+        if (state.activeSession.sessionKey && state.activeSession.sessionKey !== prevKey && state.studentProfile && db) {
+          checkCurrentSessionStatusForStudent();
+        }
+
+        renderSessionBanner();
+        renderInstructorLiveHeader();
+        if (state.activeQuiz && (state.activeQuiz.timerEndsAt || state.activeQuiz.closesAt)) {
+          renderStudentQuizTimerOnly();
+          renderProjectorTimerOnly();
+        }
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    // =========================================================================
+    // VIEW SWITCHING & SETTINGS RENDERING
+    // =========================================================================
+    function showView(view) {
+      state.currentView = view;
+      const stuBtn = document.getElementById("navStudentBtn");
+      const instBtn = document.getElementById("navInstructorBtn");
+
+      document.getElementById("studentView").classList.add("hidden");
+      document.getElementById("instructorLoginView").classList.add("hidden");
+      document.getElementById("instructorPortalView").classList.add("hidden");
+
+      if (view === "student") {
+        stuBtn.className = "px-3 py-1.5 rounded-lg font-medium bg-white text-soil-900 shadow-sm transition";
+        instBtn.className = "px-3 py-1.5 rounded-lg font-medium text-soil-100 hover:text-white transition";
+        document.getElementById("studentView").classList.remove("hidden");
+        renderStudentView();
+      } else {
+        instBtn.className = "px-3 py-1.5 rounded-lg font-medium bg-white text-soil-900 shadow-sm transition";
+        stuBtn.className = "px-3 py-1.5 rounded-lg font-medium text-soil-100 hover:text-white transition";
+        if (state.isInstructor) {
+          document.getElementById("instructorPortalView").classList.remove("hidden");
+          document.getElementById("instSignedInEmail").textContent = state.user?.email || INSTRUCTOR_EMAIL;
+          renderInstructorViews();
+          renderQrCode();
+        } else {
+          document.getElementById("instructorLoginView").classList.remove("hidden");
+        }
+      }
+    }
+
+    function applySettingsToUi() {
+      const s = state.settings;
+      document.getElementById("headerCourseTitle").textContent = s.courseName;
+      document.getElementById("headerLocation").textContent = s.locationName;
+      document.getElementById("geoRadiusBadge").textContent = `${s.radiusMeters} m radius • ${s.locationName}`;
+      document.getElementById("schedLecGrace").textContent = s.lectureGraceMinutes;
+      document.getElementById("schedLabGrace").textContent = s.labGraceMinutes;
+      document.getElementById("gpsStatusMsg").textContent =
+        `Your browser will verify that you are within ${s.radiusMeters} m of ${s.locationName}.`;
+
+      document.getElementById("studentTestModeNotice").classList.toggle("hidden", !s.testModeGeofence);
+      document.getElementById("roomCodeInputWrap").classList.toggle("hidden", !s.requireRoomCode);
+
+      // Instructor controls sync
+      document.getElementById("toggleTestMode").checked = Boolean(s.testModeGeofence);
+      document.getElementById("toggleRoomCode").checked = Boolean(s.requireRoomCode);
+      const codeDisp = document.getElementById("currentRoomCodeDisplay");
+      codeDisp.textContent = s.roomCode || "----";
+      codeDisp.classList.toggle("hidden", !s.requireRoomCode);
+
+      document.getElementById("setCourseName").value = s.courseName || "";
+      document.getElementById("setLocationName").value = s.locationName || "";
+      document.getElementById("setLat").value = s.lat ?? 36.1678;
+      document.getElementById("setLng").value = s.lng ?? -86.8277;
+      document.getElementById("setRadius").value = s.radiusMeters ?? 250;
+      document.getElementById("setLecGrace").value = s.lectureGraceMinutes ?? 10;
+      document.getElementById("setLabGrace").value = s.labGraceMinutes ?? 15;
+
+      const isOver = Boolean(s.overrideSession && s.overrideSession.active && s.overrideSession.expiresAt > Date.now());
+      document.getElementById("closeOverrideBtn").classList.toggle("hidden", !isOver);
+    }
+
+    function renderSessionBanner() {
+      const sess = state.activeSession || computeActiveSession();
+      const card = document.getElementById("studentSessionCard");
+      const badge = document.getElementById("studentSessionBadge");
+      const title = document.getElementById("studentSessionTitle");
+      const desc = document.getElementById("studentSessionDesc");
+      const timer = document.getElementById("studentCountdownTimer");
+      const label = document.getElementById("studentCountdownLabel");
+      const checkBtn = document.getElementById("checkInBtn");
+
+      if (sess.open) {
+        card.className = "rounded-2xl p-5 border border-emerald-300 shadow-sm bg-emerald-50/70";
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white";
+        badge.textContent = sess.isOverride ? "● OPEN (INSTRUCTOR OVERRIDE)" : "● ATTENDANCE OPEN";
+        title.textContent = sess.label;
+        desc.textContent = `Check in now while inside the ${state.settings.radiusMeters} m geo-wall around ${state.settings.locationName}.`;
+        label.textContent = "Closes In";
+        timer.textContent = formatCountdown(sess.remainingMs);
+        timer.className = "text-2xl font-mono font-bold text-emerald-800";
+        checkBtn.disabled = false;
+      } else {
+        card.className = "rounded-2xl p-5 border border-slate-200 shadow-sm bg-white";
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
+        badge.textContent = "● ATTENDANCE CLOSED";
+        title.textContent = "No Active Check-In Window";
+        desc.textContent = `Opens automatically Mon/Wed/Fri 9:10 AM (${state.settings.lectureGraceMinutes} min) & Mon Lab 2:00 PM (${state.settings.labGraceMinutes} min).`;
+        label.textContent = "Status";
+        timer.textContent = "Closed";
+        timer.className = "text-lg font-mono font-semibold text-slate-400";
+        checkBtn.disabled = true;
+      }
+
+      // Update already-checked-in state for current session
+      const alreadyRec = sess.sessionKey ? state.studentCheckedInMap[sess.sessionKey] : null;
+      document.getElementById("attendanceAlreadyBox").classList.toggle("hidden", !alreadyRec);
+      document.getElementById("attendanceActionBox").classList.toggle("hidden", Boolean(alreadyRec));
+      if (alreadyRec) {
+        const t = alreadyRec.timestamp ? new Date(alreadyRec.timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+        document.getElementById("attendanceAlreadyMeta").textContent =
+          `${alreadyRec.sessionLabel || sess.label} • Recorded at ${t} (${alreadyRec.distanceMeters ?? 0} m from ${state.settings.locationName})`;
+      }
+    }
+
+    function renderStudentView() {
+      const p = state.studentProfile;
+      document.getElementById("studentRegCard").classList.toggle("hidden", Boolean(p));
+      document.getElementById("studentDash").classList.toggle("hidden", !p);
+      if (p) {
+        const initials = (p.name || "ST")
+          .split(" ")
+          .map((w) => w[0])
+          .join("")
+          .slice(0, 2)
+          .toUpperCase();
+        document.getElementById("studentAvatar").textContent = initials;
+        document.getElementById("profileDisplayName").textContent = p.name;
+        document.getElementById("profileDisplayMeta").textContent = `${p.studentId} • ${p.email}`;
+      }
+      renderSessionBanner();
+      renderStudentQuiz();
+    }
+
+    async function checkCurrentSessionStatusForStudent() {
+      if (!db || !state.studentProfile || !state.activeSession?.sessionKey) return;
+      const key = state.activeSession.sessionKey;
+      try {
+        const recId = `${key}__${state.studentProfile.studentId}`;
+        const snap = await getDoc(doc(db, "attendance", recId));
+        if (snap.exists()) {
+          state.studentCheckedInMap[key] = snap.data();
+        } else {
+          delete state.studentCheckedInMap[key];
+        }
+        renderSessionBanner();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // =========================================================================
+    // STUDENT ACTIONS: REGISTRATION & ATTENDANCE CHECK-IN
+    // =========================================================================
+    async function handleStudentRegistration(e) {
+      e.preventDefault();
+      if (!state.configured || !state.user) {
+        showToast("Please finish pasting your Firebase config first.", "warn");
+        return;
+      }
+      const name = document.getElementById("regName").value.trim();
+      const studentId = normalizeStudentId(document.getElementById("regStudentId").value);
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+
+      if (!name || !studentId || !email) {
+        showToast("Please complete all three fields.", "warn");
+        return;
+      }
+
+      const btn = document.getElementById("regSubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving profile...";
+
+      try {
+        const ref = doc(db, "roster", studentId);
+        const snap = await getDoc(ref);
+
+        if (!snap.exists()) {
+          await setDoc(ref, {
+            studentId,
+            name,
+            email,
+            uid: state.user.uid,
+            deviceId: state.deviceId,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          saveLocalProfile({ studentId, name, email });
+          showToast("Registered successfully!", "success");
+        } else {
+          const existing = snap.data();
+          if (existing.email && existing.email.toLowerCase() !== email) {
+            throw new Error("That Student ID is already registered under a different email. Double-check your ID or ask your instructor.");
+          }
+          // Only write update if same uid (respects strict Firestore rule)
+          if (existing.uid === state.user.uid && existing.name !== name) {
+            await updateDoc(ref, { name, updatedAt: serverTimestamp() });
+          }
+          saveLocalProfile({
+            studentId,
+            name: existing.uid === state.user.uid ? name : existing.name,
+            email: existing.email || email
+          });
+          showToast("Welcome back, " + (existing.name || name) + "!", "success");
+        }
+
+        await checkCurrentSessionStatusForStudent();
+        await loadStudentSubmissionForActiveQuiz();
+        renderStudentView();
+      } catch (err) {
+        showToast(err.message || "Registration failed.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save My Profile & Continue";
+      }
+    }
+
+    async function handleStudentCheckIn() {
+      if (!state.configured || !state.user || !state.studentProfile) return;
+      const sess = computeActiveSession();
+      if (!sess.open) {
+        showToast("Attendance window is currently closed.", "warn");
+        return;
+      }
+
+      // Verify room code if enabled
+      if (state.settings.requireRoomCode) {
+        const entered = document.getElementById("studentRoomCode").value.trim().toUpperCase();
+        const expected = String(state.settings.roomCode || "").trim().toUpperCase();
+        if (!entered || entered !== expected) {
+          showToast("Incorrect room code. Check the code on the projector.", "error");
+          return;
+        }
+      }
+
+      const btn = document.getElementById("checkInBtn");
+      const btnText = document.getElementById("checkInBtnText");
+      btn.disabled = true;
+      btnText.textContent = "Verifying GPS location...";
+
+      try {
+        const geo = await verifyGeofence();
+        if (!geo.ok) {
+          throw new Error(
+            `Outside geo-wall: you are ${geo.distanceMeters} m from ${state.settings.locationName} (limit: ${state.settings.radiusMeters} m).`
+          );
+        }
+
+        const studentId = state.studentProfile.studentId;
+        const recordId = `${sess.sessionKey}__${studentId}`;
+        const attRef = doc(db, "attendance", recordId);
+
+        // Check if already checked in
+        const existingAtt = await getDoc(attRef);
+        if (existingAtt.exists()) {
+          state.studentCheckedInMap[sess.sessionKey] = existingAtt.data();
+          renderSessionBanner();
+          showToast("You are already checked in for this session!", "info");
+          return;
+        }
+
+        // Anti-buddy-punching device lock check
+        const lockId = `${sess.sessionKey}__${state.deviceId}`;
+        const lockRef = doc(db, "device_locks", lockId);
+        const lockSnap = await getDoc(lockRef);
+        if (lockSnap.exists() && lockSnap.data().studentId !== studentId) {
+          throw new Error("This device was already used to check in another student for this session.");
+        }
+        if (!lockSnap.exists()) {
+          await setDoc(lockRef, {
+            sessionKey: sess.sessionKey,
+            deviceId: state.deviceId,
+            studentId,
+            uid: state.user.uid,
+            createdAt: serverTimestamp()
+          });
+        }
+
+        const record = {
+          uid: state.user.uid,
+          studentId,
+          name: state.studentProfile.name,
+          email: state.studentProfile.email,
+          sessionKey: sess.sessionKey,
+          sessionDate: sess.sessionDate,
+          sessionType: sess.sessionType,
+          sessionLabel: sess.label,
+          distanceMeters: geo.distanceMeters,
+          lat: geo.lat,
+          lng: geo.lng,
+          deviceId: state.deviceId,
+          status: "Present",
+          method: geo.simulated ? "Test Mode" : "GPS",
+          timestamp: Date.now(),
+          createdAt: serverTimestamp()
+        };
+
+        await setDoc(attRef, record);
+        state.studentCheckedInMap[sess.sessionKey] = record;
+        renderSessionBanner();
+        showToast(`Checked in! (${geo.distanceMeters} m from ${state.settings.locationName})`, "success");
+      } catch (err) {
+        showToast(err.message || "Check-in failed.", "error");
+      } finally {
+        btn.disabled = !computeActiveSession().open;
+        btnText.textContent = "Check In Now";
+      }
+    }
+
+    // =========================================================================
+    // STUDENT QUIZ & LIVE ICLICKER RENDERING / SUBMISSION
+    // =========================================================================
+    function renderStudentQuizTimerOnly() {
+      const q = state.activeQuiz;
+      if (!q) return;
+      const el = document.getElementById("studentQuizTimerSpan");
+      if (!el) return;
+      const target = q.mode === "live" ? q.timerEndsAt : q.closesAt;
+      if (!target) {
+        el.textContent = "";
+        return;
+      }
+      const rem = target - Date.now();
+      el.textContent = rem > 0 ? `⏱ ${formatCountdown(rem)}` : "⏱ Time Up";
+      if (rem <= 0 && !el.dataset.expiredRendered) {
+        el.dataset.expiredRendered = "1";
+        renderStudentQuiz();
+      }
+    }
+
+    function renderStudentQuiz() {
+      const badge = document.getElementById("studentQuizStatusBadge");
+      const body = document.getElementById("studentQuizBody");
+      const q = state.activeQuiz;
+
+      if (!q || q.status === "draft") {
+        badge.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
+        badge.textContent = "No active quiz";
+        body.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">When your instructor opens a live iClicker poll or timed quiz, it will appear here automatically.</div>`;
+        return;
+      }
+
+      const sub = state.studentQuizSubmission;
+      const myAnswers = sub?.answers || {};
+
+      // ---- MODE 1: LIVE ICLICKER POLL (1 question at a time) ----
+      if (q.mode === "live") {
+        const qIdx = Number(q.currentQuestionIndex || 0);
+        const question = (q.questions || [])[qIdx];
+        if (!question) {
+          body.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">Waiting for next question...</div>`;
+          return;
+        }
+
+        const timerExpired = q.timerEndsAt && Date.now() >= q.timerEndsAt;
+        const isOpen = q.status === "open" && q.questionState === "open" && !timerExpired;
+        const revealedKey = (q.revealedAnswers || {})[String(qIdx)] || null;
+        const chosen = myAnswers[String(qIdx)] || null;
+
+        badge.className = isOpen
+          ? "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"
+          : "text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+        badge.textContent = isOpen
+          ? `LIVE • Q${qIdx + 1}/${q.questions.length}`
+          : revealedKey
+          ? `REVEALED • Q${qIdx + 1}/${q.questions.length}`
+          : `CLOSED • Q${qIdx + 1}/${q.questions.length}`;
+
+        const optLetters = ["A", "B", "C", "D"].filter((l) => question.options && question.options[l]);
+
+        body.innerHTML = `
+          <div class="text-left space-y-4">
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
+              <span class="font-semibold text-soil-800">${escapeHtml(q.title)}</span>
+              <span id="studentQuizTimerSpan" class="font-mono font-bold text-amber-700">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
+            </div>
+            <div class="text-base font-bold text-slate-900 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <span class="text-soil-700 mr-1">Q${qIdx + 1}.</span> ${escapeHtml(question.text)}
+            </div>
+            <div class="grid grid-cols-1 gap-2.5">
+              ${optLetters
+                .map((letter) => {
+                  const isSelected = chosen === letter;
+                  const isCorrect = revealedKey && revealedKey === letter;
+                  const isWrongSelected = revealedKey && isSelected && revealedKey !== letter;
+
+                  let cls = "border-slate-200 bg-white hover:border-soil-500 hover:bg-soil-50 text-slate-800";
+                  if (isCorrect) cls = "border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-400";
+                  else if (isWrongSelected) cls = "border-red-400 bg-red-50 text-red-900";
+                  else if (isSelected) cls = "border-soil-700 bg-soil-100 text-soil-950 ring-2 ring-soil-600";
+
+                  return `
+                    <button type="button" data-live-opt="${letter}" ${!isOpen ? "disabled" : ""}
+                      class="live-opt-btn w-full text-left p-3.5 rounded-xl border-2 transition flex items-center gap-3 disabled:cursor-default ${cls}">
+                      <span class="w-8 h-8 rounded-lg font-bold flex items-center justify-center shrink-0 ${
+                        isCorrect
+                          ? "bg-emerald-600 text-white"
+                          : isSelected
+                          ? "bg-soil-700 text-white"
+                          : "bg-slate-100 text-slate-700"
+                      }">${letter}</span>
+                      <span class="text-sm font-medium flex-1">${escapeHtml(question.options[letter])}</span>
+                      ${isCorrect ? '<span class="text-xs font-bold text-emerald-700">✓ Correct</span>' : ""}
+                      ${isWrongSelected ? '<span class="text-xs font-bold text-red-700">✕ Your Answer</span>' : ""}
+                      ${!revealedKey && isSelected ? '<span class="text-xs font-bold text-soil-800">Selected</span>' : ""}
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>
+            <div class="text-xs text-slate-500 flex items-center justify-between">
+              <span>${chosen ? `Your response (<strong>${chosen}</strong>) is saved.` : isOpen ? "Tap an option to submit." : "Poll is closed for this question."}</span>
+              ${q.requireGeofence ? `<span>📍 ${state.settings.radiusMeters} m geo-wall</span>` : ""}
+            </div>
+          </div>
+        `;
+
+        body.querySelectorAll(".live-opt-btn").forEach((btn) => {
+          btn.addEventListener("click", () => submitLivePollAnswer(q, qIdx, btn.dataset.liveOpt));
+        });
+        return;
+      }
+
+      // ---- MODE 2: TIMED MULTI-QUESTION QUIZ ----
+      const timerExpired = q.closesAt && Date.now() >= q.closesAt;
+      const isOpen = q.status === "open" && !timerExpired;
+      const alreadySubmitted = Boolean(sub && sub.completed);
+      const revealed = q.revealedAnswers || {};
+      const hasRevealed = Object.keys(revealed).length > 0;
+
+      badge.className = isOpen && !alreadySubmitted
+        ? "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"
+        : "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700";
+      badge.textContent = alreadySubmitted ? "Submitted ✓" : isOpen ? "TIMED QUIZ OPEN" : "QUIZ CLOSED";
+
+      if (alreadySubmitted) {
+        let correctCount = 0;
+        const totalQ = (q.questions || []).length;
+        if (hasRevealed) {
+          q.questions.forEach((_, idx) => {
+            if (myAnswers[String(idx)] && myAnswers[String(idx)] === revealed[String(idx)]) correctCount++;
+          });
+        }
+        body.innerHTML = `
+          <div class="text-left space-y-4">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-emerald-900">
+              <div class="font-bold">✅ Quiz Submitted: ${escapeHtml(q.title)}</div>
+              <div class="text-xs mt-1">
+                ${hasRevealed ? `Score: <strong>${correctCount} / ${totalQ}</strong> correct.` : "Your answers are recorded. Your instructor will release the answer key after the quiz closes."}
+              </div>
+            </div>
+            ${
+              hasRevealed
+                ? `<div class="space-y-3">
+                    ${q.questions
+                      .map((qu, idx) => {
+                        const mine = myAnswers[String(idx)] || "—";
+                        const corr = revealed[String(idx)];
+                        const ok = mine === corr;
+                        return `
+                          <div class="p-3 rounded-xl border ${ok ? "border-emerald-200 bg-emerald-50/40" : "border-red-200 bg-red-50/40"} text-xs">
+                            <div class="font-semibold text-slate-900">Q${idx + 1}. ${escapeHtml(qu.text)}</div>
+                            <div class="mt-1">Your answer: <strong>${mine}</strong> • Correct: <strong class="text-emerald-700">${corr}</strong></div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>`
+                : ""
+            }
+          </div>
+        `;
+        return;
+      }
+
+      if (!isOpen) {
+        body.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center"><strong>${escapeHtml(q.title)}</strong> is closed.</div>`;
+        return;
+      }
+
+      body.innerHTML = `
+        <div class="text-left space-y-4">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-soil-800 text-sm">${escapeHtml(q.title)}</span>
+            <span id="studentQuizTimerSpan" class="font-mono font-bold text-amber-700">${q.closesAt ? "⏱ " + formatCountdown(q.closesAt - Date.now()) : ""}</span>
+          </div>
+          <div class="space-y-4">
+            ${(q.questions || [])
+              .map((qu, idx) => {
+                const opts = ["A", "B", "C", "D"].filter((l) => qu.options && qu.options[l]);
+                const sel = state.studentTimedDraft[String(idx)] || "";
+                return `
+                  <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5">
+                    <div class="text-sm font-bold text-slate-900">Q${idx + 1}. ${escapeHtml(qu.text)}</div>
+                    <div class="grid grid-cols-1 gap-2">
+                      ${opts
+                        .map(
+                          (l) => `
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition ${
+                          sel === l ? "border-soil-600 bg-soil-50" : "border-slate-200 bg-white hover:bg-slate-50"
+                        }">
+                          <input type="radio" name="timed_q_${idx}" value="${l}" ${sel === l ? "checked" : ""}
+                            class="timed-radio text-soil-700" data-qidx="${idx}" />
+                          <span class="font-bold text-xs text-soil-800">${l}.</span>
+                          <span class="text-sm text-slate-800">${escapeHtml(qu.options[l])}</span>
+                        </label>
+                      `
+                        )
+                        .join("")}
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+          <button id="submitTimedQuizBtn" class="w-full bg-soil-700 hover:bg-soil-800 text-white font-bold py-3 rounded-xl transition shadow-sm">
+            Submit Quiz Answers
+          </button>
+        </div>
+      `;
+
+      body.querySelectorAll(".timed-radio").forEach((r) => {
+        r.addEventListener("change", () => {
+          state.studentTimedDraft[r.dataset.qidx] = r.value;
+          renderStudentQuiz();
+        });
+      });
+      document.getElementById("submitTimedQuizBtn").addEventListener("click", () => submitTimedQuiz(q));
+    }
+
+    async function submitLivePollAnswer(quiz, qIdx, optionLetter) {
+      if (!state.studentProfile || !state.user) return;
+      try {
+        let geoInfo = { distanceMeters: 0, ok: true };
+        if (quiz.requireGeofence && !(state.studentQuizSubmission && state.studentQuizSubmission.geoVerified)) {
+          showToast("Verifying 250 m geo-wall...", "info");
+          geoInfo = await verifyGeofence();
+          if (!geoInfo.ok) {
+            throw new Error(`Outside geo-wall (${geoInfo.distanceMeters} m from ${state.settings.locationName}).`);
+          }
+        }
+
+        const subId = `${quiz.id}__${state.studentProfile.studentId}`;
+        const ref = doc(db, "quiz_submissions", subId);
+        const snap = await getDoc(ref);
+
+        if (!snap.exists()) {
+          const payload = {
+            uid: state.user.uid,
+            quizId: quiz.id,
+            studentId: state.studentProfile.studentId,
+            name: state.studentProfile.name,
+            email: state.studentProfile.email,
+            answers: { [String(qIdx)]: optionLetter },
+            geoVerified: Boolean(geoInfo.ok),
+            distanceMeters: geoInfo.distanceMeters,
+            completed: false,
+            submittedAt: Date.now(),
+            updatedAt: Date.now()
+          };
+          await setDoc(ref, payload);
+          state.studentQuizSubmission = { id: subId, ...payload };
+        } else {
+          const existing = snap.data();
+          if (existing.uid !== state.user.uid) {
+            throw new Error("This quiz was started on a different browser/device. Ask your instructor if you need it reset.");
+          }
+          const updatedAnswers = { ...(existing.answers || {}), [String(qIdx)]: optionLetter };
+          await updateDoc(ref, {
+            answers: updatedAnswers,
+            updatedAt: Date.now()
+          });
+          state.studentQuizSubmission = { id: subId, ...existing, answers: updatedAnswers, updatedAt: Date.now() };
+        }
+
+        renderStudentQuiz();
+        showToast(`Answer ${optionLetter} saved!`, "success");
+      } catch (err) {
+        showToast(err.message || "Could not submit answer.", "error");
+      }
+    }
+
+    async function submitTimedQuiz(quiz) {
+      if (!state.studentProfile || !state.user) return;
+      const totalQ = (quiz.questions || []).length;
+      const answeredCount = Object.keys(state.studentTimedDraft).length;
+      if (answeredCount < totalQ) {
+        if (!confirm(`You answered ${answeredCount} of ${totalQ} questions. Submit anyway?`)) return;
+      }
+
+      const btn = document.getElementById("submitTimedQuizBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Submitting...";
+      }
+
+      try {
+        let geoInfo = { distanceMeters: 0, ok: true };
+        if (quiz.requireGeofence) {
+          geoInfo = await verifyGeofence();
+          if (!geoInfo.ok) {
+            throw new Error(`Outside geo-wall (${geoInfo.distanceMeters} m from ${state.settings.locationName}).`);
+          }
+        }
+
+        const subId = `${quiz.id}__${state.studentProfile.studentId}`;
+        const ref = doc(db, "quiz_submissions", subId);
+        const snap = await getDoc(ref);
+        const payload = {
+          uid: state.user.uid,
+          quizId: quiz.id,
+          studentId: state.studentProfile.studentId,
+          name: state.studentProfile.name,
+          email: state.studentProfile.email,
+          answers: { ...state.studentTimedDraft },
+          geoVerified: Boolean(geoInfo.ok),
+          distanceMeters: geoInfo.distanceMeters,
+          completed: true,
+          submittedAt: Date.now(),
+          updatedAt: Date.now()
+        };
+
+        if (!snap.exists()) {
+          await setDoc(ref, payload);
+        } else if (snap.data().uid === state.user.uid) {
+          await updateDoc(ref, {
+            answers: payload.answers,
+            completed: true,
+            updatedAt: Date.now()
+          });
+        } else {
+          throw new Error("A submission already exists for this Student ID from another device.");
+        }
+
+        state.studentQuizSubmission = { id: subId, ...payload };
+        state.studentTimedDraft = {};
+        renderStudentQuiz();
+        showToast("Quiz submitted!", "success");
+      } catch (err) {
+        showToast(err.message || "Quiz submission failed.", "error");
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Submit Quiz Answers";
+        }
+      }
+    }
+
+    // =========================================================================
+    // INSTRUCTOR AUTHENTICATION
+    // =========================================================================
+    async function handleInstructorLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById("instLoginError");
+      errBox.classList.add("hidden");
+
+      if (!state.configured) {
+        errBox.textContent = "Paste your Firebase config in index.html first.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const email = document.getElementById("instEmail").value.trim();
+      const password = document.getElementById("instPassword").value;
+      const btn = document.getElementById("instLoginBtn");
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        document.getElementById("instPassword").value = "";
+        showToast("Signed in to Instructor Portal", "success");
+      } catch (err) {
+        errBox.textContent = err.message || "Invalid email or password.";
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In to Instructor Portal";
+      }
+    }
+
+    async function handleInstructorLogout() {
+      try {
+        await signOut(auth);
+        showToast("Signed out of Instructor Portal", "info");
+        showView("student");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    // =========================================================================
+    // INSTRUCTOR RENDERING: LIVE, QUIZZES, ROSTER, SETTINGS
+    // =========================================================================
+    function renderInstructorViews() {
+      if (!state.isInstructor) return;
+      renderInstructorLiveHeader();
+      renderLiveFeed();
+      renderQuizLibrary();
+      renderActiveQuizController();
+      renderRosterSummary();
+      populateManualAttStudents();
+    }
+
+    function renderInstructorLiveHeader() {
+      if (!state.isInstructor) return;
+      const sess = state.activeSession || computeActiveSession();
+      document.getElementById("instLiveStatus").textContent = sess.open ? sess.label : "Closed";
+      document.getElementById("instLiveTimer").textContent = sess.open ? `Closes in ${formatCountdown(sess.remainingMs)}` : "Waiting for next class";
+      document.getElementById("instRosterCount").textContent = state.roster.length;
+
+      const targetKey = sess.sessionKey || (state.attendance[0]?.sessionKey || null);
+      if (targetKey) {
+        const count = state.attendance.filter((a) => a.sessionKey === targetKey).length;
+        document.getElementById("instCheckedInCount").textContent = count;
+        document.getElementById("instActiveSessionKeyLabel").textContent = `Session: ${targetKey}`;
+      } else {
+        document.getElementById("instCheckedInCount").textContent = 0;
+        document.getElementById("instActiveSessionKeyLabel").textContent = "No sessions recorded yet";
+      }
+    }
+
+    function renderLiveFeed() {
+      const sel = document.getElementById("liveFeedSessionSelect");
+      const currentVal = sel.value;
+      const sessionKeys = [...new Set(state.attendance.map((a) => a.sessionKey))].sort().reverse();
+      sel.innerHTML = `<option value="">All Recent Check-Ins (${state.attendance.length})</option>` +
+        sessionKeys.map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
+      if (sessionKeys.includes(currentVal)) sel.value = currentVal;
+
+      const filtered = sel.value
+        ? state.attendance.filter((a) => a.sessionKey === sel.value)
+        : state.attendance.slice(0, 60);
+
+      const tbody = document.getElementById("liveFeedTbody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No check-ins recorded.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((r) => {
+          const t = r.timestamp
+            ? new Date(r.timestamp).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+            : "--";
+          const statusColor =
+            r.status === "Present"
+              ? "bg-emerald-100 text-emerald-800"
+              : r.status === "Excused"
+              ? "bg-sky-100 text-sky-800"
+              : "bg-amber-100 text-amber-800";
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(t)}</td>
+              <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(r.name)}</td>
+              <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(r.studentId)}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${escapeHtml(r.sessionKey)}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${r.distanceMeters ?? 0} m <span class="text-slate-400">(${escapeHtml(r.method || "GPS")})</span></td>
+              <td class="py-2.5 px-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${statusColor}">${escapeHtml(r.status || "Present")}</span></td>
+              <td class="py-2.5 px-3 text-right">
+                <button data-del-att="${escapeHtml(r.id)}" class="del-att-btn text-xs text-red-600 hover:underline">Delete</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      tbody.querySelectorAll(".del-att-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this attendance record?")) return;
+          await deleteDoc(doc(db, "attendance", btn.dataset.delAtt));
+          showToast("Attendance record deleted.", "info");
+        });
+      });
+    }
+
+    // ---- QUIZ GRADING HELPER ----
+    function gradeQuizForStudent(quiz, studentId) {
+      const keyDoc = state.quizKeys[quiz.id];
+      const sub = state.quizSubmissions.find((s) => s.quizId === quiz.id && s.studentId === studentId);
+      const questions = quiz.questions || [];
+      const partPerQ = Number(quiz.participationPoints || 0);
+
+      let maxPart = questions.length * partPerQ;
+      let maxAcc = 0;
+      questions.forEach((qu, idx) => {
+        const pts = keyDoc?.points?.[String(idx)] ?? qu.points ?? 2;
+        maxAcc += Number(pts);
+      });
+
+      if (!sub) {
+        return { participated: false, partPts: 0, accPts: 0, totalPts: 0, maxPts: maxPart + maxAcc, correctCount: 0, answeredCount: 0 };
+      }
+
+      let partPts = 0;
+      let accPts = 0;
+      let correctCount = 0;
+      let answeredCount = 0;
+      const ans = sub.answers || {};
+
+      questions.forEach((qu, idx) => {
+        const chosen = ans[String(idx)];
+        if (chosen) {
+          answeredCount++;
+          partPts += partPerQ;
+          const correct = keyDoc?.answers?.[String(idx)];
+          if (correct && chosen === correct) {
+            correctCount++;
+            accPts += Number(keyDoc?.points?.[String(idx)] ?? qu.points ?? 2);
+          }
+        }
+      });
+
+      return {
+        participated: answeredCount > 0,
+        partPts,
+        accPts,
+        totalPts: partPts + accPts,
+        maxPts: maxPart + maxAcc,
+        correctCount,
+        answeredCount
+      };
+    }
+
+    function renderQuizLibrary() {
+      const container = document.getElementById("quizLibraryList");
+      if (!state.quizzes.length) {
+        container.innerHTML = `<div class="text-sm text-slate-400 py-4 text-center">No quizzes saved yet. Upload a CSV or build one above.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.quizzes
+        .map((q) => {
+          const isActive = state.settings.activeQuizId === q.id && q.status === "open";
+          const subs = state.quizSubmissions.filter((s) => s.quizId === q.id);
+          return `
+            <div class="rounded-xl border ${isActive ? "border-emerald-400 bg-emerald-50/40" : "border-slate-200 bg-slate-50/50"} p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-slate-900">${escapeHtml(q.title)}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                    ${q.mode === "live" ? "Live iClicker" : `Timed (${q.durationMinutes || 10} min)`}
+                  </span>
+                  ${isActive ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">ACTIVE</span>' : ""}
+                </div>
+                <div class="text-xs text-slate-500 mt-1">
+                  ${(q.questions || []).length} questions • ${subs.length} student submissions • Participation: ${q.participationPoints ?? 1} pt/Q • ${q.requireGeofence ? "Geo-walled" : "Open GPS"}
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button data-launch-quiz="${escapeHtml(q.id)}" class="launch-quiz-btn text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
+                  ${isActive ? "Focus Live Controls" : "▶ Launch"}
+                </button>
+                <button data-export-one-quiz="${escapeHtml(q.id)}" class="export-one-quiz-btn text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">
+                  ⬇ Results CSV
+                </button>
+                <button data-del-quiz="${escapeHtml(q.id)}" class="del-quiz-btn text-xs font-semibold text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg">
+                  Delete
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      container.querySelectorAll(".launch-quiz-btn").forEach((b) => {
+        b.addEventListener("click", () => launchQuiz(b.dataset.launchQuiz));
+      });
+      container.querySelectorAll(".export-one-quiz-btn").forEach((b) => {
+        b.addEventListener("click", () => exportSingleQuizCsv(b.dataset.exportOneQuiz));
+      });
+      container.querySelectorAll(".del-quiz-btn").forEach((b) => {
+        b.addEventListener("click", async () => {
+          if (!confirm("Delete this quiz and its answer key?")) return;
+          const qid = b.dataset.delQuiz;
+          if (state.settings.activeQuizId === qid) {
+            await setDoc(doc(db, "config", "settings"), { activeQuizId: null }, { merge: true });
+          }
+          await deleteDoc(doc(db, "quizzes", qid));
+          await deleteDoc(doc(db, "quiz_keys", qid)).catch(() => {});
+          showToast("Quiz deleted.", "info");
+        });
+      });
+    }
+
+    async function launchQuiz(quizId) {
+      const q = state.quizzes.find((x) => x.id === quizId);
+      if (!q) return;
+
+      const patch = {
+        status: "open",
+        updatedAt: Date.now()
+      };
+      if (q.mode === "live") {
+        patch.currentQuestionIndex = q.currentQuestionIndex || 0;
+        patch.questionState = "open";
+        patch.timerEndsAt = null;
+      } else {
+        patch.closesAt = Date.now() + (Number(q.durationMinutes) || 10) * 60 * 1000;
+      }
+
+      await updateDoc(doc(db, "quizzes", quizId), patch);
+      await setDoc(doc(db, "config", "settings"), { activeQuizId: quizId }, { merge: true });
+      showToast(`Launched "${q.title}"! Students see it now.`, "success");
+    }
+
+    function renderActiveQuizController() {
+      const card = document.getElementById("activeQuizControlCard");
+      const q = state.activeQuiz;
+      if (!state.isInstructor || !q) {
+        card.classList.add("hidden");
+        document.getElementById("projectorOverlay").classList.add("hidden");
+        return;
+      }
+
+      card.classList.remove("hidden");
+      document.getElementById("ctrlQuizTitle").textContent = q.title;
+      document.getElementById("ctrlQuizModeBadge").textContent = q.mode === "live" ? "Live iClicker Poll" : "Timed Quiz";
+      document.getElementById("ctrlQuizGeoBadge").textContent = q.requireGeofence ? `${state.settings.radiusMeters} m Geofenced` : "No Geofence";
+
+      const subs = state.quizSubmissions.filter((s) => s.quizId === q.id);
+      const keyDoc = state.quizKeys[q.id] || { answers: {} };
+      const body = document.getElementById("ctrlLivePollControls");
+
+      if (q.mode === "live") {
+        const qIdx = Number(q.currentQuestionIndex || 0);
+        const totalQ = (q.questions || []).length;
+        const qu = (q.questions || [])[qIdx];
+        if (!qu) return;
+
+        const counts = { A: 0, B: 0, C: 0, D: 0 };
+        let responded = 0;
+        subs.forEach((s) => {
+          const v = s.answers?.[String(qIdx)];
+          if (v && counts[v] !== undefined) {
+            counts[v]++;
+            responded++;
+          }
+        });
+
+        const correctOpt = keyDoc.answers?.[String(qIdx)] || "";
+        const isRevealed = Boolean(q.revealedAnswers && q.revealedAnswers[String(qIdx)]);
+        const isOpen = q.questionState === "open" && (!q.timerEndsAt || Date.now() < q.timerEndsAt);
+
+        const optLetters = ["A", "B", "C", "D"].filter((l) => qu.options && qu.options[l]);
+
+        body.innerHTML = `
+          <div class="bg-slate-800/90 rounded-xl p-4 border border-slate-700 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+              <span class="font-bold text-emerald-300">Question ${qIdx + 1} of ${totalQ} • ${isOpen ? "ACCEPTING ANSWERS" : isRevealed ? "ANSWER REVEALED" : "POLL CLOSED"}</span>
+              <div class="flex items-center gap-3">
+                <span class="font-mono text-amber-300" id="ctrlTimerDisplay">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
+                <span class="bg-slate-700 px-2.5 py-1 rounded-lg font-semibold text-white">${responded} / ${state.roster.length || responded} responded</span>
+              </div>
+            </div>
+            <div class="text-lg font-bold text-white">${escapeHtml(qu.text)}</div>
+
+            <div class="space-y-2 pt-1">
+              ${optLetters
+                .map((l) => {
+                  const pct = responded ? Math.round((counts[l] / responded) * 100) : 0;
+                  const highlightCorrect = isRevealed && l === correctOpt;
+                  return `
+                    <div class="rounded-lg p-2.5 border ${highlightCorrect ? "border-emerald-400 bg-emerald-950/60" : "border-slate-700 bg-slate-900/60"}">
+                      <div class="flex items-center justify-between text-sm">
+                        <span><strong class="text-emerald-300 mr-2">${l}.</strong> ${escapeHtml(qu.options[l])} ${highlightCorrect ? '<span class="ml-2 text-xs font-bold text-emerald-400">✓ CORRECT</span>' : ""}</span>
+                        ${state.showLiveBars || !isOpen ? `<span class="font-mono text-xs text-slate-300">${counts[l]} (${pct}%)</span>` : ""}
+                      </div>
+                      ${
+                        state.showLiveBars || !isOpen
+                          ? `<div class="w-full h-2 bg-slate-700 rounded-full mt-2 overflow-hidden">
+                              <div class="h-full ${highlightCorrect ? "bg-emerald-400" : "bg-sky-400"} transition-all duration-300" style="width:${pct}%"></div>
+                            </div>`
+                          : ""
+                      }
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-2">
+              <button id="pollPrevBtn" ${qIdx === 0 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">← Prev</button>
+              <button id="pollTimer60Btn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">⏱ Start 60s Timer</button>
+              <button id="pollToggleOpenBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${isOpen ? "⏸ Close Poll" : "▶ Reopen Poll"}</button>
+              <button id="pollToggleBarsBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">${state.showLiveBars ? "🙈 Hide Live Bars" : "📊 Show Live Bars"}</button>
+              <button id="pollRevealBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">✓ Reveal Answer (${correctOpt || "?"})</button>
+              <button id="pollNextBtn" ${qIdx >= totalQ - 1 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">Next →</button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("pollPrevBtn").onclick = () => changeLiveQuestion(q, qIdx - 1);
+        document.getElementById("pollNextBtn").onclick = () => changeLiveQuestion(q, qIdx + 1);
+        document.getElementById("pollTimer60Btn").onclick = () =>
+          updateDoc(doc(db, "quizzes", q.id), { questionState: "open", timerEndsAt: Date.now() + 60000 });
+        document.getElementById("pollToggleOpenBtn").onclick = () =>
+          updateDoc(doc(db, "quizzes", q.id), { questionState: isOpen ? "closed" : "open", timerEndsAt: null });
+        document.getElementById("pollToggleBarsBtn").onclick = () => {
+          state.showLiveBars = !state.showLiveBars;
+          renderActiveQuizController();
+        };
+        document.getElementById("pollRevealBtn").onclick = async () => {
+          const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: correctOpt };
+          await updateDoc(doc(db, "quizzes", q.id), {
+            questionState: "revealed",
+            timerEndsAt: null,
+            revealedAnswers: rev
+          });
+          showToast(`Revealed answer ${correctOpt} to students!`, "success");
+        };
+
+        renderProjectorView(q, qu, qIdx, totalQ, counts, responded, correctOpt, isRevealed, isOpen);
+      } else {
+        // Timed Multi-Question Controller
+        const completedCount = subs.filter((s) => s.completed).length;
+        const isOpen = q.status === "open" && (!q.closesAt || Date.now() < q.closesAt);
+        const hasReleased = Object.keys(q.revealedAnswers || {}).length > 0;
+
+        body.innerHTML = `
+          <div class="bg-slate-800 rounded-xl p-4 border border-slate-700 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="text-sm font-bold text-white">${completedCount} / ${state.roster.length || completedCount} students submitted</div>
+              <div class="text-xs text-slate-300 mt-1" id="ctrlTimerDisplay">
+                ${isOpen && q.closesAt ? "Closes in " + formatCountdown(q.closesAt - Date.now()) : "Submission window closed"}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="timedExtendBtn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">+5 Min</button>
+              <button id="timedCloseBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${isOpen ? "Close Now" : "Reopen (10m)"}</button>
+              <button id="timedReleaseBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+                ${hasReleased ? "Answers Released ✓" : "Release Answer Key"}
+              </button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("timedExtendBtn").onclick = () =>
+          updateDoc(doc(db, "quizzes", q.id), {
+            status: "open",
+            closesAt: Math.max(Date.now(), q.closesAt || Date.now()) + 5 * 60000
+          });
+        document.getElementById("timedCloseBtn").onclick = () =>
+          updateDoc(doc(db, "quizzes", q.id), isOpen ? { status: "closed", closesAt: Date.now() } : { status: "open", closesAt: Date.now() + 10 * 60000 });
+        document.getElementById("timedReleaseBtn").onclick = async () => {
+          await updateDoc(doc(db, "quizzes", q.id), {
+            status: "closed",
+            revealedAnswers: keyDoc.answers || {}
+          });
+          showToast("Answer key released to students!", "success");
+        };
+      }
+    }
+
+    function renderProjectorTimerOnly() {
+      const q = state.activeQuiz;
+      if (!q) return;
+      const target = q.mode === "live" ? q.timerEndsAt : q.closesAt;
+      const el1 = document.getElementById("ctrlTimerDisplay");
+      const el2 = document.getElementById("projTimerDisplay");
+      if (!target) return;
+      const rem = target - Date.now();
+      const txt = rem > 0 ? "⏱ " + formatCountdown(rem) : "⏱ Closed";
+      if (el1) el1.textContent = txt;
+      if (el2) el2.textContent = txt;
+    }
+
+    function renderProjectorView(q, qu, qIdx, totalQ, counts, responded, correctOpt, isRevealed, isOpen) {
+      if (document.getElementById("projectorOverlay").classList.contains("hidden")) return;
+      document.getElementById("projTitle").textContent = `${q.title} — Question ${qIdx + 1} of ${totalQ}`;
+      const optLetters = ["A", "B", "C", "D"].filter((l) => qu.options && qu.options[l]);
+
+      document.getElementById("projectorBody").innerHTML = `
+        <div class="flex items-center justify-between text-lg">
+          <span class="px-4 py-1.5 rounded-full font-bold ${isOpen ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">
+            ${isOpen ? "POLL OPEN" : isRevealed ? "ANSWER REVEALED" : "POLL CLOSED"}
+          </span>
+          <div class="flex items-center gap-6">
+            <span id="projTimerDisplay" class="font-mono text-2xl font-bold text-amber-300">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
+            <span class="text-xl font-bold text-sky-300">${responded} responses</span>
+          </div>
+        </div>
+        <div class="text-2xl sm:text-4xl font-bold leading-snug bg-slate-800/80 p-8 rounded-3xl border border-slate-700">
+          ${escapeHtml(qu.text)}
+        </div>
+        <div class="grid grid-cols-1 gap-4">
+          ${optLetters
+            .map((l) => {
+              const pct = responded ? Math.round((counts[l] / responded) * 100) : 0;
+              const isCorr = isRevealed && l === correctOpt;
+              return `
+                <div class="p-5 rounded-2xl border-2 ${isCorr ? "border-emerald-400 bg-emerald-950/60" : "border-slate-700 bg-slate-800/60"}">
+                  <div class="flex items-center justify-between text-xl sm:text-2xl font-semibold">
+                    <span><strong class="text-emerald-400 mr-3">${l}.</strong> ${escapeHtml(qu.options[l])} ${isCorr ? " ✓" : ""}</span>
+                    ${state.showLiveBars || !isOpen ? `<span class="font-mono text-sky-300">${counts[l]} (${pct}%)</span>` : ""}
+                  </div>
+                  ${
+                    state.showLiveBars || !isOpen
+                      ? `<div class="w-full h-4 bg-slate-700 rounded-full mt-3 overflow-hidden">
+                          <div class="h-full ${isCorr ? "bg-emerald-400" : "bg-sky-400"} transition-all duration-300" style="width:${pct}%"></div>
+                        </div>`
+                      : ""
+                  }
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+    }
+
+    async function changeLiveQuestion(q, newIdx) {
+      if (newIdx < 0 || newIdx >= (q.questions || []).length) return;
+      await updateDoc(doc(db, "quizzes", q.id), {
+        currentQuestionIndex: newIdx,
+        questionState: "open",
+        timerEndsAt: null
+      });
+    }
+
+    // ---- ROSTER & COMBINED GRADEBOOK TABLE ----
+    function renderRosterSummary() {
+      const tbody = document.getElementById("rosterSummaryTbody");
+      const allSessionKeys = [...new Set(state.attendance.map((a) => a.sessionKey))];
+      const totalSessions = allSessionKeys.length;
+
+      if (!state.roster.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No students registered yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.roster
+        .map((st) => {
+          const presentCount = state.attendance.filter(
+            (a) => a.studentId === st.studentId && ["Present", "Excused", "Late"].includes(a.status || "Present")
+          ).length;
+          const pct = totalSessions ? Math.round((presentCount / totalSessions) * 100) : 0;
+
+          let earnedQ = 0;
+          let maxQ = 0;
+          state.quizzes.forEach((q) => {
+            const g = gradeQuizForStudent(q, st.studentId);
+            earnedQ += g.totalPts;
+            maxQ += g.maxPts;
+          });
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(st.name)}</td>
+              <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(st.studentId)}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${escapeHtml(st.email)}</td>
+              <td class="py-2.5 px-3 text-xs">${presentCount} / ${totalSessions}</td>
+              <td class="py-2.5 px-3 font-bold ${pct >= 80 ? "text-emerald-700" : pct >= 60 ? "text-amber-700" : "text-slate-600"}">${totalSessions ? pct + "%" : "—"}</td>
+              <td class="py-2.5 px-3 text-xs font-mono">${maxQ ? `${earnedQ} / ${maxQ}` : "—"}</td>
+              <td class="py-2.5 px-3 text-right">
+                <button data-del-roster="${escapeHtml(st.id)}" class="del-roster-btn text-xs text-red-600 hover:underline">Remove</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      tbody.querySelectorAll(".del-roster-btn").forEach((b) => {
+        b.addEventListener("click", async () => {
+          if (!confirm("Remove this student from the roster?")) return;
+          await deleteDoc(doc(db, "roster", b.dataset.delRoster));
+          showToast("Student removed from roster.", "info");
+        });
+      });
+    }
+
+    function populateManualAttStudents() {
+      const sel = document.getElementById("manAttStudent");
+      const val = sel.value;
+      sel.innerHTML = `<option value="">Select Registered Student...</option>` +
+        state.roster
+          .map((s) => `<option value="${escapeHtml(s.studentId)}">${escapeHtml(s.name)} (${escapeHtml(s.studentId)})</option>`)
+          .join("");
+      sel.value = val;
+      if (!document.getElementById("manAttDate").value) {
+        document.getElementById("manAttDate").value = getCentralTimeParts().dateStr;
+      }
+    }
+
+    // ---- EXPORTS ----
+    function exportAttendanceMatrixCsv() {
+      const sessions = [...new Set(state.attendance.map((a) => a.sessionKey))].sort();
+      const headers = ["Student ID", "Full Name", "Email", "Sessions Attended", "Total Sessions", "Attendance %", ...sessions];
+      const rows = state.roster.map((st) => {
+        let attended = 0;
+        const perSession = sessions.map((sk) => {
+          const rec = state.attendance.find((a) => a.studentId === st.studentId && a.sessionKey === sk);
+          if (rec) {
+            attended++;
+            return rec.status || "Present";
+          }
+          return "Absent";
+        });
+        const pct = sessions.length ? ((attended / sessions.length) * 100).toFixed(1) : "0.0";
+        return [st.studentId, st.name, st.email, attended, sessions.length, pct, ...perSession];
+      });
+      downloadCsvFile(`AGSC2200_Attendance_${getCentralTimeParts().dateStr}.csv`, headers, rows);
+    }
+
+    function exportAllQuizzesCsv() {
+      const headers = ["Student ID", "Full Name", "Email"];
+      state.quizzes.forEach((q) => {
+        headers.push(`${q.title} (Part)`, `${q.title} (Acc)`, `${q.title} (Total)`);
+      });
+      headers.push("Total Quiz Earned", "Total Quiz Possible", "Quiz %");
+
+      const rows = state.roster.map((st) => {
+        const row = [st.studentId, st.name, st.email];
+        let totEarned = 0;
+        let totMax = 0;
+        state.quizzes.forEach((q) => {
+          const g = gradeQuizForStudent(q, st.studentId);
+          row.push(g.partPts, g.accPts, g.totalPts);
+          totEarned += g.totalPts;
+          totMax += g.maxPts;
+        });
+        row.push(totEarned, totMax, totMax ? ((totEarned / totMax) * 100).toFixed(1) : "0.0");
+        return row;
+      });
+      downloadCsvFile(`AGSC2200_QuizGrades_${getCentralTimeParts().dateStr}.csv`, headers, rows);
+    }
+
+    function exportSingleQuizCsv(quizId) {
+      const q = state.quizzes.find((x) => x.id === quizId);
+      if (!q) return;
+      const headers = [
+        "Student ID",
+        "Full Name",
+        "Email",
+        "Answered",
+        "Correct",
+        "Participation Pts",
+        "Accuracy Pts",
+        "Total Pts",
+        "Max Pts",
+        "Percent %"
+      ];
+      const rows = state.roster.map((st) => {
+        const g = gradeQuizForStudent(q, st.studentId);
+        return [
+          st.studentId,
+          st.name,
+          st.email,
+          g.answeredCount,
+          g.correctCount,
+          g.partPts,
+          g.accPts,
+          g.totalPts,
+          g.maxPts,
+          g.maxPts ? ((g.totalPts / g.maxPts) * 100).toFixed(1) : "0.0"
+        ];
+      });
+      downloadCsvFile(`${q.title.replace(/[^a-z0-9]/gi, "_")}_Grades.csv`, headers, rows);
+    }
+
+    function exportCombinedGradebookCsv() {
+      const sessions = [...new Set(state.attendance.map((a) => a.sessionKey))].sort();
+      const headers = ["Student ID", "Full Name", "Email", "Attendance Count", "Attendance %"];
+      state.quizzes.forEach((q) => headers.push(`Quiz: ${q.title}`));
+      headers.push("Total Quiz Earned", "Total Quiz Possible", "Quiz %");
+
+      const rows = state.roster.map((st) => {
+        const attCount = state.attendance.filter((a) => a.studentId === st.studentId).length;
+        const attPct = sessions.length ? ((attCount / sessions.length) * 100).toFixed(1) : "0.0";
+        const row = [st.studentId, st.name, st.email, attCount, attPct];
+        let earned = 0;
+        let max = 0;
+        state.quizzes.forEach((q) => {
+          const g = gradeQuizForStudent(q, st.studentId);
+          row.push(g.totalPts);
+          earned += g.totalPts;
+          max += g.maxPts;
+        });
+        row.push(earned, max, max ? ((earned / max) * 100).toFixed(1) : "0.0");
+        return row;
+      });
+      downloadCsvFile(`AGSC2200_Combined_Gradebook_${getCentralTimeParts().dateStr}.csv`, headers, rows);
+    }
+
+    // ---- QR CODE ----
+    function renderQrCode() {
+      const box = document.getElementById("qrCodeBox");
+      const urlInput = document.getElementById("qrUrlInput");
+      const currentUrl = window.location.href.split("#")[0];
+      if (!urlInput.value) urlInput.value = currentUrl;
+      const targetUrl = urlInput.value.trim() || currentUrl;
+
+      box.innerHTML = "";
+      if (typeof QRCode !== "undefined") {
+        new QRCode(box, {
+          text: targetUrl,
+          width: 196,
+          height: 196,
+          colorDark: "#27351f",
+          colorLight: "#ffffff"
+        });
+      } else {
+        box.innerHTML = `<div class="text-xs text-slate-500 p-4">QR generator loading... Share link below.</div>`;
+      }
+    }
+
+    // =========================================================================
+    // UI EVENT BINDINGS
+    // =========================================================================
+    function bindUiEvents() {
+      // Top view switch
+      document.getElementById("navStudentBtn").onclick = () => showView("student");
+      document.getElementById("navInstructorBtn").onclick = () => showView("instructor");
+
+      // Student forms
+      document.getElementById("studentRegForm").onsubmit = handleStudentRegistration;
+      document.getElementById("switchStudentBtn").onclick = () => {
+        if (state.studentProfile) {
+          document.getElementById("regName").value = state.studentProfile.name || "";
+          document.getElementById("regStudentId").value = state.studentProfile.studentId || "";
+          document.getElementById("regEmail").value = state.studentProfile.email || "";
+        }
+        saveLocalProfile(null);
+        renderStudentView();
+      };
+      document.getElementById("checkInBtn").onclick = handleStudentCheckIn;
+
+      // Instructor Auth
+      document.getElementById("instructorLoginForm").onsubmit = handleInstructorLogin;
+      document.getElementById("instLogoutBtn").onclick = handleInstructorLogout;
+
+      // Instructor Tabs
+      document.querySelectorAll(".inst-tab-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll(".inst-tab-btn").forEach((b) => {
+            b.className = "inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition";
+          });
+          btn.className = "inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-soil-800 text-white transition";
+          document.querySelectorAll(".inst-tab-panel").forEach((p) => p.classList.add("hidden"));
+          document.getElementById(`tab-${tab}`).classList.remove("hidden");
+          if (tab === "settings") renderQrCode();
+        };
+      });
+
+      // Live & Override controls
+      document.getElementById("toggleTestMode").onchange = async (e) => {
+        await setDoc(doc(db, "config", "settings"), { testModeGeofence: e.target.checked }, { merge: true });
+        showToast(e.target.checked ? "Test Mode enabled (geofence simulated)." : "Test Mode disabled (real GPS active).", "info");
+      };
+
+      document.getElementById("openOverrideBtn").onclick = async () => {
+        const type = document.getElementById("overrideType").value;
+        const mins = Number(document.getElementById("overrideDuration").value) || 10;
+        const customLabel = document.getElementById("overrideLabel").value.trim();
+        const ct = getCentralTimeParts();
+        const key = `${ct.dateStr}_${type}_${String(ct.hour).padStart(2, "0")}${String(ct.minute).padStart(2, "0")}`;
+        await setDoc(
+          doc(db, "config", "settings"),
+          {
+            overrideSession: {
+              active: true,
+              type,
+              label: customLabel || `${type.charAt(0).toUpperCase() + type.slice(1)} (${ct.dateStr})`,
+              sessionKey: key,
+              expiresAt: Date.now() + mins * 60000
+            }
+          },
+          { merge: true }
+        );
+        showToast(`Attendance forced open for ${mins} minutes!`, "success");
+      };
+
+      document.getElementById("closeOverrideBtn").onclick = async () => {
+        await setDoc(
+          doc(db, "config", "settings"),
+          { overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 } },
+          { merge: true }
+        );
+        showToast("Manual override closed.", "info");
+      };
+
+      document.getElementById("toggleRoomCode").onchange = async (e) => {
+        const code = state.settings.roomCode || String(Math.floor(1000 + Math.random() * 9000));
+        await setDoc(doc(db, "config", "settings"), { requireRoomCode: e.target.checked, roomCode: code }, { merge: true });
+      };
+
+      document.getElementById("regenRoomCodeBtn").onclick = async () => {
+        const code = String(Math.floor(1000 + Math.random() * 9000));
+        await setDoc(doc(db, "config", "settings"), { roomCode: code }, { merge: true });
+        showToast(`New room code: ${code}`, "success");
+      };
+
+      document.getElementById("liveFeedSessionSelect").onchange = renderLiveFeed;
+
+      // Quiz CSV Upload & Sample
+      document.getElementById("downloadSampleCsvBtn").onclick = () => {
+        const headers = ["QuizName", "Question", "A", "B", "C", "D", "CorrectOption", "Points"];
+        const sampleRows = [
+          [
+            "Week 2 Soil Texture Check",
+            "Which soil separate has the smallest particle diameter (< 0.002 mm)?",
+            "Sand",
+            "Silt",
+            "Clay",
+            "Gravel",
+            "C",
+            "2"
+          ],
+          [
+            "Week 2 Soil Texture Check",
+            "A typical mineral surface soil with a bulk density of 1.33 g/cm3 and particle density of 2.65 g/cm3 has a total porosity near:",
+            "25%",
+            "50%",
+            "75%",
+            "90%",
+            "B",
+            "2"
+          ],
+          [
+            "Week 2 Soil Texture Check",
+            "In unsaturated soil, matric potential is generally:",
+            "Positive",
+            "Zero",
+            "Negative",
+            "Always equal to gravitational potential",
+            "C",
+            "2"
+          ]
+        ];
+        downloadCsvFile("AGSC2200_Sample_Quiz.csv", headers, sampleRows);
+      };
+
+      document.getElementById("quizCsvFileInput").onchange = async (e) => {
+        const file = e.target.files?.[0];
+        const prev = document.getElementById("csvUploadPreview");
+        const saveBtn = document.getElementById("saveCsvQuizBtn");
+        state.csvParsedQuiz = null;
+        saveBtn.disabled = true;
+
+        if (!file) {
+          prev.classList.add("hidden");
+          return;
+        }
+        const text = await file.text();
+        const rows = parseCsv(text);
+        if (rows.length < 2) {
+          showToast("CSV must have a header row and at least one question row.", "error");
+          return;
+        }
+
+        const header = rows[0].map((h) => h.toLowerCase().replace(/\s+/g, ""));
+        const idx = (name, fallback) => {
+          const i = header.indexOf(name);
+          return i >= 0 ? i : fallback;
+        };
+
+        const questions = [];
+        const answerKey = {};
+        const pointKey = {};
+        let quizTitle = file.name.replace(/\.csv$/i, "");
+
+        rows.slice(1).forEach((r) => {
+          const qName = r[idx("quizname", 0)] || quizTitle;
+          const qText = r[idx("question", 1)];
+          if (!qText) return;
+          quizTitle = qName;
+          const qIdx = questions.length;
+          const pts = Number(r[idx("points", 7)]) || 2;
+          const corr = (r[idx("correctoption", 6)] || "A").toUpperCase().slice(0, 1);
+          questions.push({
+            index: qIdx,
+            text: qText,
+            options: {
+              A: r[idx("a", 2)] || "",
+              B: r[idx("b", 3)] || "",
+              C: r[idx("c", 4)] || "",
+              D: r[idx("d", 5)] || ""
+            },
+            points: pts
+          });
+          answerKey[String(qIdx)] = corr;
+          pointKey[String(qIdx)] = pts;
+        });
+
+        if (!questions.length) {
+          showToast("No valid questions found in CSV.", "error");
+          return;
+        }
+
+        state.csvParsedQuiz = { title: quizTitle, questions, answerKey, pointKey };
+        prev.textContent = `Parsed "${quizTitle}" with ${questions.length} question(s). Click Save Uploaded Quiz to add to your library.`;
+        prev.classList.remove("hidden");
+        saveBtn.disabled = false;
+      };
+
+      document.getElementById("saveCsvQuizBtn").onclick = async () => {
+        if (!state.csvParsedQuiz) return;
+        const { title, questions, answerKey, pointKey } = state.csvParsedQuiz;
+        const quizId = "quiz_" + Date.now();
+        await setDoc(doc(db, "quizzes", quizId), {
+          title,
+          mode: document.getElementById("csvQuizMode").value,
+          durationMinutes: Number(document.getElementById("csvQuizDuration").value) || 10,
+          participationPoints: Number(document.getElementById("csvPartPts").value) || 0,
+          requireGeofence: document.getElementById("csvRequireGeo").checked,
+          status: "draft",
+          currentQuestionIndex: 0,
+          questionState: "closed",
+          revealedAnswers: {},
+          questions,
+          createdAtMs: Date.now()
+        });
+        await setDoc(doc(db, "quiz_keys", quizId), {
+          answers: answerKey,
+          points: pointKey,
+          updatedAt: Date.now()
+        });
+        state.csvParsedQuiz = null;
+        document.getElementById("quizCsvFileInput").value = "";
+        document.getElementById("csvUploadPreview").classList.add("hidden");
+        document.getElementById("saveCsvQuizBtn").disabled = true;
+        showToast(`Saved "${title}" to Quiz Library!`, "success");
+      };
+
+      // Manual Quiz Builder
+      document.getElementById("addManualQBtn").onclick = () => {
+        const text = document.getElementById("manQText").value.trim();
+        const A = document.getElementById("manOptA").value.trim();
+        const B = document.getElementById("manOptB").value.trim();
+        const C = document.getElementById("manOptC").value.trim();
+        const D = document.getElementById("manOptD").value.trim();
+        const correct = document.getElementById("manCorrect").value;
+        const points = Number(document.getElementById("manAccPts").value) || 2;
+
+        if (!text || !A || !B) {
+          showToast("Enter a question and at least Options A and B.", "warn");
+          return;
+        }
+        state.manualDraftQuestions.push({ text, options: { A, B, C, D }, correct, points });
+        document.getElementById("manQText").value = "";
+        document.getElementById("manOptA").value = "";
+        document.getElementById("manOptB").value = "";
+        document.getElementById("manOptC").value = "";
+        document.getElementById("manOptD").value = "";
+        renderManualDraftList();
+      };
+
+      document.getElementById("saveManualQuizBtn").onclick = async () => {
+        const title = document.getElementById("manQuizTitle").value.trim() || `AGSC 2200 Quiz (${getCentralTimeParts().dateStr})`;
+        if (!state.manualDraftQuestions.length) return;
+
+        const quizId = "quiz_" + Date.now();
+        const questions = [];
+        const answers = {};
+        const points = {};
+
+        state.manualDraftQuestions.forEach((item, idx) => {
+          questions.push({ index: idx, text: item.text, options: item.options, points: item.points });
+          answers[String(idx)] = item.correct;
+          points[String(idx)] = item.points;
+        });
+
+        await setDoc(doc(db, "quizzes", quizId), {
+          title,
+          mode: document.getElementById("manQuizMode").value,
+          durationMinutes: Number(document.getElementById("manDuration").value) || 10,
+          participationPoints: Number(document.getElementById("manPartPts").value) || 0,
+          requireGeofence: document.getElementById("manRequireGeo").checked,
+          status: "draft",
+          currentQuestionIndex: 0,
+          questionState: "closed",
+          revealedAnswers: {},
+          questions,
+          createdAtMs: Date.now()
+        });
+        await setDoc(doc(db, "quiz_keys", quizId), { answers, points, updatedAt: Date.now() });
+
+        state.manualDraftQuestions = [];
+        document.getElementById("manQuizTitle").value = "";
+        renderManualDraftList();
+        showToast(`Saved "${title}" to Quiz Library!`, "success");
+      };
+
+      // Active Quiz Stop & Projector
+      document.getElementById("stopActiveQuizBtn").onclick = async () => {
+        if (state.activeQuiz) {
+          await updateDoc(doc(db, "quizzes", state.activeQuiz.id), { status: "closed", questionState: "closed" });
+        }
+        await setDoc(doc(db, "config", "settings"), { activeQuizId: null }, { merge: true });
+        document.getElementById("projectorOverlay").classList.add("hidden");
+        showToast("Quiz / Poll ended.", "info");
+      };
+
+      document.getElementById("openProjectorBtn").onclick = () => {
+        document.getElementById("projectorOverlay").classList.remove("hidden");
+        renderActiveQuizController();
+      };
+      document.getElementById("closeProjectorBtn").onclick = () => {
+        document.getElementById("projectorOverlay").classList.add("hidden");
+      };
+
+      // Manual Attendance Entry
+      document.getElementById("manualAttForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const studentId = document.getElementById("manAttStudent").value;
+        const dateStr = document.getElementById("manAttDate").value;
+        const type = document.getElementById("manAttType").value;
+        const status = document.getElementById("manAttStatus").value;
+        const st = state.roster.find((r) => r.studentId === studentId);
+        if (!st || !dateStr) return;
+
+        const sessionKey = `${dateStr}_${type}`;
+        const recordId = `${sessionKey}__${studentId}`;
+        await setDoc(doc(db, "attendance", recordId), {
+          uid: state.user.uid,
+          studentId: st.studentId,
+          name: st.name,
+          email: st.email,
+          sessionKey,
+          sessionDate: dateStr,
+          sessionType: type,
+          sessionLabel: `${type.charAt(0).toUpperCase() + type.slice(1)} (${dateStr})`,
+          distanceMeters: 0,
+          status,
+          method: "Manual",
+          timestamp: Date.now(),
+          createdAt: serverTimestamp()
+        });
+        showToast(`Saved ${status} entry for ${st.name}.`, "success");
+      };
+
+      // Reset Device Locks
+      document.getElementById("clearDeviceLocksBtn").onclick = async () => {
+        if (!confirm("Clear all saved device locks? (Useful after testing multiple student accounts on one phone.)")) return;
+        const snap = await getDocs(collection(db, "device_locks"));
+        await Promise.all(snap.docs.map((d) => deleteDoc(doc(db, "device_locks", d.id))));
+        showToast(`Cleared ${snap.size} device lock(s).`, "success");
+      };
+
+      // Exports
+      document.getElementById("exportAttendanceCsvBtn").onclick = exportAttendanceMatrixCsv;
+      document.getElementById("exportQuizCsvBtn").onclick = exportAllQuizzesCsv;
+      document.getElementById("exportCombinedCsvBtn").onclick = exportCombinedGradebookCsv;
+
+      // Settings & GPS Calibration
+      document.getElementById("calibrateGpsBtn").onclick = () => {
+        if (!navigator.geolocation) {
+          showToast("Geolocation is unavailable on this browser.", "error");
+          return;
+        }
+        showToast("Reading current GPS coordinates...", "info");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            document.getElementById("setLat").value = pos.coords.latitude.toFixed(6);
+            document.getElementById("setLng").value = pos.coords.longitude.toFixed(6);
+            showToast(`GPS captured (±${Math.round(pos.coords.accuracy)} m). Click Save Settings!`, "success");
+          },
+          (err) => showToast("GPS error: " + err.message, "error"),
+          { enableHighAccuracy: true, timeout: 15000 }
+        );
+      };
+
+      document.getElementById("saveSettingsBtn").onclick = async () => {
+        const patch = {
+          courseName: document.getElementById("setCourseName").value.trim() || DEFAULT_SETTINGS.courseName,
+          locationName: document.getElementById("setLocationName").value.trim() || DEFAULT_SETTINGS.locationName,
+          lat: Number(document.getElementById("setLat").value) || DEFAULT_SETTINGS.lat,
+          lng: Number(document.getElementById("setLng").value) || DEFAULT_SETTINGS.lng,
+          radiusMeters: Number(document.getElementById("setRadius").value) || 250,
+          lectureGraceMinutes: Number(document.getElementById("setLecGrace").value) || 10,
+          labGraceMinutes: Number(document.getElementById("setLabGrace").value) || 15
+        };
+        await setDoc(doc(db, "config", "settings"), patch, { merge: true });
+        showToast("Settings saved!", "success");
+      };
+
+      // QR buttons
+      document.getElementById("qrUrlInput").onchange = renderQrCode;
+      document.getElementById("copyUrlBtn").onclick = async () => {
+        await navigator.clipboard.writeText(document.getElementById("qrUrlInput").value);
+        showToast("Link copied to clipboard!", "success");
+      };
+      document.getElementById("printQrBtn").onclick = () => window.print();
+    }
+
+    function renderManualDraftList() {
+      const box = document.getElementById("manualDraftList");
+      const saveBtn = document.getElementById("saveManualQuizBtn");
+      if (!state.manualDraftQuestions.length) {
+        box.innerHTML = "No questions drafted yet.";
+        saveBtn.disabled = true;
+        return;
+      }
+      saveBtn.disabled = false;
+      box.innerHTML = state.manualDraftQuestions
+        .map(
+          (q, i) => `
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <span class="truncate pr-2"><strong>Q${i + 1}:</strong> ${escapeHtml(q.text)} <span class="text-emerald-700 font-semibold">[Ans: ${q.correct}, ${q.points}pt]</span></span>
+            <button type="button" data-rm-draft="${i}" class="rm-draft-btn text-red-600 font-bold shrink-0">✕</button>
+          </div>
+        `
+        )
+        .join("");
+
+      box.querySelectorAll(".rm-draft-btn").forEach((b) => {
+        b.onclick = () => {
+          state.manualDraftQuestions.splice(Number(b.dataset.rmDraft), 1);
+          renderManualDraftList();
+        };
+      });
+    }
+
+    // Boot
+    init();
+  </script>
+</body>
+</html>
