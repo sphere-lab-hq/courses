@@ -236,7 +236,7 @@
           </div>
         </div>
 
-        <!-- Active Quiz / Live iClicker Poll Card -->
+        <!-- Active Quiz / Live Poll Card -->
         <div id="studentQuizCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
           <div class="flex items-center justify-between gap-2 mb-2">
             <h3 class="text-lg font-bold text-slate-900">2. Live Poll &amp; Quizzes</h3>
@@ -245,7 +245,7 @@
             </span>
           </div>
           <div id="studentQuizBody" class="text-sm text-slate-500 py-4 text-center">
-            When your instructor opens a live iClicker poll or timed quiz, it will appear here automatically.
+            When your instructor opens a live poll or timed quiz, it will appear here automatically.
           </div>
         </div>
       </div>
@@ -338,7 +338,7 @@
             📡 Live &amp; Override
           </button>
           <button data-tab="quizzes" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
-            📝 Quizzes &amp; iClicker
+            📝 Quizzes &amp; Live Polls
           </button>
           <button data-tab="logs" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             📊 Roster &amp; Gradebook
@@ -496,7 +496,7 @@
         </div>
       </div>
 
-      <!-- TAB 2: QUIZZES & ICLICKER POLLING -->
+      <!-- TAB 2: QUIZZES & LIVE POLLING -->
       <div id="tab-quizzes" class="inst-tab-panel hidden space-y-5">
 
         <!-- Active Quiz Live Controller -->
@@ -607,7 +607,7 @@
                 <label class="block text-xs font-medium text-slate-600 mb-1">Delivery Mode</label>
                 <select id="csvQuizMode" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
                   <option value="timed">Timed Multi-Question Quiz</option>
-                  <option value="live">Live iClicker (1 question at a time)</option>
+                  <option value="live">Live Poll (1 question at a time)</option>
                 </select>
               </div>
               <div>
@@ -4252,7 +4252,7 @@
     }
 
     // =========================================================================
-    // STUDENT QUIZ & LIVE ICLICKER RENDERING / SUBMISSION
+    // STUDENT QUIZ & LIVE POLL RENDERING / SUBMISSION
     // =========================================================================
     function renderStudentQuizTimerOnly() {
       const q = state.activeQuiz;
@@ -4384,7 +4384,7 @@
       if (!q || q.status === "draft") {
         badge.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
         badge.textContent = "No active quiz";
-        body.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">When your instructor opens a live iClicker poll or timed quiz, it will appear here automatically.</div>`;
+        body.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">When your instructor opens a live poll or timed quiz, it will appear here automatically.</div>`;
         return;
       }
 
@@ -4392,7 +4392,7 @@
       const myAnswers = sub?.answers || {};
       const myManualGrades = sub?.manualGrades || {};
 
-      // ---- MODE 1: LIVE ICLICKER POLL (Supports all 5 question types) ----
+      // ---- MODE 1: LIVE POLL (Supports all 5 question types) ----
       if (q.mode === "live") {
         const qIdx = Number(q.currentQuestionIndex || 0);
         const question = (q.questions || [])[qIdx];
@@ -5199,7 +5199,7 @@
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="font-bold text-slate-900">${escapeHtml(q.title)}</span>
                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
-                      ${q.mode === "live" ? "Live iClicker" : `Timed (${q.durationMinutes || 10} min)`}
+                      ${q.mode === "live" ? "Live Poll" : `Timed (${q.durationMinutes || 10} min)`}
                     </span>
                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800">
                       ${escapeHtml(fmtLabel)}
@@ -5524,7 +5524,7 @@
 
       card.classList.remove("hidden");
       document.getElementById("ctrlQuizTitle").textContent = q.title;
-      document.getElementById("ctrlQuizModeBadge").textContent = q.mode === "live" ? "Live iClicker Poll" : "Timed Quiz";
+      document.getElementById("ctrlQuizModeBadge").textContent = q.mode === "live" ? "Live Poll" : "Timed Quiz";
       const _aLoc = getActiveLocation(c);
       document.getElementById("ctrlQuizGeoBadge").textContent = q.requireGeofence ? `${_aLoc.radiusMeters} m • ${_aLoc.name}` : "No Geofence";
 
