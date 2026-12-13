@@ -1,0 +1,25 @@
+{
+  "name": "Soil Science Courses \u2014 Attendance & Quizzes",
+  "short_name": "Soil Courses",
+  "description": "Geofenced classroom attendance, live iClicker polling, and quizzes for Soil Science courses.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#27351f",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
