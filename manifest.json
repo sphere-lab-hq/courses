@@ -1,7 +1,7 @@
 {
-  "name": "Soil Science Courses \u2014 Attendance & Quizzes",
-  "short_name": "Soil Courses",
-  "description": "Geofenced classroom attendance, live polling, and quizzes for Soil Science courses.",
+  "name": "SPHERE Courses — Attendance & Quizzes",
+  "short_name": "SPHERE Courses",
+  "description": "SPHERE Lab (Soil Physics, Hydrology and Environmental Research Lab) classroom attendance, live polling, and quizzes.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
