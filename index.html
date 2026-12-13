@@ -471,17 +471,37 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <!-- Upload CSV Quiz -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h3 class="font-bold text-slate-900">Upload Quiz from CSV</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Columns: <code class="bg-slate-100 px-1 rounded">QuizName, Question, A, B, C, D, CorrectOption, Points</code></p>
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-slate-900">Upload Quiz from CSV</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Supports MCQ, Numeric (±), Keyword, Open &amp; Written Short Answers (8-col or 9-col with <code class="bg-slate-100 px-1 rounded">QuestionType</code>).</p>
+                </div>
               </div>
-              <button id="downloadSampleCsvBtn" class="text-xs font-semibold text-soil-700 bg-soil-50 hover:bg-soil-100 border border-soil-200 px-3 py-1.5 rounded-lg shrink-0">
-                ⬇ Sample CSV
-              </button>
+              <div class="flex flex-wrap items-center gap-2 bg-soil-50/80 border border-soil-200 rounded-xl p-2.5">
+                <select id="csvTemplateSelect" class="flex-1 min-w-[170px] rounded-lg border border-soil-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700">
+                  <option value="mixed">Template: Mixed (All 5 Types)</option>
+                  <option value="mcq">Template: Multiple Choice Only</option>
+                  <option value="short_auto">Template: Auto-Graded Short Answer (Numeric &amp; Keyword)</option>
+                  <option value="short_written">Template: Written Explanation &amp; Open Reflection</option>
+                </select>
+                <button id="downloadSampleCsvBtn" type="button" class="text-xs font-semibold text-white bg-soil-700 hover:bg-soil-800 px-3 py-1.5 rounded-lg shrink-0 transition">
+                  ⬇ Download Template
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Quiz Format / Question Style</label>
+                <select id="csvQuizFormat" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="mixed">Mixed (MCQ + Short Answer)</option>
+                  <option value="mcq">Multiple Choice Only</option>
+                  <option value="short_auto">Auto-Graded Short Answer (Numeric &amp; Keyword)</option>
+                  <option value="short_open">Open Reflection / Discussion</option>
+                  <option value="short_manual">Written Short Answer (Speed Grader)</option>
+                </select>
+              </div>
               <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Delivery Mode</label>
                 <select id="csvQuizMode" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
@@ -499,16 +519,16 @@
                 <input id="csvPartPts" type="number" min="0" step="0.5" value="1"
                   class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               </div>
-              <div class="flex items-end pb-1">
-                <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                  <input id="csvRequireGeo" type="checkbox" checked class="w-4 h-4 rounded text-soil-700" />
-                  Require Geo-Wall
-                </label>
-              </div>
             </div>
 
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Timed Quiz Anti-Cheating Options</div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Geo-Wall &amp; Timed Anti-Cheating</span>
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-soil-800 cursor-pointer">
+                  <input id="csvRequireGeo" type="checkbox" checked class="w-3.5 h-3.5 rounded text-soil-700" />
+                  Require Geo-Wall
+                </label>
+              </div>
               <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-700">
                 <label class="inline-flex items-center gap-1.5 cursor-pointer">
                   <input id="csvShuffleQ" type="checkbox" checked class="w-4 h-4 rounded text-soil-700" />
@@ -540,19 +560,29 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input id="manQuizTitle" type="text" placeholder="Quiz Title (e.g., Week 3 Darcy's Law)"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-              <select id="manQuizMode" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
-                <option value="live">Live iClicker (1 question at a time)</option>
-                <option value="timed">Timed Multi-Question Quiz</option>
+              <select id="manQuizFormat" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="mixed">Format: Mixed (MCQ + Short Answer)</option>
+                <option value="mcq">Format: Multiple Choice Only</option>
+                <option value="short_auto">Format: Auto Short Answer (Num/Key)</option>
+                <option value="short_open">Format: Open Reflection / Check-In</option>
+                <option value="short_manual">Format: Written (Speed Grader)</option>
               </select>
             </div>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div class="col-span-2 sm:col-span-1">
+                <label class="block text-[11px] text-slate-500">Delivery</label>
+                <select id="manQuizMode" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white">
+                  <option value="live">Live Poll</option>
+                  <option value="timed">Timed Quiz</option>
+                </select>
+              </div>
               <div>
                 <label class="block text-[11px] text-slate-500">Part. Pts/Q</label>
-                <input id="manPartPts" type="number" min="0" step="0.5" value="1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+                <input id="manPartPts" type="number" min="0" step="0.5" value="1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
               </div>
               <div>
                 <label class="block text-[11px] text-slate-500">Timed Min</label>
-                <input id="manDuration" type="number" min="1" value="10" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+                <input id="manDuration" type="number" min="1" value="10" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
               </div>
               <div class="flex items-end pb-1">
                 <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
@@ -576,25 +606,72 @@
               </label>
             </div>
 
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Question Type</label>
+                <select id="manQType" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold bg-white text-soil-900">
+                  <option value="mcq">Multiple Choice (A–D)</option>
+                  <option value="numeric">Numeric (with ± Tolerance)</option>
+                  <option value="keyword">Short Term / Keyword Match</option>
+                  <option value="open">Open Reflection (Participation Only)</option>
+                  <option value="manual">Written 1–2 Sentences (Speed Grader)</option>
+                </select>
+              </div>
+
               <input id="manQText" type="text" placeholder="Question prompt..."
                 class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white" />
-              <div class="grid grid-cols-2 gap-2">
-                <input id="manOptA" type="text" placeholder="Option A" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
-                <input id="manOptB" type="text" placeholder="Option B" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
-                <input id="manOptC" type="text" placeholder="Option C" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
-                <input id="manOptD" type="text" placeholder="Option D" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
-              </div>
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+
+              <!-- Type-Specific Inputs -->
+              <div id="manMcqFields" class="space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="manOptA" type="text" placeholder="Option A" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                  <input id="manOptB" type="text" placeholder="Option B" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                  <input id="manOptC" type="text" placeholder="Option C (optional)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                  <input id="manOptD" type="text" placeholder="Option D (optional)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                </div>
                 <div class="flex items-center gap-2 text-xs">
-                  <label class="font-medium text-slate-600">Correct:</label>
+                  <label class="font-medium text-slate-600">Correct Option:</label>
                   <select id="manCorrect" class="rounded-lg border border-slate-300 px-2 py-1 bg-white font-semibold">
                     <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
                   </select>
-                  <label class="font-medium text-slate-600 ml-2">Accuracy Pts:</label>
+                </div>
+              </div>
+
+              <div id="manNumFields" class="hidden grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <label class="block text-[10px] text-slate-500 mb-0.5">Target Number</label>
+                  <input id="manNumTarget" type="number" step="any" placeholder="e.g., 50" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 mb-0.5">Tolerance (±)</label>
+                  <input id="manNumTol" type="number" step="any" min="0" value="0.5" placeholder="e.g., 2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 mb-0.5">Unit Hint (opt)</label>
+                  <input id="manNumUnit" type="text" placeholder="e.g., % or g/cm3" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" />
+                </div>
+              </div>
+
+              <div id="manKeyFields" class="hidden space-y-1">
+                <label class="block text-[10px] text-slate-500">Accepted Keywords (separate synonyms with <code class="bg-slate-200 px-1 rounded">|</code>)</label>
+                <input id="manKeyAccepted" type="text" placeholder="e.g., matric | matric potential | capillary potential" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+              </div>
+
+              <div id="manOpenFields" class="hidden text-xs bg-sky-50 text-sky-900 border border-sky-200 rounded-lg px-2.5 py-2">
+                💬 Any non-blank student response automatically earns participation credit (no right/wrong accuracy penalty).
+              </div>
+
+              <div id="manManualFields" class="hidden space-y-1">
+                <label class="block text-[10px] text-slate-500">Model Answer / Rubric Hint (shown in Speed Grader &amp; after key release)</label>
+                <input id="manRubric" type="text" placeholder="e.g., Macropores bypass the hydrophobic soil matrix via preferential flow paths" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div id="manAccPtsWrap" class="flex items-center gap-2 text-xs">
+                  <label class="font-medium text-slate-600">Accuracy Pts:</label>
                   <input id="manAccPts" type="number" min="0" step="0.5" value="2" class="w-16 rounded-lg border border-slate-300 px-2 py-1 bg-white" />
                 </div>
-                <button id="addManualQBtn" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg">
+                <button id="addManualQBtn" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg ml-auto">
                   + Add Question
                 </button>
               </div>
@@ -893,6 +970,45 @@
     </div>
   </div>
 
+  <!-- ======================= SPEED GRADER MODAL ======================= -->
+  <div id="speedGraderModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col fade-in overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wide text-soil-700">Short-Answer Speed Grader</div>
+          <h3 id="sgQuizTitle" class="text-lg font-bold text-slate-900">--</h3>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg cursor-pointer">
+            <input id="sgAnonToggle" type="checkbox" class="w-3.5 h-3.5 rounded text-soil-700" />
+            Hide Student Names
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg cursor-pointer">
+            <input id="sgOnlyPendingToggle" type="checkbox" class="w-3.5 h-3.5 rounded text-soil-700" />
+            Pending &amp; Typos Only
+          </label>
+          <button id="closeSpeedGraderBtn" class="text-slate-500 hover:text-slate-900 font-bold text-lg px-2">✕</button>
+        </div>
+      </div>
+
+      <div id="sgQuestionTabs" class="px-5 py-2.5 border-b border-slate-200 flex flex-wrap gap-1.5 bg-white"></div>
+
+      <div id="sgBody" class="p-5 overflow-y-auto flex-1 space-y-4 bg-slate-50/50"></div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
+        <div id="sgFooterSummary" class="text-xs text-slate-600">--</div>
+        <div class="flex flex-wrap gap-2">
+          <button id="sgReleaseKeyBtn" type="button" class="text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-xl">
+            ✓ Release Grades &amp; Key to Students
+          </button>
+          <button id="sgExportCsvBtn" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl">
+            ⬇ Export Quiz Results CSV
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================= PROJECTOR FULLSCREEN OVERLAY ======================= -->
   <div id="projectorOverlay" class="hidden projector-overlay p-6 sm:p-10">
     <div class="max-w-5xl mx-auto space-y-6">
@@ -1131,7 +1247,11 @@
       editingIcon: "🌱",
       ncTheme: "terracotta",
       ncCustomColor: "#b45309",
-      ncIcon: "🌱"
+      ncIcon: "🌱",
+      speedGraderQuizId: null,
+      speedGraderQIdx: 0,
+      speedGraderAnon: false,
+      speedGraderOnlyPending: false
     };
 
     let app, auth, db;
@@ -1766,6 +1886,240 @@
       try {
         localStorage.removeItem(timedDraftStorageKey(quizId));
       } catch {}
+    }
+
+    // ---- SHORT-ANSWER & MIXED QUIZ GRADING HELPERS ----
+    const QUIZ_FORMAT_LABELS = {
+      mixed: "Mixed",
+      mcq: "Multiple Choice",
+      short_auto: "Auto Short Answer",
+      short_open: "Open Reflection",
+      short_manual: "Written Short Answer"
+    };
+
+    const QTYPE_LABELS = {
+      mcq: "Multiple Choice",
+      numeric: "Numeric",
+      keyword: "Keyword",
+      open: "Open Reflection",
+      manual: "Written"
+    };
+
+    function normalizeKeyword(str) {
+      return String(str ?? "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function parseNumericRule(ruleStr) {
+      const s = String(ruleStr ?? "").trim();
+      if (!s) return null;
+      const tolMatch = s.match(/^(-?\d+(?:\.\d+)?)\s*(?:\+-|\+\/-|±)\s*(\d+(?:\.\d+)?)/);
+      if (tolMatch) {
+        return { target: Number(tolMatch[1]), tol: Math.abs(Number(tolMatch[2])) };
+      }
+      const exactMatch = s.match(/^(-?\d+(?:\.\d+)?)$/);
+      if (exactMatch) {
+        return { target: Number(exactMatch[1]), tol: 0 };
+      }
+      return null;
+    }
+
+    function extractStudentNumber(str) {
+      const cleaned = String(str ?? "").replace(/,/g, "");
+      const m = cleaned.match(/-?\d+(?:\.\d+)?/);
+      return m ? Number(m[0]) : null;
+    }
+
+    function formatKeyDisplay(qType, keyVal, question = null) {
+      const val = String(keyVal ?? "").trim();
+      if (qType === "mcq") {
+        const optTxt = question?.options?.[val];
+        return optTxt ? `${val}. ${optTxt}` : (val || "—");
+      }
+      if (qType === "numeric") {
+        const rule = parseNumericRule(val);
+        if (!rule) return val || "—";
+        const unit = question?.unitHint ? ` ${question.unitHint}` : "";
+        return rule.tol > 0 ? `${rule.target} ± ${rule.tol}${unit}` : `${rule.target}${unit}`;
+      }
+      if (qType === "keyword") {
+        return val ? val.split("|").map((x) => x.trim()).filter(Boolean).join(" / ") : "—";
+      }
+      if (qType === "open") {
+        return "Open Reflection (Participation Credit)";
+      }
+      if (qType === "manual") {
+        const rubric = val.replace(/^MANUAL:?\s*/i, "").trim();
+        return rubric ? `Rubric: ${rubric}` : "Instructor-Graded Written Response";
+      }
+      return val || "—";
+    }
+
+    function evaluateQuestionResponse(question, keyAnswer, maxAccPts, studentAns, manualGradeObj = null) {
+      const qType = question?.type || "mcq";
+      const trimmed = String(studentAns ?? "").trim();
+      const answered = trimmed.length > 0;
+      const maxPts = qType === "open" ? 0 : Number(maxAccPts ?? question?.points ?? 2);
+
+      if (qType === "open") {
+        return {
+          qType, answered, isCorrect: answered, isNearMiss: false, isPendingManual: false,
+          isManuallyGraded: false, accPts: 0, maxAccPts: 0,
+          statusLabel: answered ? "Participation Credited" : "No response"
+        };
+      }
+
+      if (manualGradeObj && manualGradeObj.points !== undefined && manualGradeObj.points !== null) {
+        const pts = Number(manualGradeObj.points) || 0;
+        return {
+          qType, answered, isCorrect: maxPts > 0 ? pts >= maxPts : pts > 0, isNearMiss: false,
+          isPendingManual: false, isManuallyGraded: true, accPts: pts, maxAccPts: maxPts,
+          statusLabel: `Graded: ${pts}/${maxPts} pts`
+        };
+      }
+
+      if (!answered) {
+        return {
+          qType, answered: false, isCorrect: false, isNearMiss: false, isPendingManual: false,
+          isManuallyGraded: false, accPts: 0, maxAccPts: maxPts, statusLabel: "No answer"
+        };
+      }
+
+      if (qType === "mcq") {
+        const ok = trimmed.toUpperCase() === String(keyAnswer || "").trim().toUpperCase();
+        return {
+          qType, answered: true, isCorrect: ok, isNearMiss: false, isPendingManual: false,
+          isManuallyGraded: false, accPts: ok ? maxPts : 0, maxAccPts: maxPts,
+          statusLabel: ok ? "Correct" : "Incorrect"
+        };
+      }
+
+      if (qType === "numeric") {
+        const rule = parseNumericRule(keyAnswer);
+        const val = extractStudentNumber(trimmed);
+        const ok = Boolean(rule !== null && val !== null && Math.abs(val - rule.target) <= rule.tol + 1e-9);
+        const near = Boolean(!ok && rule !== null && val !== null && Math.abs(val - rule.target) <= Math.max(rule.tol * 2.5, Math.abs(rule.target) * 0.12 + 0.05));
+        return {
+          qType, answered: true, isCorrect: ok, isNearMiss: near, isPendingManual: false,
+          isManuallyGraded: false, accPts: ok ? maxPts : 0, maxAccPts: maxPts,
+          statusLabel: ok ? "Correct" : near ? "Near Match" : "Incorrect"
+        };
+      }
+
+      if (qType === "keyword") {
+        const accepted = String(keyAnswer || "").split("|").map(normalizeKeyword).filter(Boolean);
+        const normAns = normalizeKeyword(trimmed);
+        const ok = accepted.includes(normAns);
+        const near = Boolean(
+          !ok &&
+          normAns.length >= 2 &&
+          accepted.some((acc) => {
+            const d = levenshtein(normAns, acc);
+            return (acc.length >= 5 && d <= 2) || (acc.length >= 3 && d <= 1) || (normAns.length >= 4 && acc.length >= 4 && (normAns.includes(acc) || acc.includes(normAns)));
+          })
+        );
+        return {
+          qType, answered: true, isCorrect: ok, isNearMiss: near, isPendingManual: false,
+          isManuallyGraded: false, accPts: ok ? maxPts : 0, maxAccPts: maxPts,
+          statusLabel: ok ? "Correct" : near ? "Near Match (Typo?)" : "Incorrect"
+        };
+      }
+
+      // manual written response
+      return {
+        qType: "manual", answered: true, isCorrect: false, isNearMiss: false, isPendingManual: true,
+        isManuallyGraded: false, accPts: 0, maxAccPts: maxPts, statusLabel: "Pending Review"
+      };
+    }
+
+    function detectCsvRowType(explicitType, opts, rawCorrect, fallbackFormat) {
+      const t = String(explicitType || "").trim().toLowerCase().replace(/[^a-z_]/g, "");
+      if (["mcq", "multiplechoice", "mc"].includes(t)) return "mcq";
+      if (["numeric", "number", "num", "calc"].includes(t)) return "numeric";
+      if (["keyword", "shortterm", "term", "short", "fill", "text"].includes(t)) return "keyword";
+      if (["open", "reflection", "discussion", "poll"].includes(t)) return "open";
+      if (["manual", "written", "essay", "explanation", "speedgrader"].includes(t)) return "manual";
+
+      // Smart auto-detection when QuestionType column is omitted or blank
+      if ((opts.A && opts.A.trim()) || (opts.B && opts.B.trim())) return "mcq";
+      const c = String(rawCorrect || "").trim();
+      if (/^OPEN$/i.test(c)) return "open";
+      if (/^MANUAL(?::|$)/i.test(c)) return "manual";
+      if (parseNumericRule(c) !== null) return "numeric";
+      if (c.length > 0) return "keyword";
+      if (fallbackFormat === "short_open") return "open";
+      if (fallbackFormat === "short_manual") return "manual";
+      return "manual";
+    }
+
+    function getCsvTemplateData(templateKey) {
+      const headers = ["QuizName", "QuestionType", "Question", "A", "B", "C", "D", "CorrectOption", "Points"];
+      if (templateKey === "mcq") {
+        return {
+          filename: "Template_MultipleChoice.csv",
+          headers,
+          rows: [
+            ["Week 2 Soil Texture Quiz", "mcq", "Which soil separate has the smallest particle diameter (< 0.002 mm)?", "Sand", "Silt", "Clay", "Gravel", "C", "2"],
+            ["Week 2 Soil Texture Quiz", "mcq", "In unsaturated soil, matric potential is generally:", "Positive", "Zero", "Negative", "Always equal to gravitational potential", "C", "2"],
+            ["Week 2 Soil Texture Quiz", "mcq", "Which soil science discipline treats soil specifically as a three-phase physical system?", "Pedology", "Soil Chemistry", "Soil Physics", "Soil Microbiology", "C", "2"]
+          ]
+        };
+      }
+      if (templateKey === "short_auto") {
+        return {
+          filename: "Template_ShortAnswer_AutoGraded.csv",
+          headers,
+          rows: [
+            ["Week 4 Soil Physics Calculations", "numeric", "A soil core has a bulk density of 1.33 g/cm3 and particle density of 2.65 g/cm3. Calculate total porosity (%).", "", "", "", "", "50 +- 1.5", "2"],
+            ["Week 4 Soil Physics Calculations", "numeric", "If total hydraulic head drops from 85 cm to 55 cm over a 60 cm soil column, what is the magnitude of the hydraulic gradient (cm/cm)?", "", "", "", "", "0.5 +- 0.05", "2"],
+            ["Week 4 Soil Physics Calculations", "keyword", "What law governs one-dimensional saturated water flux through porous media?", "", "", "", "", "Darcy's Law | Darcys Law | Darcy Law | Darcy", "2"],
+            ["Week 4 Soil Physics Calculations", "keyword", "What component of soil water potential is caused by capillary and adsorptive forces in unsaturated soil?", "", "", "", "", "matric | matric potential | capillary potential", "2"]
+          ]
+        };
+      }
+      if (templateKey === "short_written") {
+        return {
+          filename: "Template_ShortAnswer_Written_and_Open.csv",
+          headers,
+          rows: [
+            ["Week 5 Concept Check & Reflection", "manual", "In 1–2 sentences, explain why macropore flow can allow rapid infiltration even when the surrounding soil matrix is water repellent.", "", "", "", "", "MANUAL: Macropores create continuous preferential pathways that bypass the hydrophobic matrix once ponding or threshold pressure is reached.", "4"],
+            ["Week 5 Concept Check & Reflection", "manual", "In 1–2 sentences, explain how increasing soil compaction affects saturated hydraulic conductivity (Ksat).", "", "", "", "", "MANUAL: Compaction destroys large macropores and reduces total porosity and pore connectivity, sharply lowering Ksat.", "4"],
+            ["Week 5 Concept Check & Reflection", "open", "What is one concept from today's lecture or lab that is still unclear or that you would like to review next class?", "", "", "", "", "OPEN", "0"]
+          ]
+        };
+      }
+      // Default: mixed (all 5 types)
+      return {
+        filename: "Template_Mixed_AllTypes.csv",
+        headers,
+        rows: [
+          ["Week 4 Mixed Soil Physics Quiz", "mcq", "Which soil separate has the largest specific surface area?", "Sand", "Silt", "Clay", "Gravel", "C", "2"],
+          ["Week 4 Mixed Soil Physics Quiz", "numeric", "A soil core has bulk density 1.33 g/cm3 and particle density 2.65 g/cm3. Calculate total porosity (%).", "", "", "", "", "50 +- 1.5", "2"],
+          ["Week 4 Mixed Soil Physics Quiz", "keyword", "Name the empirical law relating saturated water flux density to hydraulic conductivity and hydraulic gradient.", "", "", "", "", "Darcy's Law | Darcys Law | Darcy Law | Darcy", "2"],
+          ["Week 4 Mixed Soil Physics Quiz", "manual", "In 1–2 sentences, explain why clay soils hold more water at field capacity than sandy soils.", "", "", "", "", "MANUAL: Clay soils have smaller pores and greater specific surface area, creating stronger capillary/matric retention against gravity.", "3"],
+          ["Week 4 Mixed Soil Physics Quiz", "open", "Before we start the infiltrometer lab, which soil texture do you predict will have the fastest steady-state infiltration rate and why?", "", "", "", "", "OPEN", "0"]
+        ]
+      };
     }
 
     function parseCsv(text) {
@@ -2727,6 +3081,109 @@
       }
     }
 
+    function updateTimedProgressInPlace(quiz, order) {
+      const totalQ = order.length;
+      const answeredCount = order.filter((oIdx) => String(state.studentTimedDraft[String(oIdx)] || "").trim().length > 0).length;
+      const pctDone = totalQ ? Math.round((answeredCount / totalQ) * 100) : 0;
+
+      const txtEl = document.getElementById("timedAnsweredText");
+      if (txtEl) txtEl.textContent = `${answeredCount} of ${totalQ} answered (${pctDone}%)`;
+      const barEl = document.getElementById("timedProgressBar");
+      if (barEl) barEl.style.width = `${pctDone}%`;
+      const subBtn = document.getElementById("submitTimedQuizBtn");
+      if (subBtn) subBtn.textContent = `Submit Quiz (${answeredCount}/${totalQ})`;
+      const subAlt = document.getElementById("submitTimedQuizBtnAlt");
+      if (subAlt) subAlt.textContent = `Finish & Submit (${answeredCount}/${totalQ})`;
+      const fullHdr = document.getElementById("timedFullTitleCount");
+      if (fullHdr) fullHdr.textContent = `${quiz.title} (${answeredCount}/${totalQ})`;
+
+      document.querySelectorAll(".timed-jump-btn").forEach((btn) => {
+        const dIdx = Number(btn.dataset.stepJump);
+        const oIdx = order[dIdx];
+        const isCurr = dIdx === state.studentTimedStep;
+        const isAns = String(state.studentTimedDraft[String(oIdx)] || "").trim().length > 0;
+        btn.className = `timed-jump-btn w-8 h-8 rounded-lg text-xs font-bold transition ${
+          isCurr
+            ? "bg-soil-800 text-white ring-2 ring-soil-400"
+            : isAns
+            ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+        }`;
+      });
+    }
+
+    function renderStudentTimedQuestionInput(q, qu, origIdx, displayLetters) {
+      const qType = qu.type || "mcq";
+      const val = state.studentTimedDraft[String(origIdx)] || "";
+
+      if (qType === "mcq") {
+        const optOrder = getStudentOptionOrder(q, origIdx, qu);
+        return `
+          <div class="grid grid-cols-1 gap-2.5">
+            ${optOrder
+              .map((origLetter, dispOptIdx) => {
+                const shownLabel = displayLetters[dispOptIdx] || origLetter;
+                const isSelected = val === origLetter;
+                return `
+                  <label class="flex items-center gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition ${
+                    isSelected
+                      ? "border-soil-700 bg-soil-100 text-soil-950 ring-1 ring-soil-600"
+                      : "border-slate-200 bg-white hover:border-soil-400 hover:bg-soil-50/50 text-slate-800"
+                  }">
+                    <input type="radio" name="timed_q_${origIdx}" value="${origLetter}" ${isSelected ? "checked" : ""}
+                      class="timed-radio sr-only" data-qidx="${origIdx}" />
+                    <span class="w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
+                      isSelected ? "bg-soil-700 text-white" : "bg-slate-100 text-slate-700"
+                    }">${shownLabel}</span>
+                    <span class="text-sm font-medium flex-1">${escapeHtml(qu.options?.[origLetter] || "")}</span>
+                    ${isSelected ? '<span class="text-xs font-bold text-soil-800 shrink-0">✓</span>' : ""}
+                  </label>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      }
+
+      if (qType === "numeric") {
+        const unit = qu.unitHint ? ` (${escapeHtml(qu.unitHint)})` : "";
+        return `
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-slate-600">Enter numeric answer${unit}:</label>
+            <input type="text" inputmode="decimal" data-qidx="${origIdx}" value="${escapeHtml(val)}"
+              placeholder="e.g., 50.0${qu.unitHint ? " " + escapeHtml(qu.unitHint) : ""}"
+              class="timed-text-input w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-base font-mono focus:border-soil-600 focus:ring-2 focus:ring-soil-500/20 outline-none" />
+            <p class="text-[11px] text-slate-500">Enter a number (units like % or g/cm3 are ignored automatically).</p>
+          </div>
+        `;
+      }
+
+      if (qType === "keyword") {
+        return `
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-slate-600">Enter short term or keyword:</label>
+            <input type="text" data-qidx="${origIdx}" value="${escapeHtml(val)}"
+              placeholder="Type your short answer..."
+              class="timed-text-input w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm focus:border-soil-600 focus:ring-2 focus:ring-soil-500/20 outline-none" />
+            <p class="text-[11px] text-slate-500">Capitalization and punctuation do not affect grading.</p>
+          </div>
+        `;
+      }
+
+      // open or manual
+      const isOpenType = qType === "open";
+      return `
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-600">
+            ${isOpenType ? "Write your reflection (earns participation credit):" : "Write your 1–2 sentence explanation:"}
+          </label>
+          <textarea rows="3" data-qidx="${origIdx}" placeholder="${isOpenType ? "Share your thought or question..." : "Write a clear, concise explanation..."}"
+            class="timed-text-input w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-soil-600 focus:ring-2 focus:ring-soil-500/20 outline-none">${escapeHtml(val)}</textarea>
+          <p class="text-[11px] text-slate-500">${isOpenType ? "💬 Graded for participation." : "✍️ Reviewed by your instructor."}</p>
+        </div>
+      `;
+    }
+
     function renderStudentQuiz() {
       const c = getCourse();
       const badge = document.getElementById("studentQuizStatusBadge");
@@ -2742,8 +3199,9 @@
 
       const sub = state.studentQuizSubmission;
       const myAnswers = sub?.answers || {};
+      const myManualGrades = sub?.manualGrades || {};
 
-      // ---- MODE 1: LIVE ICLICKER POLL ----
+      // ---- MODE 1: LIVE ICLICKER POLL (Supports all 5 question types) ----
       if (q.mode === "live") {
         const qIdx = Number(q.currentQuestionIndex || 0);
         const question = (q.questions || [])[qIdx];
@@ -2752,37 +3210,32 @@
           return;
         }
 
+        const qType = question.type || "mcq";
         const timerExpired = q.timerEndsAt && Date.now() >= q.timerEndsAt;
         const isOpen = q.status === "open" && q.questionState === "open" && !timerExpired;
-        const revealedKey = (q.revealedAnswers || {})[String(qIdx)] || null;
-        const chosen = myAnswers[String(qIdx)] || null;
+        const hasRevealedVal = Boolean(q.revealedAnswers && Object.prototype.hasOwnProperty.call(q.revealedAnswers, String(qIdx)));
+        const revealedKey = hasRevealedVal ? q.revealedAnswers[String(qIdx)] : null;
+        const chosen = myAnswers[String(qIdx)] ?? "";
 
         badge.className = isOpen
           ? "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"
           : "text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
         badge.textContent = isOpen
           ? `LIVE • Q${qIdx + 1}/${q.questions.length}`
-          : revealedKey
+          : hasRevealedVal
           ? `REVEALED • Q${qIdx + 1}/${q.questions.length}`
           : `CLOSED • Q${qIdx + 1}/${q.questions.length}`;
 
-        const optLetters = ["A", "B", "C", "D"].filter((l) => question.options && question.options[l]);
-
-        body.innerHTML = `
-          <div class="text-left space-y-4">
-            <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
-              <span class="font-semibold text-soil-800">${escapeHtml(q.title)}</span>
-              <span id="studentQuizTimerSpan" class="font-mono font-bold text-amber-700">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
-            </div>
-            <div class="text-base font-bold text-slate-900 bg-slate-50 p-4 rounded-xl border border-slate-200">
-              <span class="text-soil-700 mr-1">Q${qIdx + 1}.</span> ${escapeHtml(question.text)}
-            </div>
+        let interactiveBlock = "";
+        if (qType === "mcq") {
+          const optLetters = ["A", "B", "C", "D"].filter((l) => question.options && question.options[l]);
+          interactiveBlock = `
             <div class="grid grid-cols-1 gap-2.5">
               ${optLetters
                 .map((letter) => {
                   const isSelected = chosen === letter;
-                  const isCorrect = revealedKey && revealedKey === letter;
-                  const isWrongSelected = revealedKey && isSelected && revealedKey !== letter;
+                  const isCorrect = hasRevealedVal && revealedKey === letter;
+                  const isWrongSelected = hasRevealedVal && isSelected && revealedKey !== letter;
 
                   let cls = "border-slate-200 bg-white hover:border-soil-500 hover:bg-soil-50 text-slate-800";
                   if (isCorrect) cls = "border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-400";
@@ -2798,26 +3251,101 @@
                       <span class="text-sm font-medium flex-1">${escapeHtml(question.options[letter])}</span>
                       ${isCorrect ? '<span class="text-xs font-bold text-emerald-700">✓ Correct</span>' : ""}
                       ${isWrongSelected ? '<span class="text-xs font-bold text-red-700">✕ Your Answer</span>' : ""}
-                      ${!revealedKey && isSelected ? '<span class="text-xs font-bold text-soil-800">Selected</span>' : ""}
+                      ${!hasRevealedVal && isSelected ? '<span class="text-xs font-bold text-soil-800">Selected</span>' : ""}
                     </button>
                   `;
                 })
                 .join("")}
             </div>
+          `;
+        } else {
+          // Short-answer live poll input (numeric / keyword / open / manual)
+          const evalRes = hasRevealedVal
+            ? evaluateQuestionResponse(question, revealedKey, question.points, chosen, myManualGrades[String(qIdx)])
+            : null;
+          const isLong = qType === "open" || qType === "manual";
+          interactiveBlock = `
+            <div class="space-y-3">
+              ${
+                isOpen
+                  ? isLong
+                    ? `<textarea id="liveShortInput" rows="3" placeholder="${qType === "open" ? "Share your thought or question..." : "Write your 1–2 sentence explanation..."}"
+                        class="w-full rounded-xl border-2 border-slate-300 px-3.5 py-2.5 text-sm focus:border-soil-600 outline-none">${escapeHtml(chosen)}</textarea>`
+                    : `<input id="liveShortInput" type="text" ${qType === "numeric" ? 'inputmode="decimal"' : ""} value="${escapeHtml(chosen)}"
+                        placeholder="${qType === "numeric" ? "Enter numeric answer" + (question.unitHint ? " (" + escapeHtml(question.unitHint) + ")" : "") : "Enter short term or keyword..."}"
+                        class="w-full rounded-xl border-2 border-slate-300 px-4 py-3 text-sm ${qType === "numeric" ? "font-mono text-base" : ""} focus:border-soil-600 outline-none" />`
+                  : `<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+                      <div class="text-[11px] font-semibold text-slate-500 mb-1">Your Submitted Response:</div>
+                      <div class="font-medium text-slate-900">${chosen ? escapeHtml(chosen) : '<span class="italic text-slate-400">No response submitted</span>'}</div>
+                    </div>`
+              }
+              ${
+                isOpen
+                  ? `<button type="button" id="submitLiveShortBtn"
+                      class="w-full bg-soil-700 hover:bg-soil-800 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition">
+                      ${chosen ? "Update My Response" : "Submit Response"}
+                    </button>`
+                  : ""
+              }
+              ${
+                hasRevealedVal && evalRes
+                  ? `<div class="p-3.5 rounded-xl border text-xs space-y-1 ${
+                      evalRes.isCorrect || qType === "open"
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+                        : evalRes.isPendingManual
+                        ? "border-sky-300 bg-sky-50 text-sky-950"
+                        : "border-amber-300 bg-amber-50 text-amber-950"
+                    }">
+                      <div class="font-bold">${evalRes.isCorrect ? "✓ " : evalRes.isPendingManual ? "✍️ " : "• "}${escapeHtml(evalRes.statusLabel)}</div>
+                      <div><strong>Expected / Key:</strong> ${escapeHtml(formatKeyDisplay(qType, revealedKey, question))}</div>
+                    </div>`
+                  : ""
+              }
+            </div>
+          `;
+        }
+
+        body.innerHTML = `
+          <div class="text-left space-y-4">
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-soil-800">${escapeHtml(q.title)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">${escapeHtml(QTYPE_LABELS[qType] || "MCQ")}</span>
+              </div>
+              <span id="studentQuizTimerSpan" class="font-mono font-bold text-amber-700">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
+            </div>
+            <div class="text-base font-bold text-slate-900 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <span class="text-soil-700 mr-1">Q${qIdx + 1}.</span> ${escapeHtml(question.text)}
+            </div>
+            ${interactiveBlock}
             <div class="text-xs text-slate-500 flex items-center justify-between">
-              <span>${chosen ? `Your response (<strong>${chosen}</strong>) is saved.` : isOpen ? "Tap an option to submit." : "Poll is closed for this question."}</span>
+              <span>${chosen ? "Your response is saved." : isOpen ? "Submit your response above." : "Poll is closed for this question."}</span>
               ${q.requireGeofence ? `<span>📍 ${getActiveLocation(c).radiusMeters} m geo-wall (${escapeHtml(getActiveLocation(c).name)})</span>` : ""}
             </div>
           </div>
         `;
 
-        body.querySelectorAll(".live-opt-btn").forEach((btn) => {
-          btn.addEventListener("click", () => submitLivePollAnswer(q, qIdx, btn.dataset.liveOpt));
-        });
+        if (qType === "mcq") {
+          body.querySelectorAll(".live-opt-btn").forEach((btn) => {
+            btn.addEventListener("click", () => submitLivePollAnswer(q, qIdx, btn.dataset.liveOpt));
+          });
+        } else {
+          const subShortBtn = document.getElementById("submitLiveShortBtn");
+          if (subShortBtn) {
+            subShortBtn.onclick = () => {
+              const rawVal = (document.getElementById("liveShortInput")?.value || "").trim();
+              if (!rawVal) {
+                showToast("Please type an answer before submitting.", "warn");
+                return;
+              }
+              submitLivePollAnswer(q, qIdx, rawVal);
+            };
+          }
+        }
         return;
       }
 
-      // ---- MODE 2: TIMED MULTI-QUESTION QUIZ (Shuffled per student & 1-at-a-time) ----
+      // ---- MODE 2: TIMED MULTI-QUESTION QUIZ (Shuffled, 1-at-a-time, Mixed MCQ + Short Answer) ----
       hydrateTimedDraft(q.id);
       const timerExpired = q.closesAt && Date.now() >= q.closesAt;
       const isOpen = q.status === "open" && !timerExpired;
@@ -2839,18 +3367,31 @@
         : "QUIZ CLOSED";
 
       if (alreadySubmitted) {
-        let correctCount = 0;
+        let earnedTotal = 0;
+        let maxTotal = 0;
+        let pendingCount = 0;
+        const partPerQ = Number(q.participationPoints || 0);
+
         if (hasRevealed) {
-          (q.questions || []).forEach((_, idx) => {
-            if (myAnswers[String(idx)] && myAnswers[String(idx)] === revealed[String(idx)]) correctCount++;
+          (q.questions || []).forEach((qu, idx) => {
+            const ev = evaluateQuestionResponse(qu, revealed[String(idx)], qu.points, myAnswers[String(idx)], myManualGrades[String(idx)]);
+            maxTotal += partPerQ + ev.maxAccPts;
+            if (ev.answered) earnedTotal += partPerQ;
+            earnedTotal += ev.accPts;
+            if (ev.isPendingManual) pendingCount++;
           });
         }
+
         body.innerHTML = `
           <div class="text-left space-y-4">
             <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-emerald-900">
               <div class="font-bold">✅ Quiz Submitted: ${escapeHtml(q.title)}</div>
               <div class="text-xs mt-1">
-                ${hasRevealed ? `Score: <strong>${correctCount} / ${totalQ}</strong> correct.` : "Your answers are recorded. Your instructor will release the answer key after the quiz closes."}
+                ${
+                  hasRevealed
+                    ? `Score: <strong>${earnedTotal} / ${maxTotal} pts</strong>${pendingCount > 0 ? ` (${pendingCount} written response${pendingCount > 1 ? "s" : ""} pending instructor review)` : ""}.`
+                    : "Your answers are recorded. Your instructor will release grades and the answer key after the quiz closes."
+                }
               </div>
             </div>
             ${
@@ -2859,17 +3400,28 @@
                     ${order
                       .map((origIdx, dispIdx) => {
                         const qu = q.questions[origIdx];
+                        const qType = qu.type || "mcq";
                         const mine = myAnswers[String(origIdx)] || "";
                         const corr = revealed[String(origIdx)] || "";
-                        const ok = mine && mine === corr;
-                        const myText = mine ? (qu.options?.[mine] || mine) : "No answer";
-                        const corrText = corr ? (qu.options?.[corr] || corr) : "—";
+                        const ev = evaluateQuestionResponse(qu, corr, qu.points, mine, myManualGrades[String(origIdx)]);
+                        const myDisplay = qType === "mcq" && mine ? (qu.options?.[mine] ? `${mine}. ${qu.options[mine]}` : mine) : (mine || "No answer");
+                        const corrDisplay = formatKeyDisplay(qType, corr, qu);
+                        const boxCls = ev.isPendingManual
+                          ? "border-sky-200 bg-sky-50/40"
+                          : ev.isCorrect || qType === "open"
+                          ? "border-emerald-200 bg-emerald-50/40"
+                          : ev.isManuallyGraded && ev.accPts > 0
+                          ? "border-amber-200 bg-amber-50/40"
+                          : "border-red-200 bg-red-50/40";
                         return `
-                          <div class="p-3 rounded-xl border ${ok ? "border-emerald-200 bg-emerald-50/40" : "border-red-200 bg-red-50/40"} text-xs space-y-1">
-                            <div class="text-[11px] font-semibold text-slate-500">${dispIdx + 1} of ${totalQ} ${ok ? "• ✓ Correct" : "• ✕ Incorrect"}</div>
+                          <div class="p-3 rounded-xl border ${boxCls} text-xs space-y-1">
+                            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                              <span>${dispIdx + 1} of ${totalQ} • ${escapeHtml(QTYPE_LABELS[qType] || "MCQ")}</span>
+                              <span>${escapeHtml(ev.statusLabel)}</span>
+                            </div>
                             <div class="font-semibold text-slate-900">${escapeHtml(qu.text)}</div>
-                            <div>Your answer: <strong>${escapeHtml(myText)}</strong></div>
-                            <div>Correct answer: <strong class="text-emerald-700">${escapeHtml(corrText)}</strong></div>
+                            <div>Your answer: <strong>${escapeHtml(myDisplay)}</strong></div>
+                            <div>Key / Guide: <strong class="text-emerald-700">${escapeHtml(corrDisplay)}</strong></div>
                           </div>
                         `;
                       })
@@ -2892,7 +3444,7 @@
         return;
       }
 
-      const answeredCount = order.filter((origIdx) => Boolean(state.studentTimedDraft[String(origIdx)])).length;
+      const answeredCount = order.filter((origIdx) => String(state.studentTimedDraft[String(origIdx)] || "").trim().length > 0).length;
       const pctDone = Math.round((answeredCount / totalQ) * 100);
 
       if (oneAtATime) {
@@ -2901,8 +3453,7 @@
         const step = state.studentTimedStep;
         const origIdx = order[step];
         const qu = q.questions[origIdx];
-        const optOrder = getStudentOptionOrder(q, origIdx, qu);
-        const sel = state.studentTimedDraft[String(origIdx)] || "";
+        const qType = qu.type || "mcq";
         const isLast = step === totalQ - 1;
 
         body.innerHTML = `
@@ -2914,39 +3465,20 @@
 
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs text-slate-600">
-                <span class="font-bold text-slate-900">Question ${step + 1} of ${totalQ}</span>
-                <span>${answeredCount} of ${totalQ} answered (${pctDone}%)</span>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-slate-900">Question ${step + 1} of ${totalQ}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">${escapeHtml(QTYPE_LABELS[qType] || "MCQ")}</span>
+                </div>
+                <span id="timedAnsweredText">${answeredCount} of ${totalQ} answered (${pctDone}%)</span>
               </div>
               <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-soil-600 transition-all duration-200" style="width: ${pctDone}%"></div>
+                <div id="timedProgressBar" class="h-full bg-soil-600 transition-all duration-200" style="width: ${pctDone}%"></div>
               </div>
             </div>
 
             <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
               <div class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(qu.text)}</div>
-              <div class="grid grid-cols-1 gap-2.5">
-                ${optOrder
-                  .map((origLetter, dispOptIdx) => {
-                    const shownLabel = displayLetters[dispOptIdx] || origLetter;
-                    const isSelected = sel === origLetter;
-                    return `
-                      <label class="flex items-center gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition ${
-                        isSelected
-                          ? "border-soil-700 bg-soil-100 text-soil-950 ring-1 ring-soil-600"
-                          : "border-slate-200 bg-white hover:border-soil-400 hover:bg-soil-50/50 text-slate-800"
-                      }">
-                        <input type="radio" name="timed_q_${origIdx}" value="${origLetter}" ${isSelected ? "checked" : ""}
-                          class="timed-radio sr-only" data-qidx="${origIdx}" />
-                        <span class="w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
-                          isSelected ? "bg-soil-700 text-white" : "bg-slate-100 text-slate-700"
-                        }">${shownLabel}</span>
-                        <span class="text-sm font-medium flex-1">${escapeHtml(qu.options[origLetter])}</span>
-                        ${isSelected ? '<span class="text-xs font-bold text-soil-800 shrink-0">✓</span>' : ""}
-                      </label>
-                    `;
-                  })
-                  .join("")}
-              </div>
+              ${renderStudentTimedQuestionInput(q, qu, origIdx, displayLetters)}
             </div>
 
             <div class="flex items-center justify-between gap-2">
@@ -2976,7 +3508,7 @@
                 ${order
                   .map((oIdx, dIdx) => {
                     const isCurr = dIdx === step;
-                    const isAns = Boolean(state.studentTimedDraft[String(oIdx)]);
+                    const isAns = String(state.studentTimedDraft[String(oIdx)] || "").trim().length > 0;
                     const pillCls = isCurr
                       ? "bg-soil-800 text-white ring-2 ring-soil-400"
                       : isAns
@@ -2997,6 +3529,13 @@
             renderStudentQuiz();
           });
         });
+        body.querySelectorAll(".timed-text-input").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            state.studentTimedDraft[inp.dataset.qidx] = inp.value;
+            persistTimedDraft(q.id);
+            updateTimedProgressInPlace(q, order);
+          });
+        });
         const prevBtn = document.getElementById("timedPrevBtn");
         if (prevBtn) prevBtn.onclick = () => { if (state.studentTimedStep > 0) { state.studentTimedStep--; persistTimedDraft(q.id); renderStudentQuiz(); } };
         const nextBtn = document.getElementById("timedNextBtn");
@@ -3011,47 +3550,33 @@
         return;
       }
 
-      // Full-list fallback (shuffled & labeled Question 1 of N)
+      // Full-list fallback (shuffled & labeled Question 1 of N, supports MCQ + Short Answer)
       body.innerHTML = `
         <div class="text-left space-y-4">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-soil-800 text-sm">${escapeHtml(q.title)} (${answeredCount}/${totalQ})</span>
+            <span id="timedFullTitleCount" class="font-bold text-soil-800 text-sm">${escapeHtml(q.title)} (${answeredCount}/${totalQ})</span>
             <span id="studentQuizTimerSpan" class="font-mono font-bold text-amber-700">${q.closesAt ? "⏱ " + formatCountdown(q.closesAt - Date.now()) : ""}</span>
           </div>
           <div class="space-y-4">
             ${order
               .map((origIdx, dispIdx) => {
                 const qu = q.questions[origIdx];
-                const optOrder = getStudentOptionOrder(q, origIdx, qu);
-                const sel = state.studentTimedDraft[String(origIdx)] || "";
+                const qType = qu.type || "mcq";
                 return `
                   <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5">
-                    <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Question ${dispIdx + 1} of ${totalQ}</div>
-                    <div class="text-sm font-bold text-slate-900">${escapeHtml(qu.text)}</div>
-                    <div class="grid grid-cols-1 gap-2">
-                      ${optOrder
-                        .map((origLetter, dispOptIdx) => {
-                          const shownLabel = displayLetters[dispOptIdx] || origLetter;
-                          return `
-                            <label class="flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition ${
-                              sel === origLetter ? "border-soil-600 bg-soil-50" : "border-slate-200 bg-white hover:bg-slate-50"
-                            }">
-                              <input type="radio" name="timed_q_${origIdx}" value="${origLetter}" ${sel === origLetter ? "checked" : ""}
-                                class="timed-radio text-soil-700" data-qidx="${origIdx}" />
-                              <span class="font-bold text-xs text-soil-800">${shownLabel}.</span>
-                              <span class="text-sm text-slate-800">${escapeHtml(qu.options[origLetter])}</span>
-                            </label>
-                          `;
-                        })
-                        .join("")}
+                    <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      <span>Question ${dispIdx + 1} of ${totalQ}</span>
+                      <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 normal-case">${escapeHtml(QTYPE_LABELS[qType] || "MCQ")}</span>
                     </div>
+                    <div class="text-sm font-bold text-slate-900">${escapeHtml(qu.text)}</div>
+                    ${renderStudentTimedQuestionInput(q, qu, origIdx, displayLetters)}
                   </div>
                 `;
               })
               .join("")}
           </div>
           <button id="submitTimedQuizBtn" class="w-full bg-soil-700 hover:bg-soil-800 text-white font-bold py-3 rounded-xl transition shadow-sm">
-            Submit Quiz Answers (${answeredCount}/${totalQ})
+            Submit Quiz (${answeredCount}/${totalQ})
           </button>
         </div>
       `;
@@ -3061,6 +3586,13 @@
           state.studentTimedDraft[r.dataset.qidx] = r.value;
           persistTimedDraft(q.id);
           renderStudentQuiz();
+        });
+      });
+      body.querySelectorAll(".timed-text-input").forEach((inp) => {
+        inp.addEventListener("input", () => {
+          state.studentTimedDraft[inp.dataset.qidx] = inp.value;
+          persistTimedDraft(q.id);
+          updateTimedProgressInPlace(q, order);
         });
       });
       document.getElementById("submitTimedQuizBtn").addEventListener("click", () => submitTimedQuiz(q));
@@ -3112,7 +3644,7 @@
         }
 
         renderStudentQuiz();
-        showToast(`Answer ${optionLetter} saved!`, "success");
+        showToast(optionLetter.length <= 4 ? `Answer ${optionLetter} saved!` : "Response saved!", "success");
       } catch (err) {
         showToast(err.message || "Could not submit answer.", "error");
       }
@@ -3122,7 +3654,7 @@
       const c = getCourse();
       if (!state.studentProfile || !state.user) return;
       const totalQ = (quiz.questions || []).length;
-      const answeredCount = Object.keys(state.studentTimedDraft).length;
+      const answeredCount = Object.values(state.studentTimedDraft).filter((v) => String(v || "").trim().length > 0).length;
       if (answeredCount < totalQ) {
         if (!confirm(`You answered ${answeredCount} of ${totalQ} questions. Submit anyway?`)) return;
       }
@@ -3314,34 +3846,66 @@
       let maxPart = questions.length * partPerQ;
       let maxAcc = 0;
       questions.forEach((qu, idx) => {
+        if ((qu.type || "mcq") === "open") return;
         const pts = keyDoc?.points?.[String(idx)] ?? qu.points ?? 2;
         maxAcc += Number(pts);
       });
 
       if (!sub) {
-        return { participated: false, partPts: 0, accPts: 0, totalPts: 0, maxPts: maxPart + maxAcc, correctCount: 0, answeredCount: 0 };
+        return {
+          participated: false, partPts: 0, accPts: 0, totalPts: 0, maxPts: maxPart + maxAcc,
+          correctCount: 0, answeredCount: 0, pendingManual: 0, nearMissCount: 0
+        };
       }
 
       let partPts = 0;
       let accPts = 0;
       let correctCount = 0;
       let answeredCount = 0;
+      let pendingManual = 0;
+      let nearMissCount = 0;
       const ans = sub.answers || {};
+      const manGrades = sub.manualGrades || {};
 
       questions.forEach((qu, idx) => {
-        const chosen = ans[String(idx)];
-        if (chosen) {
+        const keyAns = keyDoc?.answers?.[String(idx)];
+        const pts = Number(keyDoc?.points?.[String(idx)] ?? qu.points ?? 2);
+        const ev = evaluateQuestionResponse(qu, keyAns, pts, ans[String(idx)], manGrades[String(idx)]);
+        if (ev.answered) {
           answeredCount++;
           partPts += partPerQ;
-          const correct = keyDoc?.answers?.[String(idx)];
-          if (correct && chosen === correct) {
-            correctCount++;
-            accPts += Number(keyDoc?.points?.[String(idx)] ?? qu.points ?? 2);
-          }
         }
+        if (ev.isCorrect) correctCount++;
+        if (ev.isPendingManual) pendingManual++;
+        if (ev.isNearMiss) nearMissCount++;
+        accPts += ev.accPts;
       });
 
-      return { participated: answeredCount > 0, partPts, accPts, totalPts: partPts + accPts, maxPts: maxPart + maxAcc, correctCount, answeredCount };
+      return {
+        participated: answeredCount > 0, partPts, accPts, totalPts: partPts + accPts,
+        maxPts: maxPart + maxAcc, correctCount, answeredCount, pendingManual, nearMissCount
+      };
+    }
+
+    function getQuizGradingStats(quiz) {
+      const subs = state.allQuizSubmissions.filter((s) => s.quizId === quiz.id);
+      const keyDoc = state.quizKeys[quiz.id] || { answers: {}, points: {} };
+      const shortAnswerIndices = (quiz.questions || [])
+        .map((qu, idx) => ({ qu, idx }))
+        .filter(({ qu }) => (qu.type || "mcq") !== "mcq");
+
+      let pendingManual = 0;
+      let nearMiss = 0;
+      subs.forEach((s) => {
+        shortAnswerIndices.forEach(({ qu, idx }) => {
+          const pts = Number(keyDoc.points?.[String(idx)] ?? qu.points ?? 2);
+          const ev = evaluateQuestionResponse(qu, keyDoc.answers?.[String(idx)], pts, s.answers?.[String(idx)], s.manualGrades?.[String(idx)]);
+          if (ev.isPendingManual) pendingManual++;
+          if (ev.isNearMiss) nearMiss++;
+        });
+      });
+
+      return { hasShortAnswers: shortAnswerIndices.length > 0, shortCount: shortAnswerIndices.length, pendingManual, nearMiss };
     }
 
     function renderQuizLibrary() {
@@ -3359,27 +3923,44 @@
             const shufQ = q.mode === "timed" && (q.shuffleQuestions ?? true);
             const shufOpt = q.mode === "timed" && (q.shuffleOptions ?? true);
             const oneQ = q.mode === "timed" && (q.oneAtATime ?? true);
+            const gStats = getQuizGradingStats(q);
+            const fmtLabel = QUIZ_FORMAT_LABELS[q.quizFormat] || (gStats.hasShortAnswers ? "Mixed" : "Multiple Choice");
+            const attentionCount = gStats.pendingManual + gStats.nearMiss;
+
             return `
               <div class="rounded-xl border ${isActive ? "border-emerald-400 bg-emerald-50/40" : "border-slate-200 bg-slate-50/50"} p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
                     <span class="font-bold text-slate-900">${escapeHtml(q.title)}</span>
                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
                       ${q.mode === "live" ? "Live iClicker" : `Timed (${q.durationMinutes || 10} min)`}
                     </span>
-                    ${shufQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">🔀 Shuffled Qs</span>' : ""}
-                    ${shufOpt ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">Shuffled A–D</span>' : ""}
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800">
+                      ${escapeHtml(fmtLabel)}
+                    </span>
+                    ${shufQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">🔀 Shuffled</span>' : ""}
                     ${oneQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">1-at-a-time</span>' : ""}
                     ${isActive ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">ACTIVE</span>' : ""}
                   </div>
                   <div class="text-xs text-slate-500 mt-1">
-                    ${(q.questions || []).length} questions • ${subs.length} submissions • Part: ${q.participationPoints ?? 1} pt/Q • ${q.requireGeofence ? "Geo-walled" : "Open GPS"}
+                    ${(q.questions || []).length} questions${gStats.shortCount ? ` (${gStats.shortCount} short-answer)` : ""} • ${subs.length} submissions • Part: ${q.participationPoints ?? 1} pt/Q • ${q.requireGeofence ? "Geo-walled" : "Open GPS"}
                   </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <button data-launch-quiz="${escapeHtml(q.id)}" class="launch-quiz-btn text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
                     ${isActive ? "Focus Live Controls" : "▶ Launch"}
                   </button>
+                  ${
+                    gStats.hasShortAnswers
+                      ? `<button data-grade-quiz="${escapeHtml(q.id)}" class="grade-quiz-btn text-xs font-semibold px-3 py-1.5 rounded-lg border ${
+                          attentionCount > 0
+                            ? "bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300"
+                            : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
+                        }">
+                          ✍️ ${attentionCount > 0 ? `Speed Grader (${attentionCount} to review)` : "Speed Grader"}
+                        </button>`
+                      : ""
+                  }
                   ${
                     q.mode === "timed"
                       ? `<button data-toggle-shuffle="${escapeHtml(q.id)}" class="toggle-shuffle-btn text-xs font-semibold bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-lg">
@@ -3401,6 +3982,9 @@
 
         container.querySelectorAll(".launch-quiz-btn").forEach((b) => {
           b.addEventListener("click", () => launchQuiz(b.dataset.launchQuiz));
+        });
+        container.querySelectorAll(".grade-quiz-btn").forEach((b) => {
+          b.addEventListener("click", () => openSpeedGrader(b.dataset.gradeQuiz));
         });
         container.querySelectorAll(".toggle-shuffle-btn").forEach((b) => {
           b.addEventListener("click", async () => {
@@ -3426,6 +4010,11 @@
         });
       }
 
+      // Refresh Speed Grader live if open
+      if (state.speedGraderQuizId && !document.getElementById("speedGraderModal").classList.contains("hidden")) {
+        renderSpeedGrader();
+      }
+
       // Populate Reuse Quiz Bank from other courses/semesters
       const others = getOtherCourseQuizzes();
       const reuseWrap = document.getElementById("reuseQuizBankWrap");
@@ -3442,6 +4031,193 @@
       } else {
         reuseWrap.classList.add("hidden");
       }
+    }
+
+    // ---- ONE-TAP SPEED GRADER FOR SHORT ANSWERS & TYPO OVERRIDES ----
+    function openSpeedGrader(quizId) {
+      const q = state.allQuizzes.find((x) => x.id === quizId);
+      if (!q) return;
+      const shortQs = (q.questions || []).map((qu, idx) => ({ qu, idx })).filter(({ qu }) => (qu.type || "mcq") !== "mcq");
+      if (!shortQs.length) {
+        showToast("This quiz only has multiple-choice questions (100% auto-graded).", "info");
+        return;
+      }
+      state.speedGraderQuizId = quizId;
+      state.speedGraderQIdx = shortQs[0].idx;
+      document.getElementById("sgAnonToggle").checked = state.speedGraderAnon;
+      document.getElementById("sgOnlyPendingToggle").checked = state.speedGraderOnlyPending;
+      document.getElementById("speedGraderModal").classList.remove("hidden");
+      renderSpeedGrader();
+    }
+
+    async function saveManualGrade(subDocId, qIdx, pointsVal) {
+      const pts = Math.max(0, Number(pointsVal) || 0);
+      await updateDoc(doc(db, "quiz_submissions", subDocId), {
+        [`manualGrades.${qIdx}`]: { points: pts, gradedAt: Date.now() }
+      });
+      showToast(`Saved ${pts} pt(s)!`, "success");
+    }
+
+    function renderSpeedGrader() {
+      const q = state.allQuizzes.find((x) => x.id === state.speedGraderQuizId);
+      if (!q) {
+        document.getElementById("speedGraderModal").classList.add("hidden");
+        return;
+      }
+      const keyDoc = state.quizKeys[q.id] || { answers: {}, points: {} };
+      const subs = state.allQuizSubmissions
+        .filter((s) => s.quizId === q.id)
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      const shortQs = (q.questions || [])
+        .map((qu, idx) => ({ qu, idx }))
+        .filter(({ qu }) => (qu.type || "mcq") !== "mcq");
+
+      document.getElementById("sgQuizTitle").textContent = q.title;
+      if (!shortQs.some((x) => x.idx === state.speedGraderQIdx)) {
+        state.speedGraderQIdx = shortQs[0]?.idx ?? 0;
+      }
+
+      // Render Question Tabs
+      const tabsEl = document.getElementById("sgQuestionTabs");
+      tabsEl.innerHTML = shortQs
+        .map(({ qu, idx }) => {
+          const pts = Number(keyDoc.points?.[String(idx)] ?? qu.points ?? 2);
+          let needReview = 0;
+          subs.forEach((s) => {
+            const ev = evaluateQuestionResponse(qu, keyDoc.answers?.[String(idx)], pts, s.answers?.[String(idx)], s.manualGrades?.[String(idx)]);
+            if (ev.isPendingManual || ev.isNearMiss) needReview++;
+          });
+          const active = idx === state.speedGraderQIdx;
+          return `
+            <button type="button" data-sg-qidx="${idx}" class="sg-qtab-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+              active ? "bg-soil-800 text-white border-soil-800" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+            }">
+              <span>Q${idx + 1} (${escapeHtml(QTYPE_LABELS[qu.type] || "Short")})</span>
+              ${needReview > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold ${active ? "bg-amber-400 text-slate-900" : "bg-amber-100 text-amber-900"}">${needReview}</span>` : ""}
+            </button>
+          `;
+        })
+        .join("");
+
+      tabsEl.querySelectorAll(".sg-qtab-btn").forEach((b) => {
+        b.onclick = () => {
+          state.speedGraderQIdx = Number(b.dataset.sgQidx);
+          renderSpeedGrader();
+        };
+      });
+
+      const currQ = (q.questions || [])[state.speedGraderQIdx];
+      const qType = currQ?.type || "manual";
+      const maxPts = qType === "open" ? 0 : Number(keyDoc.points?.[String(state.speedGraderQIdx)] ?? currQ?.points ?? 2);
+      const halfPts = Math.round((maxPts / 2) * 100) / 100;
+      const keyVal = keyDoc.answers?.[String(state.speedGraderQIdx)] || "";
+
+      const rows = subs.map((s, sIdx) => {
+        const rawAns = s.answers?.[String(state.speedGraderQIdx)] || "";
+        const manG = s.manualGrades?.[String(state.speedGraderQIdx)] || null;
+        const ev = evaluateQuestionResponse(currQ, keyVal, maxPts, rawAns, manG);
+        return { s, sIdx, rawAns, manG, ev };
+      });
+
+      const filteredRows = state.speedGraderOnlyPending
+        ? rows.filter((r) => r.ev.isPendingManual || r.ev.isNearMiss)
+        : rows;
+
+      const bodyEl = document.getElementById("sgBody");
+      bodyEl.innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-soil-800 uppercase tracking-wide">Question ${state.speedGraderQIdx + 1} • ${escapeHtml(QTYPE_LABELS[qType] || "Short Answer")}</span>
+            <span class="font-semibold text-slate-600">${qType === "open" ? `Participation Only (${q.participationPoints ?? 1} pt)` : `Max Accuracy: ${maxPts} pts`}</span>
+          </div>
+          <div class="text-sm font-bold text-slate-900">${escapeHtml(currQ?.text || "")}</div>
+          <div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5">
+            <strong>Key / Rubric:</strong> ${escapeHtml(formatKeyDisplay(qType, keyVal, currQ))}
+          </div>
+        </div>
+
+        ${
+          !filteredRows.length
+            ? `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+                ${subs.length ? "🎉 All responses for this question are graded or auto-matched!" : "No student submissions for this quiz yet."}
+              </div>`
+            : `<div class="space-y-3">
+                ${filteredRows
+                  .map(({ s, sIdx, rawAns, ev }) => {
+                    const who = state.speedGraderAnon
+                      ? `Anonymous Student #${sIdx + 1}`
+                      : `${s.name || "Student"} (${s.studentId || ""})`;
+                    const statusBadgeCls = ev.isPendingManual
+                      ? "bg-amber-100 text-amber-900"
+                      : ev.isNearMiss
+                      ? "bg-orange-100 text-orange-900"
+                      : ev.isCorrect || qType === "open"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : ev.isManuallyGraded && ev.accPts > 0
+                      ? "bg-sky-100 text-sky-800"
+                      : "bg-red-100 text-red-800";
+
+                    return `
+                      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <span class="text-xs font-bold text-slate-800">${escapeHtml(who)}</span>
+                          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusBadgeCls}">
+                            ${escapeHtml(ev.statusLabel)}${ev.isManuallyGraded ? " (Manual)" : ""}
+                          </span>
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-900 whitespace-pre-wrap">
+                          ${rawAns ? escapeHtml(rawAns) : '<span class="italic text-slate-400">No response submitted</span>'}
+                        </div>
+                        ${
+                          qType !== "open"
+                            ? `<div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap gap-1.5">
+                                  <button type="button" data-sg-sub="${escapeHtml(s.id)}" data-sg-pts="${maxPts}"
+                                    class="sg-quick-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                    ✓ Full (+${maxPts})
+                                  </button>
+                                  <button type="button" data-sg-sub="${escapeHtml(s.id)}" data-sg-pts="${halfPts}"
+                                    class="sg-quick-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition">
+                                    ½ Half (+${halfPts})
+                                  </button>
+                                  <button type="button" data-sg-sub="${escapeHtml(s.id)}" data-sg-pts="0"
+                                    class="sg-quick-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition">
+                                    ✕ Zero (0)
+                                  </button>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                  <input type="number" step="0.5" min="0" max="${maxPts * 2}" value="${ev.accPts}" data-sg-custom-inp="${escapeHtml(s.id)}"
+                                    class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono text-center" />
+                                  <button type="button" data-sg-custom-btn="${escapeHtml(s.id)}"
+                                    class="sg-custom-save-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white">
+                                    Set
+                                  </button>
+                                </div>
+                              </div>`
+                            : `<div class="text-xs text-slate-500">💬 Automatically credited for participation.</div>`
+                        }
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>`
+        }
+      `;
+
+      bodyEl.querySelectorAll(".sg-quick-btn").forEach((btn) => {
+        btn.onclick = () => saveManualGrade(btn.dataset.sgSub, state.speedGraderQIdx, btn.dataset.sgPts);
+      });
+      bodyEl.querySelectorAll(".sg-custom-save-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const subId = btn.dataset.sgCustomBtn;
+          const inp = bodyEl.querySelector(`[data-sg-custom-inp="${CSS.escape(subId)}"]`);
+          saveManualGrade(subId, state.speedGraderQIdx, inp ? inp.value : 0);
+        };
+      });
+
+      const stats = getQuizGradingStats(q);
+      document.getElementById("sgFooterSummary").textContent =
+        `${subs.length} submission(s) • ${stats.pendingManual} pending written • ${stats.nearMiss} near-miss typo(s)`;
     }
 
     async function launchQuiz(quizId) {
@@ -3475,12 +4251,14 @@
       card.classList.remove("hidden");
       document.getElementById("ctrlQuizTitle").textContent = q.title;
       document.getElementById("ctrlQuizModeBadge").textContent = q.mode === "live" ? "Live iClicker Poll" : "Timed Quiz";
-      const _aLoc = getActiveLocation(c); document.getElementById("ctrlQuizGeoBadge").textContent = q.requireGeofence ? `${_aLoc.radiusMeters} m • ${_aLoc.name}` : "No Geofence";
+      const _aLoc = getActiveLocation(c);
+      document.getElementById("ctrlQuizGeoBadge").textContent = q.requireGeofence ? `${_aLoc.radiusMeters} m • ${_aLoc.name}` : "No Geofence";
 
       const subs = state.allQuizSubmissions.filter((s) => s.quizId === q.id);
       const rosterCount = getCurrentRoster().length;
-      const keyDoc = state.quizKeys[q.id] || { answers: {} };
+      const keyDoc = state.quizKeys[q.id] || { answers: {}, points: {} };
       const body = document.getElementById("ctrlLivePollControls");
+      const gStats = getQuizGradingStats(q);
 
       if (q.mode === "live") {
         const qIdx = Number(q.currentQuestionIndex || 0);
@@ -3488,36 +4266,38 @@
         const qu = (q.questions || [])[qIdx];
         if (!qu) return;
 
+        const qType = qu.type || "mcq";
+        const correctKey = keyDoc.answers?.[String(qIdx)] || "";
+        const isRevealed = Boolean(q.revealedAnswers && Object.prototype.hasOwnProperty.call(q.revealedAnswers, String(qIdx)));
+        const isOpen = q.questionState === "open" && (!q.timerEndsAt || Date.now() < q.timerEndsAt);
+
         const counts = { A: 0, B: 0, C: 0, D: 0 };
+        const shortResponses = [];
         let responded = 0;
+        let autoCorrectCount = 0;
+
         subs.forEach((s) => {
-          const v = s.answers?.[String(qIdx)];
-          if (v && counts[v] !== undefined) {
-            counts[v]++;
-            responded++;
+          const v = String(s.answers?.[String(qIdx)] ?? "").trim();
+          if (!v) return;
+          responded++;
+          if (qType === "mcq") {
+            if (counts[v] !== undefined) counts[v]++;
+          } else {
+            const ev = evaluateQuestionResponse(qu, correctKey, qu.points, v, s.manualGrades?.[String(qIdx)]);
+            if (ev.isCorrect) autoCorrectCount++;
+            shortResponses.push({ text: v, ev });
           }
         });
 
-        const correctOpt = keyDoc.answers?.[String(qIdx)] || "";
-        const isRevealed = Boolean(q.revealedAnswers && q.revealedAnswers[String(qIdx)]);
-        const isOpen = q.questionState === "open" && (!q.timerEndsAt || Date.now() < q.timerEndsAt);
-        const optLetters = ["A", "B", "C", "D"].filter((l) => qu.options && qu.options[l]);
-
-        body.innerHTML = `
-          <div class="bg-slate-800/90 rounded-xl p-4 border border-slate-700 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-              <span class="font-bold text-emerald-300">Question ${qIdx + 1} of ${totalQ} • ${isOpen ? "ACCEPTING ANSWERS" : isRevealed ? "ANSWER REVEALED" : "POLL CLOSED"}</span>
-              <div class="flex items-center gap-3">
-                <span class="font-mono text-amber-300" id="ctrlTimerDisplay">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
-                <span class="bg-slate-700 px-2.5 py-1 rounded-lg font-semibold text-white">${responded} / ${rosterCount || responded} responded</span>
-              </div>
-            </div>
-            <div class="text-lg font-bold text-white">${escapeHtml(qu.text)}</div>
+        let resultsMarkup = "";
+        if (qType === "mcq") {
+          const optLetters = ["A", "B", "C", "D"].filter((l) => qu.options && qu.options[l]);
+          resultsMarkup = `
             <div class="space-y-2 pt-1">
               ${optLetters
                 .map((l) => {
                   const pct = responded ? Math.round((counts[l] / responded) * 100) : 0;
-                  const highlightCorrect = isRevealed && l === correctOpt;
+                  const highlightCorrect = isRevealed && l === correctKey;
                   return `
                     <div class="rounded-lg p-2.5 border ${highlightCorrect ? "border-emerald-400 bg-emerald-950/60" : "border-slate-700 bg-slate-900/60"}">
                       <div class="flex items-center justify-between text-sm">
@@ -3536,14 +4316,65 @@
                 })
                 .join("")}
             </div>
+          `;
+        } else {
+          const showRes = state.showLiveBars || !isOpen;
+          const pctCorr = responded ? Math.round((autoCorrectCount / responded) * 100) : 0;
+          resultsMarkup = `
+            <div class="space-y-2 pt-1">
+              ${
+                isRevealed
+                  ? `<div class="rounded-lg p-2.5 border border-emerald-400 bg-emerald-950/60 text-xs text-emerald-200">
+                      <strong>✓ Revealed Key:</strong> ${escapeHtml(formatKeyDisplay(qType, correctKey, qu))}
+                      ${(qType === "numeric" || qType === "keyword") ? ` • <strong>${autoCorrectCount}/${responded} (${pctCorr}%) auto-correct</strong>` : ""}
+                    </div>`
+                  : ""
+              }
+              ${
+                showRes
+                  ? shortResponses.length
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pt-1">
+                        ${shortResponses
+                          .map(
+                            (sr) => `
+                            <div class="rounded-lg p-2.5 border text-xs ${
+                              isRevealed && sr.ev.isCorrect
+                                ? "border-emerald-400/70 bg-emerald-950/50 text-emerald-100"
+                                : "border-slate-700 bg-slate-900/70 text-slate-200"
+                            }">
+                              ${escapeHtml(sr.text)}
+                            </div>
+                          `
+                          )
+                          .join("")}
+                      </div>`
+                    : `<div class="text-xs text-slate-400 py-2">Waiting for student responses...</div>`
+                  : `<div class="text-xs text-slate-400 py-2">Responses hidden while poll is open. Click <strong>Show Live Results</strong> or close poll to display anonymized responses.</div>`
+              }
+            </div>
+          `;
+        }
+
+        body.innerHTML = `
+          <div class="bg-slate-800/90 rounded-xl p-4 border border-slate-700 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+              <span class="font-bold text-emerald-300">Question ${qIdx + 1} of ${totalQ} (${escapeHtml(QTYPE_LABELS[qType] || "MCQ")}) • ${isOpen ? "ACCEPTING ANSWERS" : isRevealed ? "ANSWER REVEALED" : "POLL CLOSED"}</span>
+              <div class="flex items-center gap-3">
+                <span class="font-mono text-amber-300" id="ctrlTimerDisplay">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
+                <span class="bg-slate-700 px-2.5 py-1 rounded-lg font-semibold text-white">${responded} / ${rosterCount || responded} responded</span>
+              </div>
+            </div>
+            <div class="text-lg font-bold text-white">${escapeHtml(qu.text)}</div>
+            ${resultsMarkup}
           </div>
 
           <div class="flex flex-wrap gap-2">
             <button id="pollPrevBtn" ${qIdx === 0 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">← Prev</button>
             <button id="pollTimer60Btn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">⏱ Start 60s Timer</button>
             <button id="pollToggleOpenBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${isOpen ? "⏸ Close Poll" : "▶ Reopen Poll"}</button>
-            <button id="pollToggleBarsBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">${state.showLiveBars ? "🙈 Hide Live Bars" : "📊 Show Live Bars"}</button>
-            <button id="pollRevealBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">✓ Reveal Answer (${correctOpt || "?"})</button>
+            <button id="pollToggleBarsBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">${state.showLiveBars ? "🙈 Hide Live Results" : "📊 Show Live Results"}</button>
+            <button id="pollRevealBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">✓ Reveal Answer</button>
+            ${gStats.hasShortAnswers ? `<button id="ctrlOpenSgBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-xl">✍️ Speed Grader</button>` : ""}
             <button id="pollNextBtn" ${qIdx >= totalQ - 1 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">Next →</button>
           </div>
         `;
@@ -3559,16 +4390,19 @@
           renderActiveQuizController();
         };
         document.getElementById("pollRevealBtn").onclick = async () => {
-          const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: correctOpt };
+          const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: correctKey };
           await updateDoc(doc(db, "quizzes", q.id), { questionState: "revealed", timerEndsAt: null, revealedAnswers: rev });
-          showToast(`Revealed answer ${correctOpt} to students!`, "success");
+          showToast("Revealed answer key to students!", "success");
         };
+        const sgBtn = document.getElementById("ctrlOpenSgBtn");
+        if (sgBtn) sgBtn.onclick = () => openSpeedGrader(q.id);
 
-        renderProjectorView(q, qu, qIdx, totalQ, counts, responded, correctOpt, isRevealed, isOpen);
+        renderProjectorView(q, qu, qIdx, totalQ, counts, responded, correctKey, isRevealed, isOpen, shortResponses);
       } else {
         const completedCount = subs.filter((s) => s.completed).length;
         const isOpen = q.status === "open" && (!q.closesAt || Date.now() < q.closesAt);
         const hasReleased = Object.keys(q.revealedAnswers || {}).length > 0;
+        const attentionCount = gStats.pendingManual + gStats.nearMiss;
 
         body.innerHTML = `
           <div class="bg-slate-800 rounded-xl p-4 border border-slate-700 flex flex-wrap items-center justify-between gap-4">
@@ -3581,6 +4415,13 @@
             <div class="flex flex-wrap gap-2">
               <button id="timedExtendBtn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">+5 Min</button>
               <button id="timedCloseBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${isOpen ? "Close Now" : "Reopen (10m)"}</button>
+              ${
+                gStats.hasShortAnswers
+                  ? `<button id="ctrlOpenSgBtn" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold px-3 py-2 rounded-xl">
+                      ✍️ Speed Grader${attentionCount ? ` (${attentionCount})` : ""}
+                    </button>`
+                  : ""
+              }
               <button id="timedReleaseBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">
                 ${hasReleased ? "Answers Released ✓" : "Release Answer Key"}
               </button>
@@ -3594,8 +4435,10 @@
           updateDoc(doc(db, "quizzes", q.id), isOpen ? { status: "closed", closesAt: Date.now() } : { status: "open", closesAt: Date.now() + 10 * 60000 });
         document.getElementById("timedReleaseBtn").onclick = async () => {
           await updateDoc(doc(db, "quizzes", q.id), { status: "closed", revealedAnswers: keyDoc.answers || {} });
-          showToast("Answer key released to students!", "success");
+          showToast("Answer key & grades released to students!", "success");
         };
+        const sgBtn = document.getElementById("ctrlOpenSgBtn");
+        if (sgBtn) sgBtn.onclick = () => openSpeedGrader(q.id);
       }
     }
 
@@ -3612,15 +4455,79 @@
       if (el2) el2.textContent = txt;
     }
 
-    function renderProjectorView(q, qu, qIdx, totalQ, counts, responded, correctOpt, isRevealed, isOpen) {
+    function renderProjectorView(q, qu, qIdx, totalQ, counts, responded, correctKey, isRevealed, isOpen, shortResponses = []) {
       if (document.getElementById("projectorOverlay").classList.contains("hidden")) return;
+      const qType = qu.type || "mcq";
       document.getElementById("projTitle").textContent = `${q.title} — Question ${qIdx + 1} of ${totalQ}`;
-      const optLetters = ["A", "B", "C", "D"].filter((l) => qu.options && qu.options[l]);
+
+      let mainContent = "";
+      if (qType === "mcq") {
+        const optLetters = ["A", "B", "C", "D"].filter((l) => qu.options && qu.options[l]);
+        mainContent = `
+          <div class="grid grid-cols-1 gap-4">
+            ${optLetters
+              .map((l) => {
+                const pct = responded ? Math.round((counts[l] / responded) * 100) : 0;
+                const isCorr = isRevealed && l === correctKey;
+                return `
+                  <div class="p-5 rounded-2xl border-2 ${isCorr ? "border-emerald-400 bg-emerald-950/60" : "border-slate-700 bg-slate-800/60"}">
+                    <div class="flex items-center justify-between text-xl sm:text-2xl font-semibold">
+                      <span><strong class="text-emerald-400 mr-3">${l}.</strong> ${escapeHtml(qu.options[l])} ${isCorr ? " ✓" : ""}</span>
+                      ${state.showLiveBars || !isOpen ? `<span class="font-mono text-sky-300">${counts[l]} (${pct}%)</span>` : ""}
+                    </div>
+                    ${
+                      state.showLiveBars || !isOpen
+                        ? `<div class="w-full h-4 bg-slate-700 rounded-full mt-3 overflow-hidden">
+                            <div class="h-full ${isCorr ? "bg-emerald-400" : "bg-sky-400"} transition-all duration-300" style="width:${pct}%"></div>
+                          </div>`
+                        : ""
+                    }
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      } else {
+        const showRes = state.showLiveBars || !isOpen;
+        mainContent = `
+          <div class="space-y-4">
+            ${
+              isRevealed
+                ? `<div class="p-6 rounded-2xl border-2 border-emerald-400 bg-emerald-950/60 text-xl sm:text-2xl font-bold text-emerald-200">
+                    ✓ ${escapeHtml(formatKeyDisplay(qType, correctKey, qu))}
+                  </div>`
+                : ""
+            }
+            ${
+              showRes
+                ? shortResponses.length
+                  ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      ${shortResponses
+                        .map(
+                          (sr) => `
+                          <div class="p-5 rounded-2xl border-2 text-lg sm:text-xl ${
+                            isRevealed && sr.ev.isCorrect
+                              ? "border-emerald-400 bg-emerald-950/50 text-emerald-100"
+                              : "border-slate-700 bg-slate-800/70 text-slate-100"
+                          }">
+                            ${escapeHtml(sr.text)}
+                          </div>
+                        `
+                        )
+                        .join("")}
+                    </div>`
+                  : `<div class="text-xl text-slate-400 text-center py-8">Waiting for student responses...</div>`
+                : `<div class="text-xl text-slate-400 text-center py-8">Submit your response on your device now...</div>`
+            }
+          </div>
+        `;
+      }
 
       document.getElementById("projectorBody").innerHTML = `
         <div class="flex items-center justify-between text-lg">
           <span class="px-4 py-1.5 rounded-full font-bold ${isOpen ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">
-            ${isOpen ? "POLL OPEN" : isRevealed ? "ANSWER REVEALED" : "POLL CLOSED"}
+            ${isOpen ? "POLL OPEN" : isRevealed ? "ANSWER REVEALED" : "POLL CLOSED"} • ${escapeHtml(QTYPE_LABELS[qType] || "MCQ")}
           </span>
           <div class="flex items-center gap-6">
             <span id="projTimerDisplay" class="font-mono text-2xl font-bold text-amber-300">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
@@ -3630,29 +4537,7 @@
         <div class="text-2xl sm:text-4xl font-bold leading-snug bg-slate-800/80 p-8 rounded-3xl border border-slate-700">
           ${escapeHtml(qu.text)}
         </div>
-        <div class="grid grid-cols-1 gap-4">
-          ${optLetters
-            .map((l) => {
-              const pct = responded ? Math.round((counts[l] / responded) * 100) : 0;
-              const isCorr = isRevealed && l === correctOpt;
-              return `
-                <div class="p-5 rounded-2xl border-2 ${isCorr ? "border-emerald-400 bg-emerald-950/60" : "border-slate-700 bg-slate-800/60"}">
-                  <div class="flex items-center justify-between text-xl sm:text-2xl font-semibold">
-                    <span><strong class="text-emerald-400 mr-3">${l}.</strong> ${escapeHtml(qu.options[l])} ${isCorr ? " ✓" : ""}</span>
-                    ${state.showLiveBars || !isOpen ? `<span class="font-mono text-sky-300">${counts[l]} (${pct}%)</span>` : ""}
-                  </div>
-                  ${
-                    state.showLiveBars || !isOpen
-                      ? `<div class="w-full h-4 bg-slate-700 rounded-full mt-3 overflow-hidden">
-                          <div class="h-full ${isCorr ? "bg-emerald-400" : "bg-sky-400"} transition-all duration-300" style="width:${pct}%"></div>
-                        </div>`
-                      : ""
-                  }
-                </div>
-              `;
-            })
-            .join("")}
-        </div>
+        ${mainContent}
       `;
     }
 
@@ -3783,10 +4668,23 @@
       const q = state.allQuizzes.find((x) => x.id === quizId);
       if (!q) return;
       const roster = getCurrentRoster();
-      const headers = ["Student ID", "Full Name", "Email", "Answered", "Correct", "Participation Pts", "Accuracy Pts", "Total Pts", "Max Pts", "Percent %"];
+      const questions = q.questions || [];
+      const headers = [
+        "Student ID", "Full Name", "Email", "Answered", "Correct",
+        "Participation Pts", "Accuracy Pts", "Total Pts", "Max Pts", "Percent %", "Pending Manual",
+        ...questions.map((qu, idx) => `Q${idx + 1} (${QTYPE_LABELS[qu.type || "mcq"] || "MCQ"})`)
+      ];
       const rows = roster.map((st) => {
         const g = gradeQuizForStudent(q, st.studentId);
-        return [st.studentId, st.name, st.email, g.answeredCount, g.correctCount, g.partPts, g.accPts, g.totalPts, g.maxPts, g.maxPts ? ((g.totalPts / g.maxPts) * 100).toFixed(1) : "0.0"];
+        const sub = state.allQuizSubmissions.find((s) => s.quizId === q.id && s.studentId === st.studentId);
+        const perQ = questions.map((_, idx) => sub?.answers?.[String(idx)] ?? "");
+        return [
+          st.studentId, st.name, st.email, g.answeredCount, g.correctCount,
+          g.partPts, g.accPts, g.totalPts, g.maxPts,
+          g.maxPts ? ((g.totalPts / g.maxPts) * 100).toFixed(1) : "0.0",
+          g.pendingManual || 0,
+          ...perQ
+        ];
       });
       downloadCsvFile(`${filePrefix()}_${q.title.replace(/[^a-z0-9]/gi, "_")}_Grades.csv`, headers, rows);
     }
@@ -3894,6 +4792,7 @@
       await setDoc(doc(db, "quizzes", newQuizId), {
         courseId: targetCourseId,
         title: srcQ.title,
+        quizFormat: srcQ.quizFormat || "mixed",
         mode: srcQ.mode || "timed",
         durationMinutes: srcQ.durationMinutes || 10,
         participationPoints: srcQ.participationPoints ?? 1,
@@ -4035,15 +4934,21 @@
 
       document.getElementById("liveFeedSessionSelect").onchange = renderLiveFeed;
 
-      // Quiz CSV Upload & Sample
+      // Quiz CSV Upload, Quiz Format Selector & Templates
+      document.getElementById("csvQuizFormat").onchange = (e) => {
+        const fmt = e.target.value;
+        const tplSel = document.getElementById("csvTemplateSelect");
+        if (fmt === "mcq") tplSel.value = "mcq";
+        else if (fmt === "short_auto") tplSel.value = "short_auto";
+        else if (fmt === "short_open" || fmt === "short_manual") tplSel.value = "short_written";
+        else tplSel.value = "mixed";
+      };
+
       document.getElementById("downloadSampleCsvBtn").onclick = () => {
-        const headers = ["QuizName", "Question", "A", "B", "C", "D", "CorrectOption", "Points"];
-        const sampleRows = [
-          ["Week 2 Soil Texture Check", "Which soil separate has the smallest particle diameter (< 0.002 mm)?", "Sand", "Silt", "Clay", "Gravel", "C", "2"],
-          ["Week 2 Soil Texture Check", "A typical mineral surface soil with bulk density 1.33 g/cm3 and particle density 2.65 g/cm3 has total porosity near:", "25%", "50%", "75%", "90%", "B", "2"],
-          ["Week 2 Soil Texture Check", "In unsaturated soil, matric potential is generally:", "Positive", "Zero", "Negative", "Always equal to gravitational potential", "C", "2"]
-        ];
-        downloadCsvFile("SoilScience_Sample_Quiz.csv", headers, sampleRows);
+        const tplKey = document.getElementById("csvTemplateSelect").value || "mixed";
+        const tpl = getCsvTemplateData(tplKey);
+        downloadCsvFile(tpl.filename, tpl.headers, tpl.rows);
+        showToast(`Downloaded ${tpl.filename}`, "success");
       };
 
       document.getElementById("quizCsvFileInput").onchange = async (e) => {
@@ -4064,32 +4969,69 @@
           return;
         }
 
-        const header = rows[0].map((h) => h.toLowerCase().replace(/\s+/g, ""));
-        const idx = (name, fallback) => {
-          const i = header.indexOf(name);
-          return i >= 0 ? i : fallback;
+        const header = rows[0].map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ""));
+        const findCol = (names, fallback) => {
+          for (const n of names) {
+            const i = header.indexOf(n);
+            if (i >= 0) return i;
+          }
+          return fallback;
         };
 
+        const hasTypeCol = header.includes("questiontype") || header.includes("type");
+        const colQuizName = findCol(["quizname", "title"], 0);
+        const colType = hasTypeCol ? findCol(["questiontype", "type"], 1) : -1;
+        const colQuestion = findCol(["question", "prompt"], hasTypeCol ? 2 : 1);
+        const colA = findCol(["a", "optiona"], hasTypeCol ? 3 : 2);
+        const colB = findCol(["b", "optionb"], hasTypeCol ? 4 : 3);
+        const colC = findCol(["c", "optionc"], hasTypeCol ? 5 : 4);
+        const colD = findCol(["d", "optiond"], hasTypeCol ? 6 : 5);
+        const colCorrect = findCol(["correctoption", "correctanswer", "answer", "key"], hasTypeCol ? 7 : 6);
+        const colPoints = findCol(["points", "pts"], hasTypeCol ? 8 : 7);
+
+        const chosenFormat = document.getElementById("csvQuizFormat").value || "mixed";
         const questions = [];
         const answerKey = {};
         const pointKey = {};
+        const typeCounts = { mcq: 0, numeric: 0, keyword: 0, open: 0, manual: 0 };
         let quizTitle = file.name.replace(/\.csv$/i, "");
 
         rows.slice(1).forEach((r) => {
-          const qName = r[idx("quizname", 0)] || quizTitle;
-          const qText = r[idx("question", 1)];
+          const qName = r[colQuizName] || quizTitle;
+          const qText = r[colQuestion];
           if (!qText) return;
           quizTitle = qName;
           const qIdx = questions.length;
-          const pts = Number(r[idx("points", 7)]) || 2;
-          const corr = (r[idx("correctoption", 6)] || "A").toUpperCase().slice(0, 1);
+          const opts = {
+            A: r[colA] || "",
+            B: r[colB] || "",
+            C: r[colC] || "",
+            D: r[colD] || ""
+          };
+          const rawCorrect = (r[colCorrect] || "").trim();
+          const explicitType = colType >= 0 ? r[colType] : "";
+          const qType = detectCsvRowType(explicitType, opts, rawCorrect, chosenFormat);
+          const rawPts = r[colPoints];
+          const pts = qType === "open" ? 0 : (rawPts !== undefined && rawPts !== "" && !Number.isNaN(Number(rawPts)) ? Number(rawPts) : 2);
+
+          let storedKey = rawCorrect;
+          if (qType === "mcq") {
+            storedKey = (rawCorrect || "A").toUpperCase().slice(0, 1);
+          } else if (qType === "open") {
+            storedKey = "OPEN";
+          } else if (qType === "manual") {
+            storedKey = rawCorrect || "MANUAL";
+          }
+
+          typeCounts[qType] = (typeCounts[qType] || 0) + 1;
           questions.push({
             index: qIdx,
+            type: qType,
             text: qText,
-            options: { A: r[idx("a", 2)] || "", B: r[idx("b", 3)] || "", C: r[idx("c", 4)] || "", D: r[idx("d", 5)] || "" },
+            options: qType === "mcq" ? opts : { A: "", B: "", C: "", D: "" },
             points: pts
           });
-          answerKey[String(qIdx)] = corr;
+          answerKey[String(qIdx)] = storedKey;
           pointKey[String(qIdx)] = pts;
         });
 
@@ -4098,8 +5040,13 @@
           return;
         }
 
-        state.csvParsedQuiz = { title: quizTitle, questions, answerKey, pointKey };
-        prev.textContent = `Parsed "${quizTitle}" with ${questions.length} question(s). Click Save Uploaded Quiz to add to ${getCourseShortLabel(getCourse())}.`;
+        const breakdown = Object.entries(typeCounts)
+          .filter(([, cnt]) => cnt > 0)
+          .map(([k, cnt]) => `${cnt} ${QTYPE_LABELS[k]}`)
+          .join(", ");
+
+        state.csvParsedQuiz = { title: quizTitle, questions, answerKey, pointKey, typeCounts };
+        prev.textContent = `Parsed "${quizTitle}" — ${questions.length} question(s) (${breakdown}). Click Save Uploaded Quiz to add to ${getCourseShortLabel(getCourse())}.`;
         prev.classList.remove("hidden");
         saveBtn.disabled = false;
       };
@@ -4112,6 +5059,7 @@
         await setDoc(doc(db, "quizzes", quizId), {
           courseId: c.id,
           title,
+          quizFormat: document.getElementById("csvQuizFormat").value || "mixed",
           mode: document.getElementById("csvQuizMode").value,
           durationMinutes: Number(document.getElementById("csvQuizDuration").value) || 15,
           participationPoints: Number(document.getElementById("csvPartPts").value) || 0,
@@ -4134,26 +5082,87 @@
         showToast(`Saved "${title}" to ${getCourseShortLabel(c)}!`, "success");
       };
 
-      // Manual Quiz Builder
-      document.getElementById("addManualQBtn").onclick = () => {
-        const text = document.getElementById("manQText").value.trim();
-        const A = document.getElementById("manOptA").value.trim();
-        const B = document.getElementById("manOptB").value.trim();
-        const C = document.getElementById("manOptC").value.trim();
-        const D = document.getElementById("manOptD").value.trim();
-        const correct = document.getElementById("manCorrect").value;
-        const points = Number(document.getElementById("manAccPts").value) || 2;
+      // Manual Quiz Builder (supports Mixed + all 5 question types)
+      function syncManualQuestionFields() {
+        const qt = document.getElementById("manQType").value;
+        document.getElementById("manMcqFields").classList.toggle("hidden", qt !== "mcq");
+        document.getElementById("manNumFields").classList.toggle("hidden", qt !== "numeric");
+        document.getElementById("manKeyFields").classList.toggle("hidden", qt !== "keyword");
+        document.getElementById("manOpenFields").classList.toggle("hidden", qt !== "open");
+        document.getElementById("manManualFields").classList.toggle("hidden", qt !== "manual");
+        document.getElementById("manAccPtsWrap").classList.toggle("hidden", qt === "open");
+      }
 
-        if (!text || !A || !B) {
-          showToast("Enter a question and at least Options A and B.", "warn");
+      document.getElementById("manQType").onchange = syncManualQuestionFields;
+      document.getElementById("manQuizFormat").onchange = (e) => {
+        const fmt = e.target.value;
+        const qtSel = document.getElementById("manQType");
+        if (fmt === "mcq") qtSel.value = "mcq";
+        else if (fmt === "short_auto") qtSel.value = "numeric";
+        else if (fmt === "short_open") qtSel.value = "open";
+        else if (fmt === "short_manual") qtSel.value = "manual";
+        syncManualQuestionFields();
+      };
+      syncManualQuestionFields();
+
+      document.getElementById("addManualQBtn").onclick = () => {
+        const type = document.getElementById("manQType").value;
+        const text = document.getElementById("manQText").value.trim();
+        if (!text) {
+          showToast("Enter a question prompt.", "warn");
           return;
         }
-        state.manualDraftQuestions.push({ text, options: { A, B, C, D }, correct, points });
+
+        let options = { A: "", B: "", C: "", D: "" };
+        let correct = "";
+        let points = type === "open" ? 0 : (Number(document.getElementById("manAccPts").value) || 2);
+        let unitHint = "";
+
+        if (type === "mcq") {
+          const A = document.getElementById("manOptA").value.trim();
+          const B = document.getElementById("manOptB").value.trim();
+          const C = document.getElementById("manOptC").value.trim();
+          const D = document.getElementById("manOptD").value.trim();
+          if (!A || !B) {
+            showToast("Enter at least Options A and B for multiple choice.", "warn");
+            return;
+          }
+          options = { A, B, C, D };
+          correct = document.getElementById("manCorrect").value;
+        } else if (type === "numeric") {
+          const target = document.getElementById("manNumTarget").value.trim();
+          const tol = document.getElementById("manNumTol").value.trim() || "0";
+          unitHint = document.getElementById("manNumUnit").value.trim();
+          if (!target || Number.isNaN(Number(target))) {
+            showToast("Enter a valid target number.", "warn");
+            return;
+          }
+          correct = Number(tol) > 0 ? `${target} +- ${tol}` : `${target}`;
+        } else if (type === "keyword") {
+          const acc = document.getElementById("manKeyAccepted").value.trim();
+          if (!acc) {
+            showToast("Enter at least one accepted keyword.", "warn");
+            return;
+          }
+          correct = acc;
+        } else if (type === "open") {
+          correct = "OPEN";
+          points = 0;
+        } else if (type === "manual") {
+          const rubric = document.getElementById("manRubric").value.trim();
+          correct = rubric ? `MANUAL: ${rubric}` : "MANUAL";
+        }
+
+        state.manualDraftQuestions.push({ type, text, options, correct, points, unitHint });
         document.getElementById("manQText").value = "";
         document.getElementById("manOptA").value = "";
         document.getElementById("manOptB").value = "";
         document.getElementById("manOptC").value = "";
         document.getElementById("manOptD").value = "";
+        document.getElementById("manNumTarget").value = "";
+        document.getElementById("manNumUnit").value = "";
+        document.getElementById("manKeyAccepted").value = "";
+        document.getElementById("manRubric").value = "";
         renderManualDraftList();
       };
 
@@ -4168,7 +5177,9 @@
         const points = {};
 
         state.manualDraftQuestions.forEach((item, idx) => {
-          questions.push({ index: idx, text: item.text, options: item.options, points: item.points });
+          const qObj = { index: idx, type: item.type || "mcq", text: item.text, options: item.options, points: item.points };
+          if (item.unitHint) qObj.unitHint = item.unitHint;
+          questions.push(qObj);
           answers[String(idx)] = item.correct;
           points[String(idx)] = item.points;
         });
@@ -4176,6 +5187,7 @@
         await setDoc(doc(db, "quizzes", quizId), {
           courseId: c.id,
           title,
+          quizFormat: document.getElementById("manQuizFormat").value || "mixed",
           mode: document.getElementById("manQuizMode").value,
           durationMinutes: Number(document.getElementById("manDuration").value) || 10,
           participationPoints: Number(document.getElementById("manPartPts").value) || 0,
@@ -4196,6 +5208,33 @@
         document.getElementById("manQuizTitle").value = "";
         renderManualDraftList();
         showToast(`Saved "${title}" to ${getCourseShortLabel(c)}!`, "success");
+      };
+
+      // Speed Grader Modal Controls
+      document.getElementById("closeSpeedGraderBtn").onclick = () => {
+        document.getElementById("speedGraderModal").classList.add("hidden");
+        state.speedGraderQuizId = null;
+      };
+      document.getElementById("sgAnonToggle").onchange = (e) => {
+        state.speedGraderAnon = e.target.checked;
+        renderSpeedGrader();
+      };
+      document.getElementById("sgOnlyPendingToggle").onchange = (e) => {
+        state.speedGraderOnlyPending = e.target.checked;
+        renderSpeedGrader();
+      };
+      document.getElementById("sgReleaseKeyBtn").onclick = async () => {
+        const q = state.allQuizzes.find((x) => x.id === state.speedGraderQuizId);
+        if (!q) return;
+        const keyDoc = state.quizKeys[q.id] || { answers: {} };
+        await updateDoc(doc(db, "quizzes", q.id), {
+          status: "closed",
+          revealedAnswers: keyDoc.answers || {}
+        });
+        showToast("Released grades & answer key to students!", "success");
+      };
+      document.getElementById("sgExportCsvBtn").onclick = () => {
+        if (state.speedGraderQuizId) exportSingleQuizCsv(state.speedGraderQuizId);
       };
 
       // Clone Quiz From Another Course
@@ -4451,7 +5490,7 @@
         .map(
           (q, i) => `
           <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-            <span class="truncate pr-2"><strong>Q${i + 1}:</strong> ${escapeHtml(q.text)} <span class="text-emerald-700 font-semibold">[Ans: ${q.correct}, ${q.points}pt]</span></span>
+            <span class="truncate pr-2"><span class="px-1.5 py-0.5 rounded bg-soil-100 text-soil-800 text-[10px] font-bold mr-1">${escapeHtml(QTYPE_LABELS[q.type || "mcq"] || "MCQ")}</span><strong>Q${i + 1}:</strong> ${escapeHtml(q.text)} <span class="text-emerald-700 font-semibold">[${escapeHtml(q.type === "open" ? "Participation" : q.correct + ", " + q.points + "pt")}]</span></span>
             <button type="button" data-rm-draft="${i}" class="rm-draft-btn text-red-600 font-bold shrink-0">✕</button>
           </div>
         `
