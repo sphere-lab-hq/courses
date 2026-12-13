@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Soil Courses" />
+  <meta name="theme-color" content="#27351f" />
   <title>Soil Science Courses — Attendance &amp; Live Quizzes</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -240,8 +244,24 @@
         </div>
       </div>
 
+      <!-- Student Check-In Reminders Card (Free Calendar .ics + Live Browser Alerts) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-slate-600">
+          <div class="font-bold text-slate-900">🔔 Never Miss Attendance</div>
+          <div class="mt-0.5">Add class check-in alerts to your phone calendar (auto-skips holidays &amp; field trips) or enable browser alerts.</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="downloadIcsBtn" type="button" class="text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3.5 py-2 rounded-xl shadow-sm transition">
+            📅 Add Reminders to Calendar (.ics)
+          </button>
+          <button id="toggleBrowserAlertsBtn" type="button" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 py-2 rounded-xl transition">
+            🔕 Browser Alert: OFF
+          </button>
+        </div>
+      </div>
+
       <!-- Dynamic Schedule Summary Footer Card -->
-      <div id="studentScheduleFooter" class="bg-white/80 rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 flex flex-wrap justify-between gap-2">
+      <div id="studentScheduleFooter" class="bg-white/80 rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 space-y-1.5">
         <div>Loading schedule...</div>
       </div>
     </section>
@@ -394,7 +414,7 @@
             </button>
           </div>
 
-          <!-- Optional Room Code Bar -->
+          <!-- Optional Room Code & Quick Reminder Email Bar -->
           <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
               <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
@@ -403,9 +423,14 @@
               </label>
               <span id="currentRoomCodeDisplay" class="hidden font-mono font-bold text-lg tracking-widest bg-amber-100 text-amber-900 px-3 py-0.5 rounded-lg border border-amber-300">----</span>
             </div>
-            <button id="regenRoomCodeBtn" class="text-xs font-semibold text-soil-700 hover:text-soil-900 bg-soil-50 hover:bg-soil-100 border border-soil-200 px-3 py-1.5 rounded-lg">
-              Generate New Code
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="emailClassReminderBtn" type="button" class="text-xs font-semibold text-sky-800 hover:text-sky-950 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1.5 rounded-lg">
+                ✉️ Email Class Reminder
+              </button>
+              <button id="regenRoomCodeBtn" class="text-xs font-semibold text-soil-700 hover:text-soil-900 bg-soil-50 hover:bg-soil-100 border border-soil-200 px-3 py-1.5 rounded-lg">
+                Generate New Code
+              </button>
+            </div>
           </div>
         </div>
 
@@ -842,6 +867,37 @@
             <div id="scheduleSlotsContainer" class="space-y-3"></div>
           </div>
 
+          <!-- Semester Dates & Excluded Days (Holidays, Spring Break, Field Trips) -->
+          <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/60">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900">Semester Dates, Holidays &amp; Field Trips</h4>
+                <p class="text-[11px] text-slate-500">Attendance will never open automatically outside semester dates or on excluded days (manual override still works).</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="loadSp27SyllabusBtn" type="button" class="text-[11px] font-semibold bg-soil-100 hover:bg-soil-200 text-soil-900 border border-soil-300 px-2.5 py-1.5 rounded-lg">
+                  📥 Load Spring 2027 Dates
+                </button>
+                <button id="addExcludedDateBtn" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg">
+                  + Add Excluded Date
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs bg-white border border-slate-200 rounded-xl p-3">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Semester Start Date</label>
+                <input id="setTermStart" type="date" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Semester End Date</label>
+                <input id="setTermEnd" type="date" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs" />
+              </div>
+            </div>
+
+            <div id="excludedDatesContainer" class="space-y-2"></div>
+          </div>
+
           <!-- Default Course GPS Calibration -->
           <div class="bg-soil-50 border border-soil-200 rounded-xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1153,6 +1209,19 @@
     // =========================================================================
     // DEFAULT MULTI-COURSE / MULTI-SEMESTER HUB
     // =========================================================================
+    const SPRING_2027_SYLLABUS_DATES = {
+      termStartDate: "2027-01-11",
+      termEndDate: "2027-04-24",
+      excludedDates: [
+        { id: "ex_mlk_2027", startDate: "2027-01-18", endDate: "2027-01-18", scope: "all", reason: "MLK Holiday — No Classes" },
+        { id: "ex_ft1_2027", startDate: "2027-01-25", endDate: "2027-01-25", scope: "lab", reason: "Field Trip 1: Soil Profile & Sampling (Lab)" },
+        { id: "ex_ft2_2027", startDate: "2027-02-22", endDate: "2027-02-22", scope: "lab", reason: "Field Trip 2: Old Hickory Dam (Lab)" },
+        { id: "ex_sb_2027",  startDate: "2027-03-01", endDate: "2027-03-06", scope: "all", reason: "Spring Break — No Classes" },
+        { id: "ex_ft3_2027", startDate: "2027-03-22", endDate: "2027-03-22", scope: "lab", reason: "Field Trip 3: Forest Soils (Lab)" },
+        { id: "ex_nolab_2027", startDate: "2027-04-19", endDate: "2027-04-19", scope: "lab", reason: "No Lab — Student Study Week" }
+      ]
+    };
+
     function createDefaultHub() {
       return {
         defaultCourseId: "agsc2200-sp27",
@@ -1169,9 +1238,12 @@
             lng: -86.827700,
             radiusMeters: 250,
             archived: false,
+            termStartDate: SPRING_2027_SYLLABUS_DATES.termStartDate,
+            termEndDate: SPRING_2027_SYLLABUS_DATES.termEndDate,
+            excludedDates: JSON.parse(JSON.stringify(SPRING_2027_SYLLABUS_DATES.excludedDates)),
             schedules: [
               { id: "sch_2200_lec", type: "lecture", label: "Lecture", days: ["Mon", "Wed", "Fri"], startTime: "09:10", endTime: "10:05", graceMinutes: 10 },
-              { id: "sch_2200_lab", type: "lab", label: "Lab", days: ["Mon"], startTime: "14:00", endTime: "17:00", graceMinutes: 15, useCustomLocation: true, locationName: "Lawson Hall 207", lat: 36.167800, lng: -86.827700, radiusMeters: 250 }
+              { id: "sch_2200_lab", type: "lab", label: "Lab", days: ["Mon"], startTime: "14:20", endTime: "17:20", graceMinutes: 15, useCustomLocation: true, locationName: "Lawson Hall 201", lat: 36.167800, lng: -86.827700, radiusMeters: 250 }
             ],
             requireRoomCode: false,
             roomCode: "2200",
@@ -1251,7 +1323,10 @@
       speedGraderQuizId: null,
       speedGraderQIdx: 0,
       speedGraderAnon: false,
-      speedGraderOnlyPending: false
+      speedGraderOnlyPending: false,
+      editingExcludedDates: [],
+      browserAlertsEnabled: localStorage.getItem("agsc_browser_alerts") === "1",
+      lastNotifiedSessionKey: null
     };
 
     let app, auth, db;
@@ -1671,16 +1746,48 @@
         .join("  •  ");
     }
 
+    function getCourseExcludedDates(course) {
+      if (Array.isArray(course?.excludedDates)) return course.excludedDates;
+      if (course?.id === LEGACY_COURSE_ID) return SPRING_2027_SYLLABUS_DATES.excludedDates;
+      return [];
+    }
+
+    function getCourseTermBounds(course) {
+      const start = course?.termStartDate !== undefined
+        ? course.termStartDate
+        : (course?.id === LEGACY_COURSE_ID ? SPRING_2027_SYLLABUS_DATES.termStartDate : "");
+      const end = course?.termEndDate !== undefined
+        ? course.termEndDate
+        : (course?.id === LEGACY_COURSE_ID ? SPRING_2027_SYLLABUS_DATES.termEndDate : "");
+      return { start: String(start || "").trim(), end: String(end || "").trim() };
+    }
+
+    function getExclusionForDate(course, dateStr, slotType = "all") {
+      const list = getCourseExcludedDates(course);
+      for (const ex of list) {
+        const s = String(ex.startDate || "").trim();
+        const e = String(ex.endDate || s).trim();
+        if (!s) continue;
+        if (dateStr >= s && dateStr <= e) {
+          const scope = ex.scope || "all";
+          if (scope === "all" || slotType === "all" || scope === slotType) {
+            return ex;
+          }
+        }
+      }
+      return null;
+    }
+
     function computeActiveSession(course = getCourse()) {
       const now = Date.now();
       const ct = getCentralTimeParts(new Date(now));
       const defLoc = getDefaultLocation(course);
 
       if (course.archived) {
-        return { open: false, isOverride: false, sessionKey: null, sessionDate: ct.dateStr, sessionType: null, label: "Course Archived", remainingMs: 0, location: defLoc };
+        return { open: false, isOverride: false, sessionKey: null, sessionDate: ct.dateStr, sessionType: null, label: "Course Archived", remainingMs: 0, location: defLoc, skipReason: null };
       }
 
-      // 1. Manual Override
+      // 1. Manual Override (always works even on holidays/field trips or before semester starts)
       if (course.overrideSession && course.overrideSession.active && course.overrideSession.expiresAt > now) {
         const ovLoc = course.overrideSession.location;
         const loc = ovLoc && Number.isFinite(Number(ovLoc.lat)) && Number.isFinite(Number(ovLoc.lng))
@@ -1694,12 +1801,41 @@
           sessionType: course.overrideSession.type || "special",
           label: course.overrideSession.label || `Manual ${(course.overrideSession.type || "Session").toUpperCase()} Override`,
           remainingMs: course.overrideSession.expiresAt - now,
-          location: loc
+          location: loc,
+          skipReason: null
         };
       }
 
-      // 2. Dynamic Automated Weekly Schedule Slots
+      // 2. Semester Date Bounds check (blocks automated windows before start or after end of term)
+      const bounds = getCourseTermBounds(course);
+      if (bounds.start && ct.dateStr < bounds.start) {
+        return {
+          open: false, isOverride: false, sessionKey: null, sessionDate: ct.dateStr, sessionType: null,
+          label: "Attendance Closed", remainingMs: 0, location: defLoc,
+          skipReason: `Semester classes begin on ${bounds.start}`
+        };
+      }
+      if (bounds.end && ct.dateStr > bounds.end) {
+        return {
+          open: false, isOverride: false, sessionKey: null, sessionDate: ct.dateStr, sessionType: null,
+          label: "Attendance Closed", remainingMs: 0, location: defLoc,
+          skipReason: `Semester classes ended on ${bounds.end}`
+        };
+      }
+
+      // 3. Full-day holiday / field trip check
+      const fullDayEx = getExclusionForDate(course, ct.dateStr, "all");
+      if (fullDayEx && (fullDayEx.scope || "all") === "all") {
+        return {
+          open: false, isOverride: false, sessionKey: null, sessionDate: ct.dateStr, sessionType: null,
+          label: "No Attendance Today", remainingMs: 0, location: defLoc,
+          skipReason: fullDayEx.reason || "Holiday / Field Trip"
+        };
+      }
+
+      // 4. Dynamic Automated Weekly Schedule Slots (respecting slot-specific exclusions like "No Lab")
       const slots = course.schedules || [];
+      let skippedSlotReason = null;
       for (let i = 0; i < slots.length; i++) {
         const sl = slots[i];
         if (!Array.isArray(sl.days) || !sl.days.includes(ct.weekday)) continue;
@@ -1711,6 +1847,11 @@
         const graceSec = (Number(sl.graceMinutes) || 10) * 60;
         const endSec = startSec + graceSec;
         if (ct.totalSecondsOfDay >= startSec && ct.totalSecondsOfDay < endSec) {
+          const slotEx = getExclusionForDate(course, ct.dateStr, sl.type || "lecture");
+          if (slotEx) {
+            skippedSlotReason = slotEx.reason || `No ${sl.label || sl.type} today`;
+            continue;
+          }
           const typeKey = (sl.type || "session").toLowerCase().replace(/[^a-z0-9]/g, "");
           const timeSuffix = slots.filter((x) => x.type === sl.type).length > 1 ? `_${String(h).padStart(2, "0")}${String(m).padStart(2, "0")}` : "";
           return {
@@ -1721,11 +1862,13 @@
             sessionType: sl.type || "lecture",
             label: `${sl.label || sl.type || "Class"} (${ct.weekday}, ${ct.dateStr})`,
             remainingMs: (endSec - ct.totalSecondsOfDay) * 1000,
-            location: getSlotLocation(course, sl)
+            location: getSlotLocation(course, sl),
+            skipReason: null
           };
         }
       }
 
+      const todayPartialEx = getExclusionForDate(course, ct.dateStr, "all");
       return {
         open: false,
         isOverride: false,
@@ -1734,8 +1877,185 @@
         sessionType: null,
         label: "Attendance Closed",
         remainingMs: 0,
-        location: getActiveLocation(course)
+        location: getActiveLocation(course),
+        skipReason: skippedSlotReason,
+        partialNote: !skippedSlotReason && todayPartialEx
+          ? `Note for today: ${todayPartialEx.reason} (${todayPartialEx.scope === "lab" ? "afternoon Lab skipped; Lecture meets as usual" : "Lecture skipped; Lab meets as usual"}).`
+          : null
       };
+    }
+
+    // ---- CALENDAR (.ICS) GENERATOR WITH HOLIDAY & FIELD TRIP EXDATE SUPPORT ----
+    function enumerateExcludedDatesForSlot(course, slotType) {
+      const out = [];
+      const list = getCourseExcludedDates(course);
+      for (const ex of list) {
+        const scope = ex.scope || "all";
+        if (scope !== "all" && scope !== slotType) continue;
+        const s = String(ex.startDate || "").trim();
+        const e = String(ex.endDate || s).trim();
+        if (!s) continue;
+        const cur = new Date(s + "T12:00:00Z");
+        const end = new Date(e + "T12:00:00Z");
+        let guard = 0;
+        while (cur <= end && guard < 120) {
+          const y = cur.getUTCFullYear();
+          const m = String(cur.getUTCMonth() + 1).padStart(2, "0");
+          const d = String(cur.getUTCDate()).padStart(2, "0");
+          out.push(`${y}-${m}-${d}`);
+          cur.setUTCDate(cur.getUTCDate() + 1);
+          guard++;
+        }
+      }
+      return [...new Set(out)].sort();
+    }
+
+    function downloadCourseCalendarIcs() {
+      const c = getCourse();
+      const slots = c.schedules || [];
+      if (!slots.length) {
+        showToast("No weekly schedule configured for this course yet.", "warn");
+        return;
+      }
+      const bounds = getCourseTermBounds(c);
+      const todayStr = getCentralTimeParts().dateStr;
+      const startStr = bounds.start || todayStr;
+      const endDateObj = bounds.end
+        ? new Date(bounds.end + "T12:00:00Z")
+        : new Date(Date.now() + 120 * 86400000);
+      const untilY = endDateObj.getUTCFullYear();
+      const untilM = String(endDateObj.getUTCMonth() + 1).padStart(2, "0");
+      const untilD = String(endDateObj.getUTCDate()).padStart(2, "0");
+      const untilStr = `${untilY}${untilM}${untilD}T235959`;
+
+      const dayMap = { Sun: "SU", Mon: "MO", Tue: "TU", Wed: "WE", Thu: "TH", Fri: "FR", Sat: "SA" };
+      const jsDayIndex = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      const courseUrl = buildDirectCourseUrl(c.id);
+      const escIcs = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Soil-Water Research Group//Attendance Hub//EN",
+        "CALSCALE:GREGORIAN",
+        `X-WR-CALNAME:${escIcs(getCourseShortLabel(c))} Attendance`,
+        "X-WR-TIMEZONE:America/Chicago"
+      ];
+
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+      slots.forEach((sl, idx) => {
+        const days = (sl.days || []).filter((d) => dayMap[d]);
+        if (!days.length || !sl.startTime) return;
+        const [sh, sm] = sl.startTime.split(":").map(Number);
+        if (Number.isNaN(sh) || Number.isNaN(sm)) return;
+        const grace = Number(sl.graceMinutes) || 10;
+        const endTotalMin = sh * 60 + sm + grace;
+        const eh = Math.floor(endTotalMin / 60) % 24;
+        const em = endTotalMin % 60;
+
+        // Find first occurrence on or after startStr matching one of sl.days
+        const startDt = new Date(startStr + "T12:00:00Z");
+        let guard = 0;
+        const targetDayNums = new Set(days.map((d) => jsDayIndex[d]));
+        while (!targetDayNums.has(startDt.getUTCDay()) && guard < 14) {
+          startDt.setUTCDate(startDt.getUTCDate() + 1);
+          guard++;
+        }
+        const sy = startDt.getUTCFullYear();
+        const smMo = String(startDt.getUTCMonth() + 1).padStart(2, "0");
+        const sd = String(startDt.getUTCDate()).padStart(2, "0");
+        const shStr = String(sh).padStart(2, "0");
+        const smStr = String(sm).padStart(2, "0");
+        const ehStr = String(eh).padStart(2, "0");
+        const emStr = String(em).padStart(2, "0");
+
+        const loc = getSlotLocation(c, sl);
+        const byDay = days.map((d) => dayMap[d]).join(",");
+        const excludedList = enumerateExcludedDatesForSlot(c, sl.type || "lecture").filter((dStr) => {
+          const dt = new Date(dStr + "T12:00:00Z");
+          return targetDayNums.has(dt.getUTCDay());
+        });
+
+        lines.push("BEGIN:VEVENT");
+        lines.push(`UID:${c.id}-${sl.id || idx}@soil-water-research-group`);
+        lines.push(`DTSTAMP:${stamp}`);
+        lines.push(`SUMMARY:${escIcs(`${c.code || "Class"} ${sl.label || sl.type} Attendance Check-In`)}`);
+        lines.push(`LOCATION:${escIcs(loc.name)}`);
+        lines.push(`DESCRIPTION:${escIcs(`Attendance window is open for ${grace} minutes (${formatHHMM12h(sl.startTime)} CT). Check in here: ${courseUrl}`)}`);
+        lines.push(`URL:${courseUrl}`);
+        lines.push(`DTSTART;TZID=America/Chicago:${sy}${smMo}${sd}T${shStr}${smStr}00`);
+        lines.push(`DTEND;TZID=America/Chicago:${sy}${smMo}${sd}T${ehStr}${emStr}00`);
+        lines.push(`RRULE:FREQ=WEEKLY;BYDAY=${byDay};UNTIL=${untilStr}`);
+        if (excludedList.length) {
+          const exVals = excludedList.map((dStr) => `${dStr.replace(/-/g, "")}T${shStr}${smStr}00`).join(",");
+          lines.push(`EXDATE;TZID=America/Chicago:${exVals}`);
+        }
+        lines.push("BEGIN:VALARM");
+        lines.push("TRIGGER:-PT5M");
+        lines.push("ACTION:DISPLAY");
+        lines.push(`DESCRIPTION:${escIcs(`${c.code || "Class"} attendance opens in 5 minutes at ${loc.name}!`)}`);
+        lines.push("END:VALARM");
+        lines.push("END:VEVENT");
+      });
+
+      lines.push("END:VCALENDAR");
+      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${filePrefix()}_Attendance_Reminders.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Calendar reminders downloaded! Open the file to add to Apple/Google/Outlook Calendar.", "success");
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch {}
+    }
+
+    function syncBrowserAlertsButton() {
+      const btn = document.getElementById("toggleBrowserAlertsBtn");
+      if (!btn) return;
+      const on = state.browserAlertsEnabled && typeof Notification !== "undefined" && Notification.permission === "granted";
+      btn.textContent = on ? "🔔 Browser Alert: ON" : "🔕 Browser Alert: OFF";
+      btn.className = on
+        ? "text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 px-3 py-2 rounded-xl transition"
+        : "text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 py-2 rounded-xl transition";
+    }
+
+    function maybeTriggerBrowserNotification(sess) {
+      if (!sess || !sess.open || !sess.sessionKey) return;
+      if (!state.browserAlertsEnabled) return;
+      if (state.lastNotifiedSessionKey === sess.sessionKey) return;
+      state.lastNotifiedSessionKey = sess.sessionKey;
+      playChime();
+      const c = getCourse();
+      const locName = sess.location?.name || c.locationName || "class";
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        try {
+          new Notification(`${c.code || "Class"} Attendance is Open!`, {
+            body: `${sess.label} at ${locName}. Check in before the window closes.`
+          });
+        } catch {}
+      }
+      showToast(`🔔 Attendance is now open for ${sess.label}!`, "success");
     }
 
     function haversineMeters(lat1, lon1, lat2, lon2) {
@@ -2417,8 +2737,12 @@
         document.getElementById("liveCentralClock").textContent = ct.displayTime;
 
         const prevKey = state.activeSession?.sessionKey;
+        const wasOpen = Boolean(state.activeSession?.open);
         state.activeSession = computeActiveSession();
 
+        if (state.activeSession.open && (!wasOpen || state.activeSession.sessionKey !== prevKey)) {
+          maybeTriggerBrowserNotification(state.activeSession);
+        }
         if (state.activeSession.sessionKey && state.activeSession.sessionKey !== prevKey && state.studentProfile && db) {
           checkCurrentSessionStatusForStudent();
         }
@@ -2484,7 +2808,18 @@
       document.getElementById("geoRadiusBadge").textContent = `${c.radiusMeters || 250} m radius • ${c.locationName || "Campus"}`;
       document.getElementById("gpsStatusMsg").textContent =
         `Your browser will verify that you are within ${c.radiusMeters || 250} m of ${c.locationName || "the classroom"}.`;
-      document.getElementById("studentScheduleFooter").innerHTML = `<div><strong>Schedule:</strong> ${escapeHtml(formatScheduleSummary(c))}</div>`;
+      const bounds = getCourseTermBounds(c);
+      const todayIso = getCentralTimeParts().dateStr;
+      const upcomingEx = getCourseExcludedDates(c)
+        .filter((ex) => (ex.endDate || ex.startDate) >= todayIso)
+        .sort((a, b) => (a.startDate || "").localeCompare(b.startDate || ""))
+        .slice(0, 4)
+        .map((ex) => `${ex.startDate}${ex.endDate && ex.endDate !== ex.startDate ? "–" + ex.endDate : ""} (${ex.reason || "No attendance"})`);
+      document.getElementById("studentScheduleFooter").innerHTML =
+        `<div><strong>Schedule:</strong> ${escapeHtml(formatScheduleSummary(c))}</div>` +
+        (bounds.start || bounds.end ? `<div class="text-[11px] text-slate-500"><strong>Semester:</strong> ${escapeHtml(bounds.start || "—")} to ${escapeHtml(bounds.end || "—")}</div>` : "") +
+        (upcomingEx.length ? `<div class="text-[11px] text-slate-500"><strong>Upcoming Holidays / Field Trips (no auto check-in):</strong> ${escapeHtml(upcomingEx.join("  •  "))}</div>` : "");
+      syncBrowserAlertsButton();
 
       document.getElementById("studentTestModeNotice").classList.toggle("hidden", !c.testModeGeofence);
       document.getElementById("roomCodeInputWrap").classList.toggle("hidden", !c.requireRoomCode);
@@ -2573,6 +2908,12 @@
       document.getElementById("setCustomColor").value = state.editingCustomColor;
       renderSettingsThemeControls();
 
+      const termBounds = getCourseTermBounds(c);
+      document.getElementById("setTermStart").value = termBounds.start;
+      document.getElementById("setTermEnd").value = termBounds.end;
+      state.editingExcludedDates = JSON.parse(JSON.stringify(getCourseExcludedDates(c)));
+      renderExcludedDatesEditor();
+
       state.editingSchedules = JSON.parse(JSON.stringify(c.schedules || []));
       renderScheduleEditor();
       renderSessionBanner();
@@ -2608,6 +2949,71 @@
       renderIconPicker("ncIconPicker", state.ncIcon, (ic) => {
         state.ncIcon = ic;
         renderNewCourseThemeControls();
+      });
+    }
+
+    function renderExcludedDatesEditor() {
+      const box = document.getElementById("excludedDatesContainer");
+      if (!box) return;
+      if (!state.editingExcludedDates.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-2">No holidays or field trip dates excluded yet.</div>`;
+        return;
+      }
+
+      box.innerHTML = state.editingExcludedDates
+        .map((ex, idx) => `
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-2" data-ex-idx="${idx}">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <div>
+                <label class="block text-[10px] text-slate-500 mb-0.5">Start Date</label>
+                <input type="date" class="ex-start w-full rounded-lg border border-slate-300 px-2 py-1 font-mono text-[11px]" value="${escapeHtml(ex.startDate || "")}" data-idx="${idx}" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-500 mb-0.5">End Date (optional)</label>
+                <input type="date" class="ex-end w-full rounded-lg border border-slate-300 px-2 py-1 font-mono text-[11px]" value="${escapeHtml(ex.endDate || ex.startDate || "")}" data-idx="${idx}" />
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <label class="block text-[10px] text-slate-500 mb-0.5">Skip Scope</label>
+                <select class="ex-scope w-full rounded-lg border border-slate-300 px-2 py-1 bg-slate-50 text-[11px] font-semibold" data-idx="${idx}">
+                  <option value="all" ${(ex.scope || "all") === "all" ? "selected" : ""}>All Sessions</option>
+                  <option value="lab" ${ex.scope === "lab" ? "selected" : ""}>Lab Only</option>
+                  <option value="lecture" ${ex.scope === "lecture" ? "selected" : ""}>Lecture Only</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="text" class="ex-reason flex-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs" value="${escapeHtml(ex.reason || "")}" placeholder="Reason (e.g., Spring Break, Field Trip 1)" data-idx="${idx}" />
+              <button type="button" class="ex-del text-xs text-red-600 hover:underline font-medium shrink-0" data-idx="${idx}">Remove</button>
+            </div>
+          </div>
+        `)
+        .join("");
+
+      box.querySelectorAll(".ex-start").forEach((el) => {
+        el.onchange = () => {
+          const i = Number(el.dataset.idx);
+          const prevStart = state.editingExcludedDates[i].startDate;
+          state.editingExcludedDates[i].startDate = el.value;
+          if (!state.editingExcludedDates[i].endDate || state.editingExcludedDates[i].endDate === prevStart || state.editingExcludedDates[i].endDate < el.value) {
+            state.editingExcludedDates[i].endDate = el.value;
+            renderExcludedDatesEditor();
+          }
+        };
+      });
+      box.querySelectorAll(".ex-end").forEach((el) => {
+        el.onchange = () => (state.editingExcludedDates[Number(el.dataset.idx)].endDate = el.value || state.editingExcludedDates[Number(el.dataset.idx)].startDate);
+      });
+      box.querySelectorAll(".ex-scope").forEach((el) => {
+        el.onchange = () => (state.editingExcludedDates[Number(el.dataset.idx)].scope = el.value);
+      });
+      box.querySelectorAll(".ex-reason").forEach((el) => {
+        el.oninput = () => (state.editingExcludedDates[Number(el.dataset.idx)].reason = el.value);
+      });
+      box.querySelectorAll(".ex-del").forEach((btn) => {
+        btn.onclick = () => {
+          state.editingExcludedDates.splice(Number(btn.dataset.idx), 1);
+          renderExcludedDatesEditor();
+        };
       });
     }
 
@@ -2828,12 +3234,22 @@
         timer.textContent = formatCountdown(sess.remainingMs);
         timer.className = "text-2xl font-mono font-bold text-emerald-800";
         checkBtn.disabled = false;
+      } else if (sess.skipReason && !c.archived) {
+        card.className = "rounded-2xl p-5 border border-amber-300 shadow-sm bg-amber-50/60";
+        badge.className = "inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-amber-200 text-amber-950";
+        badge.textContent = "● NO AUTO ATTENDANCE TODAY";
+        title.textContent = sess.skipReason;
+        desc.textContent = "Automated check-in is paused for this date. " + formatScheduleSummary(c);
+        label.textContent = "Status";
+        timer.textContent = "Skipped";
+        timer.className = "text-lg font-mono font-semibold text-amber-800";
+        checkBtn.disabled = true;
       } else {
         card.className = "rounded-2xl p-5 border border-slate-200 shadow-sm bg-white";
         badge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
         badge.textContent = c.archived ? "● ARCHIVED" : "● ATTENDANCE CLOSED";
         title.textContent = c.archived ? "Course Archived" : "No Active Check-In Window";
-        desc.textContent = formatScheduleSummary(c);
+        desc.textContent = sess.partialNote ? `${sess.partialNote} ${formatScheduleSummary(c)}` : formatScheduleSummary(c);
         label.textContent = "Status";
         timer.textContent = "Closed";
         timer.className = "text-lg font-mono font-semibold text-slate-400";
@@ -5363,8 +5779,96 @@
         renderNewCourseThemeControls();
       };
 
+      // Student Calendar (.ics) & Browser Alert bindings
+      document.getElementById("downloadIcsBtn").onclick = downloadCourseCalendarIcs;
+
+      document.getElementById("toggleBrowserAlertsBtn").onclick = async () => {
+        if (typeof Notification === "undefined") {
+          showToast("Your browser does not support notifications. Use the Calendar (.ics) button instead!", "warn");
+          return;
+        }
+        if (state.browserAlertsEnabled && Notification.permission === "granted") {
+          state.browserAlertsEnabled = false;
+          localStorage.setItem("agsc_browser_alerts", "0");
+          syncBrowserAlertsButton();
+          showToast("Browser attendance alerts turned off.", "info");
+          return;
+        }
+        const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+        if (perm === "granted") {
+          state.browserAlertsEnabled = true;
+          localStorage.setItem("agsc_browser_alerts", "1");
+          syncBrowserAlertsButton();
+          playChime();
+          showToast("Browser alerts enabled! Keep this tab open to be notified when attendance opens.", "success");
+        } else {
+          showToast("Notification permission was blocked by your browser. Use the Calendar (.ics) button instead.", "warn");
+        }
+      };
+
+      // Instructor 1-Click Email Class Reminder
+      document.getElementById("emailClassReminderBtn").onclick = async () => {
+        const c = getCourse();
+        const roster = getCurrentRoster();
+        const emails = [...new Set(roster.map((r) => (r.email || "").trim()).filter(Boolean))];
+        const sess = computeActiveSession(c);
+        const courseUrl = buildDirectCourseUrl(c.id);
+        const locName = sess.location?.name || c.locationName || "class";
+        const subj = `${c.code || "Class"}: Attendance Check-In Reminder`;
+        const bodyTxt =
+          `Hello ${c.code || "Class"} students,\n\n` +
+          (sess.open
+            ? `Attendance is now OPEN for ${sess.label} (${locName}). Please check in within ${formatCountdown(sess.remainingMs)}.\n\n`
+            : `Reminder to check in for ${getCourseShortLabel(c)} when the attendance window opens.\n\n`) +
+          `Direct check-in link: ${courseUrl}\n` +
+          (c.requireRoomCode && c.roomCode ? `Room Code: ${c.roomCode}\n` : "") +
+          `\nBest,\nDr. Felix Ogunmokun`;
+
+        if (emails.length) {
+          try { await navigator.clipboard.writeText(emails.join(", ")); } catch {}
+        }
+        const bccParam = emails.length ? `bcc=${encodeURIComponent(emails.join(","))}&` : "";
+        window.location.href = `mailto:?${bccParam}subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(bodyTxt)}`;
+        showToast(
+          emails.length
+            ? `Opening email draft with ${emails.length} student(s) in BCC (also copied to clipboard).`
+            : "Opening email draft (no students enrolled in this course yet).",
+          "success"
+        );
+      };
+
+      // Excluded Dates (Holidays / Field Trips) Editor buttons
+      document.getElementById("addExcludedDateBtn").onclick = () => {
+        const todayStr = getCentralTimeParts().dateStr;
+        state.editingExcludedDates.push({
+          id: "ex_" + Date.now(),
+          startDate: todayStr,
+          endDate: todayStr,
+          scope: "all",
+          reason: ""
+        });
+        renderExcludedDatesEditor();
+      };
+
+      document.getElementById("loadSp27SyllabusBtn").onclick = () => {
+        document.getElementById("setTermStart").value = SPRING_2027_SYLLABUS_DATES.termStartDate;
+        document.getElementById("setTermEnd").value = SPRING_2027_SYLLABUS_DATES.termEndDate;
+        state.editingExcludedDates = JSON.parse(JSON.stringify(SPRING_2027_SYLLABUS_DATES.excludedDates));
+        renderExcludedDatesEditor();
+        showToast("Loaded Spring 2027 syllabus holidays & field trips! Click Save Settings to apply.", "success");
+      };
+
       document.getElementById("saveSettingsBtn").onclick = async () => {
         const c = getCourse();
+        const cleanedEx = state.editingExcludedDates
+          .filter((ex) => ex.startDate)
+          .map((ex) => ({
+            id: ex.id || "ex_" + Date.now(),
+            startDate: ex.startDate,
+            endDate: ex.endDate && ex.endDate >= ex.startDate ? ex.endDate : ex.startDate,
+            scope: ex.scope || "all",
+            reason: (ex.reason || "").trim() || "Holiday / Field Trip"
+          }));
         await patchCurrentCourse({
           code: document.getElementById("setCourseCode").value.trim() || c.code,
           title: document.getElementById("setCourseTitle").value.trim() || c.title,
@@ -5376,10 +5880,13 @@
           lat: Number(document.getElementById("setLat").value) || c.lat,
           lng: Number(document.getElementById("setLng").value) || c.lng,
           radiusMeters: Number(document.getElementById("setRadius").value) || 250,
+          termStartDate: document.getElementById("setTermStart").value || "",
+          termEndDate: document.getElementById("setTermEnd").value || "",
+          excludedDates: cleanedEx,
           schedules: state.editingSchedules
         });
         renderQrCode();
-        showToast("Course, color & schedule settings saved!", "success");
+        showToast("Course, schedule & holiday settings saved!", "success");
       };
 
       // Course Lifecycle buttons
@@ -5445,6 +5952,9 @@
           lng: src?.lng ?? getCourse().lng ?? -86.8277,
           radiusMeters: src?.radiusMeters ?? 250,
           archived: false,
+          termStartDate: "",
+          termEndDate: "",
+          excludedDates: [],
           schedules: src ? JSON.parse(JSON.stringify(src.schedules || [])) : [],
           requireRoomCode: false,
           roomCode: String(Math.floor(1000 + Math.random() * 9000)),
