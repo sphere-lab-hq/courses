@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Soil Courses" />
+  <meta name="apple-mobile-web-app-title" content="SPHERE Courses" />
   <meta id="themeColorMeta" name="theme-color" content="#27351f" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
-  <title>Soil Science Courses — Attendance &amp; Live Quizzes</title>
+  <title>SPHERE Lab Courses — Attendance &amp; Live Quizzes</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
@@ -1166,7 +1166,7 @@
   <div id="installHelpModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 space-y-4 fade-in">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">📲 Install Soil Courses App</h3>
+        <h3 class="text-base font-bold text-slate-900">📲 Install SPHERE Courses App</h3>
         <button id="closeInstallHelpBtn" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
       <div class="space-y-3 text-xs text-slate-700">
@@ -2153,7 +2153,7 @@
       const lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//Soil-Water Research Group//Attendance Hub//EN",
+        "PRODID:-//SPHERE Lab//Courses Hub//EN",
         "CALSCALE:GREGORIAN",
         `X-WR-CALNAME:${escIcs(getCourseShortLabel(c))} Attendance`,
         "X-WR-TIMEZONE:America/Chicago"
@@ -2195,7 +2195,7 @@
         });
 
         lines.push("BEGIN:VEVENT");
-        lines.push(`UID:${c.id}-${sl.id || idx}@soil-water-research-group`);
+        lines.push(`UID:${c.id}-${sl.id || idx}@sphere-lab-hq`);
         lines.push(`DTSTAMP:${stamp}`);
         lines.push(`SUMMARY:${escIcs(`${c.code || "Class"} ${sl.label || sl.type} Attendance Check-In`)}`);
         lines.push(`LOCATION:${escIcs(loc.name)}`);
@@ -7262,7 +7262,7 @@
       window.addEventListener("appinstalled", () => {
         deferredInstallPrompt = null;
         if (btn) btn.classList.add("hidden");
-        showToast("Soil Courses app installed on your home screen!", "success");
+        showToast("SPHERE Courses app installed on your home screen!", "success");
       });
 
       if (btn) {
