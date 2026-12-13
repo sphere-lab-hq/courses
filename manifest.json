@@ -1,7 +1,7 @@
 {
   "name": "Soil Science Courses \u2014 Attendance & Quizzes",
   "short_name": "Soil Courses",
-  "description": "Geofenced classroom attendance, live iClicker polling, and quizzes for Soil Science courses.",
+  "description": "Geofenced classroom attendance, live polling, and quizzes for Soil Science courses.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
