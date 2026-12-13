@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sphere-lab-hq.github.io/sitemap.xml

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Gallery | SPHERE Lab — Dr. Felix Ogunmokun</title>
+  <meta name="description" content="Fieldwork, laboratory experiments, and team photos from the SPHERE Lab." />
+  <link rel="icon" type="image/png" href="images/sphere-logo.png" />
+  <style>
+    :root {
+      --brand-50: 239 246 255; --brand-100: 219 234 254; --brand-200: 191 219 254;
+      --brand-300: 147 197 253; --brand-400: 59 130 246; --brand-500: 14 107 196;
+      --brand-600: 0 83 155; --brand-700: 0 69 130; --brand-800: 0 56 107;
+      --brand-900: 0 45 87; --brand-950: 0 31 63;
+    }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: 'rgb(var(--brand-50) / <alpha-value>)',
+              100: 'rgb(var(--brand-100) / <alpha-value>)',
+              200: 'rgb(var(--brand-200) / <alpha-value>)',
+              300: 'rgb(var(--brand-300) / <alpha-value>)',
+              400: 'rgb(var(--brand-400) / <alpha-value>)',
+              500: 'rgb(var(--brand-500) / <alpha-value>)',
+              600: 'rgb(var(--brand-600) / <alpha-value>)',
+              700: 'rgb(var(--brand-700) / <alpha-value>)',
+              800: 'rgb(var(--brand-800) / <alpha-value>)',
+              900: 'rgb(var(--brand-900) / <alpha-value>)',
+              950: 'rgb(var(--brand-950) / <alpha-value>)',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body data-page="gallery" class="bg-[#FBF4E2] text-slate-800 antialiased min-h-screen flex flex-col">
+  <div id="site-header" class="sticky top-0 z-40"></div>
+  <main class="flex-1">
+
+    <section class="bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white py-12 border-b-4 border-amber-400">
+      <div class="max-w-6xl mx-auto px-4 space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-amber-400">In the Field &amp; Lab</div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold">Photo Gallery</h1>
+        <p class="text-sm sm:text-base text-brand-200 max-w-2xl">
+          Snapshots from SPHERE Lab fieldwork, instrumentation installations, and soil physics laboratory experiments.
+        </p>
+      </div>
+    </section>
+
+    <section class="max-w-6xl mx-auto px-4 py-10 space-y-6">
+      <div class="flex flex-wrap gap-2 text-xs font-semibold">
+        <button data-gf="All" class="gf-btn px-3.5 py-1.5 rounded-xl bg-brand-800 text-white">All</button>
+        <button data-gf="Fieldwork" class="gf-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-brand-50">Fieldwork</button>
+        <button data-gf="Lab" class="gf-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-brand-50">Lab</button>
+        <button data-gf="Equipment" class="gf-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-brand-50">Equipment</button>
+        <button data-gf="Team" class="gf-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-brand-50">Team</button>
+      </div>
+      <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4">
+      <button id="closeLightbox" class="absolute top-4 right-5 text-white text-3xl font-bold hover:text-amber-300" aria-label="Close">×</button>
+      <div class="max-w-4xl w-full space-y-3 text-center">
+        <img id="lightboxImg" src="" alt="" class="max-h-[80vh] mx-auto rounded-xl shadow-2xl object-contain" />
+        <p id="lightboxCaption" class="text-sm text-slate-200 font-medium"></p>
+      </div>
+    </div>
+
+  </main>
+  <div id="site-footer"></div>
+  <script src="assets/data.js"></script>
+  <script src="assets/layout.js"></script>
+  <script>
+  let activeCat = "All";
+  const modal = document.getElementById("lightboxModal");
+  const mImg = document.getElementById("lightboxImg");
+  const mCap = document.getElementById("lightboxCaption");
+
+  function renderGal() {
+    const items = window.SPHERE_DATA.gallery.filter(g => activeCat === "All" || g.category === activeCat);
+    const grid = document.getElementById("galleryGrid");
+    grid.innerHTML = items.map((photo, idx) => `
+      <figure class="bg-white rounded-2xl border border-amber-200/90 ring-1 ring-amber-300/30 overflow-hidden shadow-sm hover:shadow-md transition cursor-pointer group" data-gidx="${idx}">
+        <div class="aspect-[4/3] bg-brand-50 overflow-hidden flex items-center justify-center">
+          <img src="${photo.src}" alt="${photo.caption}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+          <div style="display:none" class="w-full h-full flex-col items-center justify-center text-brand-700 p-4 text-center">
+            <span class="text-3xl">📷</span>
+            <span class="text-xs font-mono mt-1">Upload ${photo.src}</span>
+          </div>
+        </div>
+        <figcaption class="p-4 space-y-1">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-amber-600">${photo.category}</span>
+            <span class="text-slate-400 font-mono">${photo.year}</span>
+          </div>
+          <div class="text-xs text-slate-700 font-medium">${photo.caption}</div>
+        </figcaption>
+      </figure>
+    `).join("");
+
+    grid.querySelectorAll("[data-gidx]").forEach(card => {
+      card.onclick = () => {
+        const p = items[Number(card.dataset.gidx)];
+        mImg.src = p.src; mImg.alt = p.caption; mCap.textContent = p.caption;
+        modal.classList.remove("hidden");
+      };
+    });
+  }
+  document.querySelectorAll(".gf-btn").forEach(btn => {
+    btn.onclick = () => {
+      activeCat = btn.dataset.gf;
+      document.querySelectorAll(".gf-btn").forEach(b => b.className = "gf-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-brand-50");
+      btn.className = "gf-btn px-3.5 py-1.5 rounded-xl bg-brand-800 text-white";
+      renderGal();
+    };
+  });
+  document.getElementById("closeLightbox").onclick = () => modal.classList.add("hidden");
+  modal.onclick = (e) => { if (e.target === modal) modal.classList.add("hidden"); };
+  renderGal();
+</script>
+</body>
+</html>
