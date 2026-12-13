@@ -1431,7 +1431,6 @@
             checkInMode: "gps_or_code",
             roomCodeRotateSeconds: 30,
             requireRoomCode: false,
-            roomCode: "2200",
             testModeGeofence: false,
             overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 },
             activeQuizId: null,
@@ -1455,7 +1454,6 @@
             checkInMode: "gps_or_code",
             roomCodeRotateSeconds: 30,
             requireRoomCode: false,
-            roomCode: "5700",
             testModeGeofence: false,
             overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 },
             activeQuizId: null,
@@ -1494,6 +1492,8 @@
       allAttendance: [],
       allQuizzes: [],
       quizKeys: {},
+      courseCodes: {},
+      hubCodesScrubbed: false,
       allQuizSubmissions: [],
       instructorUnsubs: [],
       activeQuizUnsub: null,
@@ -2300,15 +2300,16 @@
       return 30;
     }
 
-    function isValidRoomCode(enteredRaw, c = getCourse()) {
-      const entered = String(enteredRaw || "").trim().toUpperCase();
-      if (!entered) return false;
-      const current = String(c?.roomCode || "").trim().toUpperCase();
-      if (current && entered === current) return true;
-      const prev = String(c?.prevRoomCode || "").trim().toUpperCase();
-      const prevUntil = Number(c?.prevRoomCodeUntil || 0);
-      if (prev && prevUntil > Date.now() && entered === prev) return true;
-      return false;
+    function getInstructorCodeDoc(courseId = getCourse().id) {
+      return state.courseCodes?.[courseId] || null;
+    }
+
+    function getInstructorCodeUpdatedMs(codeDoc) {
+      if (!codeDoc) return 0;
+      if (codeDoc.updatedAt && typeof codeDoc.updatedAt.toMillis === "function") {
+        return codeDoc.updatedAt.toMillis();
+      }
+      return Number(codeDoc.updatedAtMs || 0);
     }
 
     function generateFourDigitCode(avoidCode = "") {
@@ -2320,21 +2321,54 @@
       return code;
     }
 
+    async function ensurePrivateCourseCode(courseId = getCourse().id, forceNew = false) {
+      if (!state.isInstructor || !db) return;
+      const c = state.hub?.courses?.[courseId] || getCourse();
+      const existing = state.courseCodes?.[courseId];
+      const oldCode = existing?.code || "";
+      const newCode = forceNew || !oldCode ? generateFourDigitCode(oldCode) : oldCode;
+      const rotSec = getCourseRotateSeconds(c);
+      const now = Date.now();
+      state.codeLastRotatedAt = now;
+      await setDoc(doc(db, "codes", courseId), {
+        courseId,
+        code: newCode,
+        prevCode: forceNew ? oldCode : (existing?.prevCode || ""),
+        rotateSeconds: rotSec,
+        updatedAt: serverTimestamp(),
+        updatedAtMs: now
+      });
+      return newCode;
+    }
+
+    async function scrubLegacyRoomCodesFromHub() {
+      if (!state.isInstructor || !db || state.hubCodesScrubbed) return;
+      const courses = state.hub?.courses || {};
+      const cleanup = {};
+      Object.entries(courses).forEach(([cid, c]) => {
+        if (c && ("roomCode" in c || "prevRoomCode" in c || "prevRoomCodeUntil" in c || "roomCodeUpdatedAt" in c)) {
+          cleanup[`courses.${cid}.roomCode`] = deleteField();
+          cleanup[`courses.${cid}.prevRoomCode`] = deleteField();
+          cleanup[`courses.${cid}.prevRoomCodeUntil`] = deleteField();
+          cleanup[`courses.${cid}.roomCodeUpdatedAt`] = deleteField();
+        }
+      });
+      state.hubCodesScrubbed = true;
+      if (Object.keys(cleanup).length > 0) {
+        try {
+          await updateDoc(doc(db, "config", "hub"), cleanup);
+        } catch (e) {
+          console.warn("Legacy roomCode scrub skipped:", e);
+        }
+      }
+    }
+
     async function rotateCourseRoomCodeNow(showNotice = false) {
       if (!state.isInstructor || !db || state.codeRotatingBusy) return;
       state.codeRotatingBusy = true;
       try {
         const c = getCourse();
-        const oldCode = c.roomCode || "";
-        const newCode = generateFourDigitCode(oldCode);
-        const now = Date.now();
-        state.codeLastRotatedAt = now;
-        await patchCurrentCourse({
-          roomCode: newCode,
-          prevRoomCode: oldCode,
-          prevRoomCodeUntil: now + 8000,
-          roomCodeUpdatedAt: now
-        });
+        const newCode = await ensurePrivateCourseCode(c.id, true);
         if (showNotice) showToast(`New room code: ${newCode}`, "success");
       } finally {
         state.codeRotatingBusy = false;
@@ -3320,8 +3354,16 @@
           renderActiveQuizController();
           renderQuizLibrary();
           renderRosterSummary();
+        }),
+        onSnapshot(collection(db, "codes"), (snap) => {
+          const map = {};
+          snap.docs.forEach((d) => (map[d.id] = d.data()));
+          state.courseCodes = map;
+          applyCourseToUi();
+          if (state.codeProjOpen) renderCodeProjectorHeader();
         })
       );
+      scrubLegacyRoomCodesFromHub();
     }
 
     function unsubscribeInstructorData() {
@@ -3375,12 +3417,14 @@
       const shouldAutoRotate = usesCode && rotSec > 0 && !state.codeProjPaused && (state.codeProjOpen || sess.open);
 
       if (shouldAutoRotate) {
-        const lastTs = Number(state.codeLastRotatedAt || c.roomCodeUpdatedAt || 0);
+        const codeDoc = getInstructorCodeDoc(c.id);
+        const docUpdatedMs = getInstructorCodeUpdatedMs(codeDoc);
+        const lastTs = Math.max(Number(state.codeLastRotatedAt || 0), docUpdatedMs);
         const now = Date.now();
-        if (!lastTs || now - lastTs >= rotSec * 1000) {
+        if (!codeDoc || !lastTs || now - lastTs >= rotSec * 1000) {
           rotateCourseRoomCodeNow(false);
         }
-        const elapsed = Math.max(0, now - Number(state.codeLastRotatedAt || c.roomCodeUpdatedAt || now));
+        const elapsed = Math.max(0, now - Math.max(Number(state.codeLastRotatedAt || 0), docUpdatedMs || now));
         const remSec = Math.max(0, Math.ceil((rotSec * 1000 - elapsed) / 1000));
         if (badge) {
           badge.classList.remove("hidden");
@@ -3434,7 +3478,7 @@
       document.getElementById("codeProjModeBadge").textContent = modeLabels[mode] || "Room Code";
       document.getElementById("codeProjCheckedInBadge").textContent = `${checkedCount} / ${roster.length || checkedCount} Checked In`;
       document.getElementById("codeProjSessionTimer").textContent = sess.open ? `Closes in ${formatCountdown(sess.remainingMs)}` : "Closed";
-      document.getElementById("codeProjBigDigits").textContent = c.roomCode || "----";
+      document.getElementById("codeProjBigDigits").textContent = getInstructorCodeDoc(c.id)?.code || "----";
 
       const pauseBtn = document.getElementById("codeProjPauseBtn");
       if (pauseBtn) {
@@ -3566,7 +3610,7 @@
       const rotSel = document.getElementById("rotateIntervalSelect");
       if (rotSel) rotSel.value = String(getCourseRotateSeconds(c));
       const codeDisp = document.getElementById("currentRoomCodeDisplay");
-      codeDisp.textContent = c.roomCode || "----";
+      codeDisp.textContent = getInstructorCodeDoc(c.id)?.code || "----";
       codeDisp.classList.toggle("hidden", ciMode === "gps_only");
       const modeHints = {
         gps_or_code: "Phones pass with 1-tap GPS. Laptops that fail GPS unlock the live rotating code (flagged with distance in Live Feed).",
@@ -4025,13 +4069,24 @@
         const scopedId = `${c.id}__${key}__${state.studentProfile.studentId}`;
         let snap = await getDoc(doc(db, "attendance", scopedId));
         if (!snap.exists() && c.id === LEGACY_COURSE_ID) {
-          snap = await getDoc(doc(db, "attendance", `${key}__${state.studentProfile.studentId}`));
+          try {
+            snap = await getDoc(doc(db, "attendance", `${key}__${state.studentProfile.studentId}`));
+          } catch {}
         }
         if (snap.exists()) state.studentCheckedInMap[mapKey] = snap.data();
         else delete state.studentCheckedInMap[mapKey];
         renderSessionBanner();
       } catch (e) {
-        console.error(e);
+        if (e?.code === "permission-denied") {
+          state.studentCheckedInMap[mapKey] = {
+            sessionLabel: state.activeSession?.label || "Current Session",
+            status: "Present",
+            method: "Recorded on another device"
+          };
+          renderSessionBanner();
+        } else {
+          console.error(e);
+        }
       }
     }
 
@@ -4060,20 +4115,24 @@
 
       try {
         const docId = `${c.id}__${studentId}`;
-        let ref = doc(db, "roster", docId);
-        let snap = await getDoc(ref);
+        const ref = doc(db, "roster", docId);
+        let snap = null;
+        let existsOnOtherDevice = false;
 
-        // Also check legacy single-course roster doc ID so students can never be registered twice in AGSC 2200
-        if (!snap.exists() && c.id === LEGACY_COURSE_ID) {
-          const legacyRef = doc(db, "roster", studentId);
-          const legacySnap = await getDoc(legacyRef);
-          if (legacySnap.exists()) {
-            ref = legacyRef;
-            snap = legacySnap;
+        try {
+          snap = await getDoc(ref);
+        } catch (readErr) {
+          if (readErr?.code === "permission-denied") {
+            existsOnOtherDevice = true;
+          } else {
+            throw readErr;
           }
         }
 
-        if (!snap.exists()) {
+        if (existsOnOtherDevice) {
+          saveLocalProfileForCourse(c.id, { studentId, name, email });
+          showToast("Welcome back! Profile linked on this device.", "info");
+        } else if (!snap.exists()) {
           await setDoc(ref, {
             courseId: c.id,
             studentId,
@@ -4127,10 +4186,10 @@
       const enteredCode = (codeInput?.value || "").trim().toUpperCase();
       const targetLoc = sess.location || getActiveLocation(c);
 
-      // Modes that strictly require the live code up front
+      // Modes that strictly require a code up front (verified server-side by Firestore Security Rules)
       if (mode === "gps_and_code" || mode === "code_only") {
-        if (!isValidRoomCode(enteredCode, c)) {
-          showToast("Incorrect or expired room code. Check the live code on the projector.", "error");
+        if (!enteredCode) {
+          showToast("Enter the live 4-digit room code shown on the projector.", "warn");
           if (codeInput) codeInput.focus();
           return;
         }
@@ -4149,9 +4208,6 @@
           geo = { ok: true, distanceMeters: null, lat: null, lng: null, targetName: targetLoc.name, targetRadius: targetLoc.radiusMeters, simulated: false };
           method = "Room Code";
         } else if (mode === "gps_or_code" && state.studentGpsFallbackUnlocked && enteredCode) {
-          if (!isValidRoomCode(enteredCode, c)) {
-            throw new Error("Incorrect or expired room code. Check the live code on the classroom screen.");
-          }
           const prevGeo = state.studentLastGeoAttempt;
           geo = prevGeo || { ok: false, distanceMeters: null, lat: null, lng: null, targetName: targetLoc.name, targetRadius: targetLoc.radiusMeters, simulated: false };
           method = "Room Code (GPS Fallback)";
@@ -4189,29 +4245,35 @@
         const recordId = `${c.id}__${sess.sessionKey}__${studentId}`;
         const attRef = doc(db, "attendance", recordId);
 
-        const existingAtt = await getDoc(attRef);
-        if (existingAtt.exists()) {
-          state.studentCheckedInMap[`${c.id}__${sess.sessionKey}`] = existingAtt.data();
-          renderSessionBanner();
-          showToast("You are already checked in for this session!", "info");
-          return;
+        try {
+          const existingAtt = await getDoc(attRef);
+          if (existingAtt.exists()) {
+            state.studentCheckedInMap[`${c.id}__${sess.sessionKey}`] = existingAtt.data();
+            renderSessionBanner();
+            showToast("You are already checked in for this session!", "info");
+            return;
+          }
+        } catch (attReadErr) {
+          if (attReadErr?.code === "permission-denied") {
+            showToast("This Student ID is already checked in for this session.", "info");
+            return;
+          }
+          throw attReadErr;
         }
 
         const lockId = `${c.id}__${sess.sessionKey}__${state.deviceId}`;
         const lockRef = doc(db, "device_locks", lockId);
-        const lockSnap = await getDoc(lockRef);
+        let lockSnap = null;
+        try {
+          lockSnap = await getDoc(lockRef);
+        } catch (lockReadErr) {
+          if (lockReadErr?.code === "permission-denied") {
+            throw new Error("This device was already used to check in another student for this session.");
+          }
+          throw lockReadErr;
+        }
         if (lockSnap.exists() && lockSnap.data().studentId !== studentId) {
           throw new Error("This device was already used to check in another student for this session.");
-        }
-        if (!lockSnap.exists()) {
-          await setDoc(lockRef, {
-            courseId: c.id,
-            sessionKey: sess.sessionKey,
-            deviceId: state.deviceId,
-            studentId,
-            uid: state.user.uid,
-            createdAt: serverTimestamp()
-          });
         }
 
         const record = {
@@ -4231,11 +4293,34 @@
           deviceId: state.deviceId,
           status: "Present",
           method,
+          submittedCode: enteredCode || "",
           timestamp: Date.now(),
           createdAt: serverTimestamp()
         };
 
-        await setDoc(attRef, record);
+        try {
+          await setDoc(attRef, record);
+        } catch (writeErr) {
+          if (writeErr?.code === "permission-denied") {
+            if (mode === "gps_and_code" || mode === "code_only" || method === "Room Code (GPS Fallback)") {
+              if (codeInput) codeInput.focus();
+              throw new Error("Incorrect or expired room code. Check the live code on the classroom projector and try again.");
+            }
+            throw new Error("Check-in was rejected by the server. Please refresh and try again.");
+          }
+          throw writeErr;
+        }
+
+        if (!lockSnap.exists()) {
+          await setDoc(lockRef, {
+            courseId: c.id,
+            sessionKey: sess.sessionKey,
+            deviceId: state.deviceId,
+            studentId,
+            uid: state.user.uid,
+            createdAt: serverTimestamp()
+          }).catch(() => {});
+        }
         state.studentCheckedInMap[`${c.id}__${sess.sessionKey}`] = record;
         state.studentGpsFallbackUnlocked = false;
         state.studentLastGeoAttempt = null;
@@ -6435,20 +6520,21 @@
       document.getElementById("checkInModeSelect").onchange = async (e) => {
         const mode = e.target.value;
         const c = getCourse();
-        const code = c.roomCode || generateFourDigitCode();
         state.studentGpsFallbackUnlocked = false;
         await patchCurrentCourse({
           checkInMode: mode,
-          requireRoomCode: mode === "gps_and_code" || mode === "code_only",
-          roomCode: code
+          requireRoomCode: mode === "gps_and_code" || mode === "code_only"
         });
+        if (mode !== "gps_only") await ensurePrivateCourseCode(c.id, false);
         showToast("Attendance verification mode updated!", "success");
       };
 
       document.getElementById("rotateIntervalSelect").onchange = async (e) => {
         const secs = Number(e.target.value) || 0;
+        const c = getCourse();
         state.codeLastRotatedAt = Date.now();
         await patchCurrentCourse({ roomCodeRotateSeconds: secs });
+        await ensurePrivateCourseCode(c.id, false);
         showToast(secs > 0 ? `Room code will auto-rotate every ${secs} seconds.` : "Room code set to manual rotation.", "info");
       };
 
@@ -6456,7 +6542,7 @@
 
       document.getElementById("openCodeProjectorBtn").onclick = async () => {
         const c = getCourse();
-        if (!c.roomCode) await rotateCourseRoomCodeNow(false);
+        if (!getInstructorCodeDoc(c.id)?.code) await rotateCourseRoomCodeNow(false);
         state.codeProjOpen = true;
         state.codeProjPaused = false;
         state.codeLastRotatedAt = Date.now();
@@ -7180,8 +7266,9 @@
           termEndDate: "",
           excludedDates: [],
           schedules: src ? JSON.parse(JSON.stringify(src.schedules || [])) : [],
+          checkInMode: "gps_or_code",
+          roomCodeRotateSeconds: 30,
           requireRoomCode: false,
-          roomCode: String(Math.floor(1000 + Math.random() * 9000)),
           testModeGeofence: false,
           overrideSession: { active: false, type: "lecture", label: "", sessionKey: "", expiresAt: 0 },
           activeQuizId: null,
