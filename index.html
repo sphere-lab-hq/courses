@@ -208,9 +208,12 @@
           </div>
 
           <div id="roomCodeInputWrap" class="hidden mb-4">
-            <label class="block text-sm font-medium text-slate-700 mb-1">4-Digit Room Code (from projector)</label>
-            <input id="studentRoomCode" type="text" maxlength="8" placeholder="Enter code"
-              class="w-full sm:w-48 rounded-xl border border-slate-300 px-3.5 py-2.5 text-center font-mono text-lg tracking-widest uppercase focus:ring-2 focus:ring-soil-500 outline-none" />
+            <div id="roomCodeFallbackAlert" class="hidden mb-2.5 text-xs bg-amber-50 text-amber-900 border border-amber-200 rounded-xl px-3 py-2 font-medium">
+              💻 GPS could not verify your classroom location (common on laptops). Enter the live 4-digit code shown on the classroom screen to check in.
+            </div>
+            <label id="roomCodeInputLabel" class="block text-sm font-medium text-slate-700 mb-1">Live 4-Digit Room Code (from projector)</label>
+            <input id="studentRoomCode" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="Enter 4-digit code"
+              class="w-full sm:w-52 rounded-xl border-2 border-slate-300 px-3.5 py-2.5 text-center font-mono text-lg tracking-widest uppercase focus:ring-2 focus:ring-soil-500 focus:border-soil-500 outline-none" />
           </div>
 
           <div id="attendanceAlreadyBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-emerald-900">
@@ -420,22 +423,46 @@
             </button>
           </div>
 
-          <!-- Optional Room Code & Quick Reminder Email Bar -->
-          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
-                <input id="toggleRoomCode" type="checkbox" class="rounded border-slate-300 text-soil-700 focus:ring-soil-500 w-4 h-4" />
-                Require 4-digit Room Code
-              </label>
-              <span id="currentRoomCodeDisplay" class="hidden font-mono font-bold text-lg tracking-widest bg-amber-100 text-amber-900 px-3 py-0.5 rounded-lg border border-amber-300">----</span>
+          <!-- Verification Mode, Rotating Room Code & Quick Reminder Bar -->
+          <div class="pt-4 border-t border-slate-100 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-5">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Attendance Verification Mode</label>
+                <select id="checkInModeSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-800">
+                  <option value="gps_or_code">📍 GPS + Code Fallback (Best for Phones &amp; Laptops)</option>
+                  <option value="gps_and_code">🔒 Strict GPS + Rotating Code (Anti-Text &amp; Anti-Spoof)</option>
+                  <option value="gps_only">📍 GPS Only (No Room Code)</option>
+                  <option value="code_only">🔑 Rotating Code Only (Zero GPS Friction)</option>
+                </select>
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Auto-Rotate Speed (Anti-Texting)</label>
+                <select id="rotateIntervalSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
+                  <option value="0">Manual (Static until changed)</option>
+                  <option value="20">Every 20 sec (Strict)</option>
+                  <option value="30" selected>Every 30 sec (Recommended)</option>
+                  <option value="45">Every 45 sec</option>
+                  <option value="60">Every 60 sec</option>
+                </select>
+              </div>
+              <div class="md:col-span-4 flex flex-wrap items-center justify-end gap-2">
+                <span id="currentRoomCodeDisplay" class="font-mono font-black text-lg tracking-widest bg-amber-100 text-amber-950 px-3 py-1 rounded-xl border border-amber-300">----</span>
+                <span id="roomCodeRotateCountdown" class="hidden text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">↻ 30s</span>
+                <button id="openCodeProjectorBtn" type="button" class="text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl shadow-sm transition">
+                  🖥️ Project Code
+                </button>
+              </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button id="emailClassReminderBtn" type="button" class="text-xs font-semibold text-sky-800 hover:text-sky-950 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1.5 rounded-lg">
-                ✉️ Email Class Reminder
-              </button>
-              <button id="regenRoomCodeBtn" class="text-xs font-semibold text-soil-700 hover:text-soil-900 bg-soil-50 hover:bg-soil-100 border border-soil-200 px-3 py-1.5 rounded-lg">
-                Generate New Code
-              </button>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span id="checkInModeHint" class="text-slate-500">Phones pass with GPS; laptops that fail GPS can enter the live rotating code (flagged in feed below with distance).</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="emailClassReminderBtn" type="button" class="text-xs font-semibold text-sky-800 hover:text-sky-950 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1.5 rounded-lg">
+                  ✉️ Email Class Reminder
+                </button>
+                <button id="regenRoomCodeBtn" type="button" class="text-xs font-semibold text-soil-700 hover:text-soil-900 bg-soil-50 hover:bg-soil-100 border border-soil-200 px-3 py-1.5 rounded-lg">
+                  ↻ New Code Now
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1164,6 +1191,63 @@
     </div>
   </div>
 
+  <!-- ======================= ATTENDANCE CODE PROJECTOR OVERLAY ======================= -->
+  <div id="codeProjectorOverlay" class="hidden projector-overlay p-6 sm:p-10">
+    <div class="max-w-4xl mx-auto space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-700 pb-4">
+        <div>
+          <div id="codeProjCourseTag" class="text-xs uppercase tracking-widest text-emerald-400 font-bold">Live Attendance Check-In</div>
+          <h2 id="codeProjSessionTitle" class="text-2xl sm:text-3xl font-bold mt-1">--</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="codeProjToggleQrBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-600">
+            📱 Toggle Join QR
+          </button>
+          <button id="closeCodeProjectorBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl text-sm font-semibold border border-slate-600">
+            ✕ Exit Projector
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div id="codeProjMainCol" class="md:col-span-12 bg-slate-800/80 border border-slate-700 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-center gap-3 text-sm">
+            <span id="codeProjModeBadge" class="px-3.5 py-1 rounded-full font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Live Rotating Code</span>
+            <span id="codeProjCheckedInBadge" class="px-3.5 py-1 rounded-full font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">0 / 0 Checked In</span>
+            <span id="codeProjSessionTimer" class="px-3.5 py-1 rounded-full font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">--:--</span>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs uppercase tracking-[0.25em] text-slate-400 font-bold">Current Room Code</div>
+            <div id="codeProjBigDigits" class="text-7xl sm:text-9xl font-mono font-black tracking-[0.22em] text-amber-300 drop-shadow-lg select-all">----</div>
+          </div>
+
+          <div id="codeProjProgressWrap" class="max-w-lg mx-auto space-y-2">
+            <div class="w-full h-3 bg-slate-700 rounded-full overflow-hidden">
+              <div id="codeProjProgressBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+            </div>
+            <div id="codeProjRotateMsg" class="text-sm font-mono text-slate-300">Auto-rotating every 30s (8s grace overlap so typing never gets cut off)</div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <button id="codeProjPauseBtn" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl">
+              ⏸ Pause Rotation
+            </button>
+            <button id="codeProjRotateNowBtn" type="button" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-4 py-2.5 rounded-xl">
+              ↻ Rotate Code Now
+            </button>
+          </div>
+        </div>
+
+        <div id="codeProjQrCol" class="hidden md:col-span-4 bg-white text-slate-900 rounded-3xl p-6 text-center space-y-3 shadow-2xl border-2 border-emerald-400">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Scan to Open App</div>
+          <div id="codeProjQrBox" class="flex items-center justify-center"></div>
+          <div id="codeProjUrlText" class="text-[11px] font-mono text-slate-500 break-all">--</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================= PROJECTOR FULLSCREEN OVERLAY ======================= -->
   <div id="projectorOverlay" class="hidden projector-overlay p-6 sm:p-10">
     <div class="max-w-5xl mx-auto space-y-6">
@@ -1344,6 +1428,8 @@
               { id: "sch_2200_lec", type: "lecture", label: "Lecture", days: ["Mon", "Wed", "Fri"], startTime: "09:10", endTime: "10:05", graceMinutes: 10 },
               { id: "sch_2200_lab", type: "lab", label: "Lab", days: ["Mon"], startTime: "14:20", endTime: "17:20", graceMinutes: 15, useCustomLocation: true, locationName: "Lawson Hall 201", lat: 36.167800, lng: -86.827700, radiusMeters: 250 }
             ],
+            checkInMode: "gps_or_code",
+            roomCodeRotateSeconds: 30,
             requireRoomCode: false,
             roomCode: "2200",
             testModeGeofence: false,
@@ -1366,6 +1452,8 @@
             schedules: [
               { id: "sch_5700_lec", type: "lecture", label: "Lecture", days: ["Tue", "Thu"], startTime: "10:00", endTime: "11:25", graceMinutes: 10 }
             ],
+            checkInMode: "gps_or_code",
+            roomCodeRotateSeconds: 30,
             requireRoomCode: false,
             roomCode: "5700",
             testModeGeofence: false,
@@ -1432,7 +1520,14 @@
       wcShowProjQr: false,
       wcHideLive: false,
       wcHiddenWords: {},
-      wcPrevCounts: {}
+      wcPrevCounts: {},
+      studentGpsFallbackUnlocked: false,
+      studentLastGeoAttempt: null,
+      codeProjOpen: false,
+      codeProjPaused: false,
+      codeProjShowQr: false,
+      codeLastRotatedAt: 0,
+      codeRotatingBusy: false
     };
 
     let app, auth, db;
@@ -2191,6 +2286,61 @@
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function getCourseCheckInMode(c = getCourse()) {
+      if (c?.checkInMode && ["gps_only", "gps_or_code", "gps_and_code", "code_only"].includes(c.checkInMode)) {
+        return c.checkInMode;
+      }
+      return c?.requireRoomCode ? "gps_and_code" : "gps_or_code";
+    }
+
+    function getCourseRotateSeconds(c = getCourse()) {
+      if (c?.roomCodeRotateSeconds !== undefined && c?.roomCodeRotateSeconds !== null) {
+        return Number(c.roomCodeRotateSeconds) || 0;
+      }
+      return 30;
+    }
+
+    function isValidRoomCode(enteredRaw, c = getCourse()) {
+      const entered = String(enteredRaw || "").trim().toUpperCase();
+      if (!entered) return false;
+      const current = String(c?.roomCode || "").trim().toUpperCase();
+      if (current && entered === current) return true;
+      const prev = String(c?.prevRoomCode || "").trim().toUpperCase();
+      const prevUntil = Number(c?.prevRoomCodeUntil || 0);
+      if (prev && prevUntil > Date.now() && entered === prev) return true;
+      return false;
+    }
+
+    function generateFourDigitCode(avoidCode = "") {
+      let code = "";
+      for (let tries = 0; tries < 10; tries++) {
+        code = String(Math.floor(1000 + Math.random() * 9000));
+        if (code !== String(avoidCode || "")) break;
+      }
+      return code;
+    }
+
+    async function rotateCourseRoomCodeNow(showNotice = false) {
+      if (!state.isInstructor || !db || state.codeRotatingBusy) return;
+      state.codeRotatingBusy = true;
+      try {
+        const c = getCourse();
+        const oldCode = c.roomCode || "";
+        const newCode = generateFourDigitCode(oldCode);
+        const now = Date.now();
+        state.codeLastRotatedAt = now;
+        await patchCurrentCourse({
+          roomCode: newCode,
+          prevRoomCode: oldCode,
+          prevRoomCodeUntil: now + 8000,
+          roomCodeUpdatedAt: now
+        });
+        if (showNotice) showToast(`New room code: ${newCode}`, "success");
+      } finally {
+        state.codeRotatingBusy = false;
+      }
+    }
+
     function verifyGeofence(customTarget = null) {
       const c = getCourse();
       const target = customTarget || getActiveLocation(c);
@@ -2199,6 +2349,7 @@
           resolve({
             ok: true,
             distanceMeters: 0,
+            accuracy: 0,
             lat: target.lat,
             lng: target.lng,
             targetName: target.name,
@@ -2211,31 +2362,47 @@
           reject(new Error("GPS / Geolocation is not supported on this browser."));
           return;
         }
+
+        const buildResult = (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          const dist = Math.round(haversineMeters(latitude, longitude, Number(target.lat), Number(target.lng)));
+          const maxR = Number(target.radiusMeters) || 250;
+          return {
+            ok: dist <= maxR,
+            distanceMeters: dist,
+            accuracy: Math.round(accuracy || 0),
+            lat: latitude,
+            lng: longitude,
+            targetName: target.name,
+            targetRadius: maxR,
+            simulated: false
+          };
+        };
+
+        const mapError = (err) => {
+          const msgs = {
+            1: "Location permission denied. Enable location access for this site in your browser settings.",
+            2: "Unable to determine GPS position on this device.",
+            3: "GPS request timed out on this device."
+          };
+          return new Error(msgs[err.code] || "Location check failed.");
+        };
+
+        // Stage 1: Crisp GPS (8s timeout) -> Stage 2: Fast Wi-Fi/network fallback for laptops if Stage 1 times out or fails
         navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const { latitude, longitude, accuracy } = pos.coords;
-            const dist = Math.round(haversineMeters(latitude, longitude, Number(target.lat), Number(target.lng)));
-            const maxR = Number(target.radiusMeters) || 250;
-            resolve({
-              ok: dist <= maxR,
-              distanceMeters: dist,
-              accuracy: Math.round(accuracy || 0),
-              lat: latitude,
-              lng: longitude,
-              targetName: target.name,
-              targetRadius: maxR,
-              simulated: false
-            });
-          },
+          (pos) => resolve(buildResult(pos)),
           (err) => {
-            const msgs = {
-              1: "Location permission denied. Enable location access for this site in your browser settings.",
-              2: "Unable to determine GPS position. Move near a window or turn on High Accuracy location.",
-              3: "GPS request timed out. Please tap again."
-            };
-            reject(new Error(msgs[err.code] || "Location check failed."));
+            if (err.code === 2 || err.code === 3) {
+              navigator.geolocation.getCurrentPosition(
+                (pos2) => resolve(buildResult(pos2)),
+                (err2) => reject(mapError(err2)),
+                { enableHighAccuracy: false, timeout: 7000, maximumAge: 60000 }
+              );
+            } else {
+              reject(mapError(err));
+            }
           },
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
         );
       });
     }
@@ -2375,8 +2542,7 @@
 
     function parseWordCloudEntries(rawVal) {
       return String(rawVal ?? "")
-        .split(/\s*\|\s*|?
-/)
+        .split(/\s*\|\s*|\r?\n/)
         .map((s) => s.trim())
         .filter(Boolean);
     }
@@ -3184,6 +3350,7 @@
 
         renderSessionBanner();
         renderInstructorLiveHeader();
+        tickRoomCodeRotationAndProjector();
         if (state.activeQuiz && (state.activeQuiz.timerEndsAt || state.activeQuiz.closesAt)) {
           renderStudentQuizTimerOnly();
           renderProjectorTimerOnly();
@@ -3196,6 +3363,95 @@
     // =========================================================================
     // VIEW SWITCHING & COURSE UI SYNC
     // =========================================================================
+    function tickRoomCodeRotationAndProjector() {
+      if (!state.isInstructor) return;
+      const c = getCourse();
+      const mode = getCourseCheckInMode(c);
+      const rotSec = getCourseRotateSeconds(c);
+      const sess = state.activeSession || computeActiveSession(c);
+      const usesCode = mode !== "gps_only";
+
+      const badge = document.getElementById("roomCodeRotateCountdown");
+      const shouldAutoRotate = usesCode && rotSec > 0 && !state.codeProjPaused && (state.codeProjOpen || sess.open);
+
+      if (shouldAutoRotate) {
+        const lastTs = Number(state.codeLastRotatedAt || c.roomCodeUpdatedAt || 0);
+        const now = Date.now();
+        if (!lastTs || now - lastTs >= rotSec * 1000) {
+          rotateCourseRoomCodeNow(false);
+        }
+        const elapsed = Math.max(0, now - Number(state.codeLastRotatedAt || c.roomCodeUpdatedAt || now));
+        const remSec = Math.max(0, Math.ceil((rotSec * 1000 - elapsed) / 1000));
+        if (badge) {
+          badge.classList.remove("hidden");
+          badge.textContent = `↻ ${remSec}s`;
+        }
+        if (state.codeProjOpen) {
+          const pct = Math.max(0, Math.min(100, ((rotSec * 1000 - elapsed) / (rotSec * 1000)) * 100));
+          const bar = document.getElementById("codeProjProgressBar");
+          if (bar) bar.style.width = `${pct}%`;
+          const msg = document.getElementById("codeProjRotateMsg");
+          if (msg) msg.textContent = `Next code in ${remSec}s • 8s grace overlap so students typing never get cut off`;
+        }
+      } else {
+        if (badge) badge.classList.add("hidden");
+        if (state.codeProjOpen) {
+          const bar = document.getElementById("codeProjProgressBar");
+          if (bar) bar.style.width = "100%";
+          const msg = document.getElementById("codeProjRotateMsg");
+          if (msg) {
+            msg.textContent = rotSec === 0
+              ? "Manual mode — click Rotate Code Now whenever you want a fresh code."
+              : state.codeProjPaused
+              ? "Rotation paused — click Resume Rotation to continue auto-cycling."
+              : "Auto-rotation starts automatically whenever attendance is open or while this projector is active.";
+          }
+        }
+      }
+
+      if (state.codeProjOpen) {
+        renderCodeProjectorHeader();
+      }
+    }
+
+    function renderCodeProjectorHeader() {
+      const c = getCourse();
+      const mode = getCourseCheckInMode(c);
+      const sess = state.activeSession || computeActiveSession(c);
+      const roster = getCurrentRoster();
+      const attendance = getCurrentAttendance();
+      const targetKey = sess.sessionKey || (attendance[0]?.sessionKey || null);
+      const checkedCount = targetKey ? attendance.filter((a) => a.sessionKey === targetKey).length : 0;
+
+      const modeLabels = {
+        gps_or_code: "GPS + Code Fallback",
+        gps_and_code: "Strict GPS + Rotating Code",
+        gps_only: "GPS Only",
+        code_only: "Rotating Code Only"
+      };
+      document.getElementById("codeProjCourseTag").textContent = `${getCourseShortLabel(c)} • Live Attendance`;
+      document.getElementById("codeProjSessionTitle").textContent = sess.open ? `${sess.label} — ${sess.location?.name || c.locationName}` : "Attendance Window Closed (Ready)";
+      document.getElementById("codeProjModeBadge").textContent = modeLabels[mode] || "Room Code";
+      document.getElementById("codeProjCheckedInBadge").textContent = `${checkedCount} / ${roster.length || checkedCount} Checked In`;
+      document.getElementById("codeProjSessionTimer").textContent = sess.open ? `Closes in ${formatCountdown(sess.remainingMs)}` : "Closed";
+      document.getElementById("codeProjBigDigits").textContent = c.roomCode || "----";
+
+      const pauseBtn = document.getElementById("codeProjPauseBtn");
+      if (pauseBtn) {
+        pauseBtn.textContent = state.codeProjPaused ? "▶ Resume Rotation" : "⏸ Pause Rotation";
+      }
+
+      const qrCol = document.getElementById("codeProjQrCol");
+      const mainCol = document.getElementById("codeProjMainCol");
+      if (state.codeProjShowQr) {
+        qrCol.classList.remove("hidden");
+        mainCol.className = "md:col-span-8 bg-slate-800/80 border border-slate-700 rounded-3xl p-8 sm:p-10 text-center space-y-6 shadow-2xl";
+      } else {
+        qrCol.classList.add("hidden");
+        mainCol.className = "md:col-span-12 bg-slate-800/80 border border-slate-700 rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-2xl";
+      }
+    }
+
     function showView(view) {
       state.currentView = view;
       const stuBtn = document.getElementById("navStudentBtn");
@@ -3256,8 +3512,15 @@
         (upcomingEx.length ? `<div class="text-[11px] text-slate-500"><strong>Upcoming Holidays / Field Trips (no auto check-in):</strong> ${escapeHtml(upcomingEx.join("  •  "))}</div>` : "");
       syncBrowserAlertsButton();
 
+      const ciMode = getCourseCheckInMode(c);
+      const showCodeInput = ciMode === "gps_and_code" || ciMode === "code_only" || (ciMode === "gps_or_code" && state.studentGpsFallbackUnlocked);
       document.getElementById("studentTestModeNotice").classList.toggle("hidden", !c.testModeGeofence);
-      document.getElementById("roomCodeInputWrap").classList.toggle("hidden", !c.requireRoomCode);
+      document.getElementById("roomCodeInputWrap").classList.toggle("hidden", !showCodeInput);
+      document.getElementById("roomCodeFallbackAlert").classList.toggle("hidden", !(ciMode === "gps_or_code" && state.studentGpsFallbackUnlocked));
+      document.getElementById("roomCodeInputLabel").textContent =
+        ciMode === "gps_or_code"
+          ? "Fallback 4-Digit Room Code (from classroom screen)"
+          : "Live 4-Digit Room Code (from projector)";
       document.getElementById("studentArchivedNotice").classList.toggle("hidden", !c.archived);
 
       // Student course switcher (only non-archived courses; if currently viewing archived, include it too)
@@ -3298,10 +3561,21 @@
 
       // Instructor live controls
       document.getElementById("toggleTestMode").checked = Boolean(c.testModeGeofence);
-      document.getElementById("toggleRoomCode").checked = Boolean(c.requireRoomCode);
+      const modeSel = document.getElementById("checkInModeSelect");
+      if (modeSel) modeSel.value = ciMode;
+      const rotSel = document.getElementById("rotateIntervalSelect");
+      if (rotSel) rotSel.value = String(getCourseRotateSeconds(c));
       const codeDisp = document.getElementById("currentRoomCodeDisplay");
       codeDisp.textContent = c.roomCode || "----";
-      codeDisp.classList.toggle("hidden", !c.requireRoomCode);
+      codeDisp.classList.toggle("hidden", ciMode === "gps_only");
+      const modeHints = {
+        gps_or_code: "Phones pass with 1-tap GPS. Laptops that fail GPS unlock the live rotating code (flagged with distance in Live Feed).",
+        gps_and_code: "Students must pass BOTH the GPS geo-wall AND the live rotating code — stops texting codes and GPS spoofing.",
+        gps_only: "Classic GPS geo-wall check with automatic fast Wi-Fi retry for laptops. No room code required.",
+        code_only: "Zero GPS prompts — students enter the live rotating code on your projector (set to 20s–30s to block texting)."
+      };
+      const hintEl = document.getElementById("checkInModeHint");
+      if (hintEl) hintEl.textContent = modeHints[ciMode] || "";
 
       const isOver = Boolean(c.overrideSession && c.overrideSession.active && c.overrideSession.expiresAt > Date.now());
       document.getElementById("closeOverrideBtn").classList.toggle("hidden", !isOver);
@@ -3655,9 +3929,21 @@
 
       const activeLoc = sess.location || getActiveLocation(c);
       document.getElementById("headerLocation").textContent = activeLoc.name;
-      document.getElementById("geoRadiusBadge").textContent = `${activeLoc.radiusMeters} m radius • ${activeLoc.name}`;
+      const ciModeBanner = getCourseCheckInMode(c);
+      document.getElementById("geoRadiusBadge").textContent =
+        ciModeBanner === "code_only"
+          ? `🔑 Live Code • ${activeLoc.name}`
+          : ciModeBanner === "gps_and_code"
+          ? `🔒 ${activeLoc.radiusMeters} m + Code • ${activeLoc.name}`
+          : `${activeLoc.radiusMeters} m radius • ${activeLoc.name}`;
       document.getElementById("gpsStatusMsg").textContent =
-        `Your browser will verify that you are within ${activeLoc.radiusMeters} m of ${activeLoc.name}.`;
+        ciModeBanner === "code_only"
+          ? `Enter the live 4-digit code shown on the ${activeLoc.name} projector to check in.`
+          : ciModeBanner === "gps_and_code"
+          ? `Requires both the live room code and being within ${activeLoc.radiusMeters} m of ${activeLoc.name}.`
+          : ciModeBanner === "gps_or_code"
+          ? `Verifies you are within ${activeLoc.radiusMeters} m of ${activeLoc.name} (automatic Room Code fallback if laptop GPS fails).`
+          : `Your browser will verify that you are within ${activeLoc.radiusMeters} m of ${activeLoc.name}.`;
 
       if (sess.open) {
         card.className = "rounded-2xl p-5 border border-emerald-300 shadow-sm bg-emerald-50/70";
@@ -3698,7 +3984,7 @@
       if (alreadyRec) {
         const t = alreadyRec.timestamp ? new Date(alreadyRec.timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
         document.getElementById("attendanceAlreadyMeta").textContent =
-          `${alreadyRec.sessionLabel || sess.label} • Recorded at ${t} (${alreadyRec.distanceMeters ?? 0} m from ${alreadyRec.locationName || activeLoc.name})`;
+          `${alreadyRec.sessionLabel || sess.label} • Recorded at ${t} (${alreadyRec.distanceMeters !== null && alreadyRec.distanceMeters !== undefined ? `${alreadyRec.distanceMeters} m from ` : ""}${alreadyRec.locationName || activeLoc.name}${alreadyRec.method ? ` • ${alreadyRec.method}` : ""})`;
       }
     }
 
@@ -3836,11 +4122,16 @@
         return;
       }
 
-      if (c.requireRoomCode) {
-        const entered = document.getElementById("studentRoomCode").value.trim().toUpperCase();
-        const expected = String(c.roomCode || "").trim().toUpperCase();
-        if (!entered || entered !== expected) {
-          showToast("Incorrect room code. Check the code on the projector.", "error");
+      const mode = getCourseCheckInMode(c);
+      const codeInput = document.getElementById("studentRoomCode");
+      const enteredCode = (codeInput?.value || "").trim().toUpperCase();
+      const targetLoc = sess.location || getActiveLocation(c);
+
+      // Modes that strictly require the live code up front
+      if (mode === "gps_and_code" || mode === "code_only") {
+        if (!isValidRoomCode(enteredCode, c)) {
+          showToast("Incorrect or expired room code. Check the live code on the projector.", "error");
+          if (codeInput) codeInput.focus();
           return;
         }
       }
@@ -3848,15 +4139,50 @@
       const btn = document.getElementById("checkInBtn");
       const btnText = document.getElementById("checkInBtnText");
       btn.disabled = true;
-      btnText.textContent = "Verifying GPS location...";
+      btnText.textContent = mode === "code_only" ? "Verifying room code..." : "Verifying location...";
 
       try {
-        const targetLoc = sess.location || getActiveLocation(c);
-        const geo = await verifyGeofence(targetLoc);
-        if (!geo.ok) {
-          throw new Error(
-            `Outside geo-wall: you are ${geo.distanceMeters} m from ${geo.targetName} (limit: ${geo.targetRadius} m).`
-          );
+        let geo = null;
+        let method = "GPS";
+
+        if (mode === "code_only") {
+          geo = { ok: true, distanceMeters: null, lat: null, lng: null, targetName: targetLoc.name, targetRadius: targetLoc.radiusMeters, simulated: false };
+          method = "Room Code";
+        } else if (mode === "gps_or_code" && state.studentGpsFallbackUnlocked && enteredCode) {
+          if (!isValidRoomCode(enteredCode, c)) {
+            throw new Error("Incorrect or expired room code. Check the live code on the classroom screen.");
+          }
+          const prevGeo = state.studentLastGeoAttempt;
+          geo = prevGeo || { ok: false, distanceMeters: null, lat: null, lng: null, targetName: targetLoc.name, targetRadius: targetLoc.radiusMeters, simulated: false };
+          method = "Room Code (GPS Fallback)";
+        } else {
+          try {
+            geo = await verifyGeofence(targetLoc);
+            state.studentLastGeoAttempt = geo;
+            if (!geo.ok) {
+              if (mode === "gps_or_code") {
+                state.studentGpsFallbackUnlocked = true;
+                applyCourseToUi();
+                if (codeInput) codeInput.focus();
+                throw new Error(
+                  `Location read ${geo.distanceMeters} m from ${geo.targetName} (limit ${geo.targetRadius} m). On a laptop? Enter the live 4-digit Room Code above.`
+                );
+              }
+              throw new Error(
+                `Outside geo-wall: you are ${geo.distanceMeters} m from ${geo.targetName} (limit: ${geo.targetRadius} m).`
+              );
+            }
+            method = geo.simulated ? "Test Mode" : mode === "gps_and_code" ? "GPS + Code" : "GPS";
+          } catch (geoErr) {
+            if (mode === "gps_or_code" && !state.studentGpsFallbackUnlocked) {
+              state.studentGpsFallbackUnlocked = true;
+              state.studentLastGeoAttempt = null;
+              applyCourseToUi();
+              if (codeInput) codeInput.focus();
+              throw new Error("GPS unavailable on this device — enter the live 4-digit Room Code shown on the projector.");
+            }
+            throw geoErr;
+          }
         }
 
         const studentId = state.studentProfile.studentId;
@@ -3904,15 +4230,19 @@
           lng: geo.lng,
           deviceId: state.deviceId,
           status: "Present",
-          method: geo.simulated ? "Test Mode" : "GPS",
+          method,
           timestamp: Date.now(),
           createdAt: serverTimestamp()
         };
 
         await setDoc(attRef, record);
         state.studentCheckedInMap[`${c.id}__${sess.sessionKey}`] = record;
+        state.studentGpsFallbackUnlocked = false;
+        state.studentLastGeoAttempt = null;
+        if (codeInput) codeInput.value = "";
         renderSessionBanner();
-        showToast(`Checked in at ${geo.targetName}! (${geo.distanceMeters} m away)`, "success");
+        const distMsg = geo.distanceMeters !== null && geo.distanceMeters !== undefined ? ` (${geo.distanceMeters} m away)` : "";
+        showToast(`Checked in at ${geo.targetName} via ${method}!${distMsg}`, "success");
       } catch (err) {
         showToast(err.message || "Check-in failed.", "error");
       } finally {
@@ -4753,7 +5083,14 @@
               <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(r.name)}</td>
               <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(r.studentId)}</td>
               <td class="py-2.5 px-3 text-xs text-slate-600">${escapeHtml(r.sessionKey)}</td>
-              <td class="py-2.5 px-3 text-xs text-slate-600">${r.distanceMeters ?? 0} m <span class="text-slate-400">(${escapeHtml(r.locationName || r.method || "GPS")})</span></td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">
+                ${r.distanceMeters !== null && r.distanceMeters !== undefined ? `${r.distanceMeters} m` : "—"}
+                ${
+                  (r.method || "").includes("Fallback")
+                    ? `<span class="ml-1 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">⚠️ ${escapeHtml(r.method)}</span>`
+                    : `<span class="text-slate-400">(${escapeHtml(r.method || r.locationName || "GPS")})</span>`
+                }
+              </td>
               <td class="py-2.5 px-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${statusColor}">${escapeHtml(r.status || "Present")}</span></td>
               <td class="py-2.5 px-3 text-right">
                 <button data-del-att="${escapeHtml(r.id)}" class="del-att-btn text-xs text-red-600 hover:underline">Delete</button>
@@ -6095,16 +6432,63 @@
         showToast("Manual override closed.", "info");
       };
 
-      document.getElementById("toggleRoomCode").onchange = async (e) => {
+      document.getElementById("checkInModeSelect").onchange = async (e) => {
+        const mode = e.target.value;
         const c = getCourse();
-        const code = c.roomCode || String(Math.floor(1000 + Math.random() * 9000));
-        await patchCurrentCourse({ requireRoomCode: e.target.checked, roomCode: code });
+        const code = c.roomCode || generateFourDigitCode();
+        state.studentGpsFallbackUnlocked = false;
+        await patchCurrentCourse({
+          checkInMode: mode,
+          requireRoomCode: mode === "gps_and_code" || mode === "code_only",
+          roomCode: code
+        });
+        showToast("Attendance verification mode updated!", "success");
       };
 
-      document.getElementById("regenRoomCodeBtn").onclick = async () => {
-        const code = String(Math.floor(1000 + Math.random() * 9000));
-        await patchCurrentCourse({ roomCode: code });
-        showToast(`New room code: ${code}`, "success");
+      document.getElementById("rotateIntervalSelect").onchange = async (e) => {
+        const secs = Number(e.target.value) || 0;
+        state.codeLastRotatedAt = Date.now();
+        await patchCurrentCourse({ roomCodeRotateSeconds: secs });
+        showToast(secs > 0 ? `Room code will auto-rotate every ${secs} seconds.` : "Room code set to manual rotation.", "info");
+      };
+
+      document.getElementById("regenRoomCodeBtn").onclick = () => rotateCourseRoomCodeNow(true);
+
+      document.getElementById("openCodeProjectorBtn").onclick = async () => {
+        const c = getCourse();
+        if (!c.roomCode) await rotateCourseRoomCodeNow(false);
+        state.codeProjOpen = true;
+        state.codeProjPaused = false;
+        state.codeLastRotatedAt = Date.now();
+        document.getElementById("codeProjectorOverlay").classList.remove("hidden");
+        renderCodeProjectorHeader();
+        tickRoomCodeRotationAndProjector();
+      };
+
+      document.getElementById("closeCodeProjectorBtn").onclick = () => {
+        state.codeProjOpen = false;
+        document.getElementById("codeProjectorOverlay").classList.add("hidden");
+      };
+
+      document.getElementById("codeProjPauseBtn").onclick = () => {
+        state.codeProjPaused = !state.codeProjPaused;
+        if (!state.codeProjPaused) state.codeLastRotatedAt = Date.now();
+        renderCodeProjectorHeader();
+        tickRoomCodeRotationAndProjector();
+      };
+
+      document.getElementById("codeProjRotateNowBtn").onclick = () => rotateCourseRoomCodeNow(true);
+
+      document.getElementById("codeProjToggleQrBtn").onclick = () => {
+        state.codeProjShowQr = !state.codeProjShowQr;
+        renderCodeProjectorHeader();
+        if (state.codeProjShowQr && typeof QRCode !== "undefined") {
+          const url = buildDirectCourseUrl(getCourse().id);
+          const qrBox = document.getElementById("codeProjQrBox");
+          qrBox.innerHTML = "";
+          new QRCode(qrBox, { text: url, width: 176, height: 176, colorDark: "#0f172a", colorLight: "#ffffff" });
+          document.getElementById("codeProjUrlText").textContent = url;
+        }
       };
 
       document.getElementById("liveFeedSessionSelect").onchange = renderLiveFeed;
@@ -6661,7 +7045,7 @@
             ? `Attendance is now OPEN for ${sess.label} (${locName}). Please check in within ${formatCountdown(sess.remainingMs)}.\n\n`
             : `Reminder to check in for ${getCourseShortLabel(c)} when the attendance window opens.\n\n`) +
           `Direct check-in link: ${courseUrl}\n` +
-          (c.requireRoomCode && c.roomCode ? `Room Code: ${c.roomCode}\n` : "") +
+          (getCourseCheckInMode(c) !== "gps_only" ? `Note: Enter the live rotating Room Code shown on the classroom projector.\n` : "") +
           `\nBest,\nDr. Felix Ogunmokun`;
 
         if (emails.length) {
