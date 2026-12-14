@@ -4250,16 +4250,20 @@
             geo = await verifyGeofence(targetLoc);
             state.studentLastGeoAttempt = geo;
             if (!geo.ok) {
+              const diag = `You: ${geo.lat.toFixed(5)}, ${geo.lng.toFixed(5)} (±${geo.accuracy} m) | Target (${geo.targetName}): ${geo.targetLat.toFixed(5)}, ${geo.targetLng.toFixed(5)}`;
+              const statusEl = document.getElementById("gpsStatusMsg");
+              if (statusEl) statusEl.textContent = `Last read: ${geo.distanceMeters} m off — ${diag}`;
+              const coarseHint = geo.accuracy > 250 ? " (coarse tower fix — turn Wi-Fi ON)" : "";
               if (mode === "gps_or_code") {
                 state.studentGpsFallbackUnlocked = true;
                 applyCourseToUi();
                 if (codeInput) codeInput.focus();
                 throw new Error(
-                  `Location read ${geo.distanceMeters} m from ${geo.targetName} (limit ${geo.targetRadius} m). On a laptop? Enter the live 4-digit Room Code above.`
+                  `Location read ${geo.distanceMeters} m from ${geo.targetName} (±${geo.accuracy} m)${coarseHint}. Enter the live 4-digit Room Code above.`
                 );
               }
               throw new Error(
-                `Outside geo-wall: you are ${geo.distanceMeters} m from ${geo.targetName} (limit: ${geo.targetRadius} m).`
+                `Outside geo-wall: ${geo.distanceMeters} m from ${geo.targetName} (±${geo.accuracy} m)${coarseHint}.`
               );
             }
             method = geo.simulated ? "Test Mode" : mode === "gps_and_code" ? "GPS + Code" : "GPS";
