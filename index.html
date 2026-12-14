@@ -2377,6 +2377,32 @@
       }
     }
 
+    // Instructor-side capture: phones refine their fix over several seconds indoors, so watch for up to
+    // maxWaitMs and keep the sharpest reading instead of taking the first (often worst) one.
+    function getBestFix(maxWaitMs = 20000, goodEnoughM = 20) {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) { reject(new Error("Geolocation is unavailable on this browser.")); return; }
+        let best = null, done = false, id = null;
+        const end = (err) => {
+          if (done) return; done = true;
+          if (id !== null) navigator.geolocation.clearWatch(id);
+          clearTimeout(t);
+          if (best) resolve(best); else reject(err || new Error("No location fix — turn Wi-Fi on and try near a window."));
+        };
+        const t = setTimeout(() => end(), maxWaitMs);
+        id = navigator.geolocation.watchPosition(
+          (pos) => {
+            if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+            if (pos.coords.accuracy <= goodEnoughM) end();
+          },
+          (err) => { if (err.code === 1 || !best) end(err); },
+          { enableHighAccuracy: true, timeout: maxWaitMs, maximumAge: 0 }
+        );
+      });
+    }
+
+    const CAPTURE_MAX_ACC_M = 100;
+
     function verifyGeofence(customTarget = null) {
       const c = getCourse();
       const target = customTarget || getActiveLocation(c);
@@ -3999,21 +4025,20 @@
             showToast("Geolocation is unavailable on this browser.", "error");
             return;
           }
-          showToast("Reading current GPS for this slot...", "info");
-          navigator.geolocation.getCurrentPosition(
+          showToast("Reading GPS for up to 20 s — hold still...", "info");
+          getBestFix().then(
             (pos) => {
               const acc = Math.round(pos.coords.accuracy || 0);
-              if (acc > 50) {
-                showToast(`Location too imprecise to save (±${acc} m) — laptops and indoor fixes are often off by hundreds of meters. Capture on your phone near a window, or paste coordinates from Google Maps.`, "error");
+              if (acc > CAPTURE_MAX_ACC_M) {
+                showToast(`Location too imprecise to save (±${acc} m). On a phone, turn on Precise Location and Wi-Fi and try again, or paste coordinates from Google Maps.`, "error");
                 return;
               }
               state.editingSchedules[i].lat = Number(pos.coords.latitude.toFixed(6));
               state.editingSchedules[i].lng = Number(pos.coords.longitude.toFixed(6));
               renderScheduleEditor();
-              showToast(`Slot GPS captured (±${Math.round(pos.coords.accuracy)} m). Click Save Settings!`, "success");
+              showToast(`Slot GPS captured (±${acc} m). Click Save Settings!`, "success");
             },
-            (err) => showToast("GPS error: " + err.message, "error"),
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+            (err) => showToast("GPS error: " + err.message, "error")
           );
         };
       });
@@ -6570,14 +6595,12 @@
             showToast("Geolocation is unavailable on this browser.", "error");
             return;
           }
-          showToast("Capturing your current GPS for this override...", "info");
+          showToast("Reading your GPS for up to 20 s — hold still...", "info");
           try {
-            const pos = await new Promise((res, rej) =>
-              navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })
-            );
+            const pos = await getBestFix();
             const ovAcc = Math.round(pos.coords.accuracy || 0);
-            if (ovAcc > 75) {
-              showToast(`Your device's location is too imprecise (±${ovAcc} m) to use as the geo-wall — students in the room would fail. Choose "Course Default" or a slot location, or open this from your phone.`, "error");
+            if (ovAcc > CAPTURE_MAX_ACC_M) {
+              showToast(`Your device's location is too imprecise (±${ovAcc} m) to use as the geo-wall. Choose "Course Default" (AITC) instead, or on a phone turn on Precise Location and Wi-Fi and try again.`, "error");
               return;
             }
             chosenLocation = {
@@ -7157,20 +7180,19 @@
           showToast("Geolocation is unavailable on this browser.", "error");
           return;
         }
-        showToast("Reading current GPS coordinates...", "info");
-        navigator.geolocation.getCurrentPosition(
+        showToast("Reading GPS for up to 20 s — hold still...", "info");
+        getBestFix().then(
           (pos) => {
             const acc = Math.round(pos.coords.accuracy || 0);
-            if (acc > 50) {
-              showToast(`Location too imprecise to save (±${acc} m) — laptops and indoor fixes are often off by hundreds of meters. Capture on your phone near a window, or paste coordinates from Google Maps.`, "error");
+            if (acc > CAPTURE_MAX_ACC_M) {
+              showToast(`Location too imprecise to save (±${acc} m). On a phone, turn on Precise Location and Wi-Fi and try again, or paste coordinates from Google Maps.`, "error");
               return;
             }
             document.getElementById("setLat").value = pos.coords.latitude.toFixed(6);
             document.getElementById("setLng").value = pos.coords.longitude.toFixed(6);
-            showToast(`GPS captured (±${Math.round(pos.coords.accuracy)} m). Click Save Settings!`, "success");
+            showToast(`GPS captured (±${acc} m). Click Save Settings!`, "success");
           },
-          (err) => showToast("GPS error: " + err.message, "error"),
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+          (err) => showToast("GPS error: " + err.message, "error")
         );
       };
 
