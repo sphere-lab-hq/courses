@@ -1,4 +1,4 @@
-const CACHE_NAME = "sphere-courses-pwa-v1";
+const CACHE_NAME = "sphere-courses-pwa-v2";
 const ASSETS = [
   "./",
   "./index.html",
