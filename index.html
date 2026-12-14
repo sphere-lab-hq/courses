@@ -209,7 +209,8 @@
 
           <div id="roomCodeInputWrap" class="hidden mb-4">
             <div id="roomCodeFallbackAlert" class="hidden mb-2.5 text-xs bg-amber-50 text-amber-900 border border-amber-200 rounded-xl px-3 py-2 font-medium">
-              💻 GPS could not verify your classroom location (common on laptops). Enter the live 4-digit code shown on the classroom screen to check in.
+              <div id="roomCodeFallbackText" style="white-space:pre-line">💻 GPS could not verify your classroom location (common on laptops). Enter the live 4-digit code shown on the classroom screen to check in.</div>
+              <button id="retryGpsBtn" type="button" class="mt-2 w-full py-2 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-sm">📍 Try location again</button>
             </div>
             <label id="roomCodeInputLabel" class="block text-sm font-medium text-slate-700 mb-1">Live 4-Digit Room Code (from projector)</label>
             <input id="studentRoomCode" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="Enter 4-digit code"
@@ -4442,6 +4443,13 @@
         showToast(`Checked in at ${geo.targetName} via ${method}!${distMsg}`, "success");
       } catch (err) {
         showToast(err.message || "Check-in failed.", "error");
+        // Keep the reason on screen (toasts vanish): shown in the amber box above the code field
+        if (state.studentGpsFallbackUnlocked) {
+          const box = document.getElementById("roomCodeFallbackText");
+          if (box) box.textContent = "📍 Location check failed: " + (err.message || "unknown error") +
+            (state.studentLastGeoDiag ? "\n" + state.studentLastGeoDiag : "") +
+            "\nEnter the 4-digit code on the classroom screen, or tap Try location again.";
+        }
       } finally {
         state.checkInBusy = false;
         btn.disabled = !computeActiveSession(c).open;
@@ -6551,6 +6559,16 @@
         renderStudentView();
       };
       document.getElementById("checkInBtn").onclick = handleStudentCheckIn;
+      document.getElementById("retryGpsBtn").onclick = () => {
+        if (state.checkInBusy) return;
+        state.studentGpsFallbackUnlocked = false;
+        state.studentLastGeoAttempt = null;
+        state.studentLastGeoDiag = "";
+        const ci = document.getElementById("studentRoomCode");
+        if (ci) ci.value = "";
+        applyCourseToUi();
+        handleStudentCheckIn();
+      };
 
       // Instructor Auth
       document.getElementById("instructorLoginForm").onsubmit = handleInstructorLogin;
