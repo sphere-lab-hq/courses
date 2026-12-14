@@ -2384,8 +2384,10 @@
             ok: true,
             distanceMeters: 0,
             accuracy: 0,
-            lat: target.lat,
-            lng: target.lng,
+            lat: Number(target.lat),
+            lng: Number(target.lng),
+            targetLat: Number(target.lat),
+            targetLng: Number(target.lng),
             targetName: target.name,
             targetRadius: target.radiusMeters,
             simulated: true
@@ -2397,16 +2399,21 @@
           return;
         }
 
+        const maxR = Number(target.radiusMeters) || 250;
+        const tLat = Number(target.lat);
+        const tLng = Number(target.lng);
+
         const buildResult = (pos) => {
           const { latitude, longitude, accuracy } = pos.coords;
-          const dist = Math.round(haversineMeters(latitude, longitude, Number(target.lat), Number(target.lng)));
-          const maxR = Number(target.radiusMeters) || 250;
+          const dist = Math.round(haversineMeters(latitude, longitude, tLat, tLng));
           return {
             ok: dist <= maxR,
             distanceMeters: dist,
             accuracy: Math.round(accuracy || 0),
             lat: latitude,
             lng: longitude,
+            targetLat: tLat,
+            targetLng: tLng,
             targetName: target.name,
             targetRadius: maxR,
             simulated: false
@@ -2415,28 +2422,55 @@
 
         const mapError = (err) => {
           const msgs = {
-            1: "Location permission denied. Enable location access for this site in your browser settings.",
+            1: "Location permission denied. Enable Precise Location for this site in Chrome settings.",
             2: "Unable to determine GPS position on this device.",
-            3: "GPS request timed out on this device."
+            3: "GPS timed out. Turn Wi-Fi ON for indoor positioning or step near a window."
           };
           return new Error(msgs[err.code] || "Location check failed.");
         };
 
-        // Stage 1: Crisp GPS (8s timeout) -> Stage 2: Fast Wi-Fi/network fallback for laptops if Stage 1 times out or fails
-        navigator.geolocation.getCurrentPosition(
-          (pos) => resolve(buildResult(pos)),
-          (err) => {
-            if (err.code === 2 || err.code === 3) {
-              navigator.geolocation.getCurrentPosition(
-                (pos2) => resolve(buildResult(pos2)),
-                (err2) => reject(mapError(err2)),
-                { enableHighAccuracy: false, timeout: 7000, maximumAge: 60000 }
-              );
-            } else {
-              reject(mapError(err));
+        let bestResult = null;
+        let settled = false;
+        let watchId = null;
+
+        const finish = (res, err) => {
+          if (settled) return;
+          settled = true;
+          if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+          clearTimeout(timer);
+          if (res) resolve(res);
+          else reject(err);
+        };
+
+        const timer = setTimeout(() => {
+          if (bestResult) {
+            finish(bestResult, null);
+          } else {
+            // Single fresh fallback only if watchPosition got zero fixes (e.g., laptops)
+            navigator.geolocation.getCurrentPosition(
+              (pos2) => finish(buildResult(pos2), null),
+              (err2) => finish(null, mapError(err2)),
+              { enableHighAccuracy: false, timeout: 5000, maximumAge: 0 }
+            );
+          }
+        }, 10000);
+
+        watchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            const res = buildResult(pos);
+            if (!bestResult || (res.accuracy > 0 && res.accuracy < bestResult.accuracy)) {
+              bestResult = res;
+            }
+            // Stop waiting as soon as we're inside the radius OR GPS sharpens to <= 65 m
+            if (res.ok || (res.accuracy > 0 && res.accuracy <= 65)) {
+              finish(res, null);
             }
           },
-          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+          (err) => {
+            if (bestResult) finish(bestResult, null);
+            else if (err.code === 1) finish(null, mapError(err));
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
         );
       });
     }
