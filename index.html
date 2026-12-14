@@ -1417,8 +1417,8 @@
             theme: "soil",
             icon: "🌱",
             locationName: "AITC Center",
-            lat: 36.167800,
-            lng: -86.827700,
+            lat: 36.168567,
+            lng: -86.824383,
             radiusMeters: 250,
             archived: false,
             termStartDate: SPRING_2027_SYLLABUS_DATES.termStartDate,
@@ -1426,7 +1426,7 @@
             excludedDates: JSON.parse(JSON.stringify(SPRING_2027_SYLLABUS_DATES.excludedDates)),
             schedules: [
               { id: "sch_2200_lec", type: "lecture", label: "Lecture", days: ["Mon", "Wed", "Fri"], startTime: "09:10", endTime: "10:05", graceMinutes: 10 },
-              { id: "sch_2200_lab", type: "lab", label: "Lab", days: ["Mon"], startTime: "14:20", endTime: "17:20", graceMinutes: 15, useCustomLocation: true, locationName: "Lawson Hall 201", lat: 36.167800, lng: -86.827700, radiusMeters: 250 }
+              { id: "sch_2200_lab", type: "lab", label: "Lab", days: ["Mon"], startTime: "14:20", endTime: "17:20", graceMinutes: 15, useCustomLocation: true, locationName: "Lawson Hall 201", lat: 36.167658, lng: -86.826003, radiusMeters: 250 }
             ],
             checkInMode: "gps_or_code",
             roomCodeRotateSeconds: 30,
@@ -1444,8 +1444,8 @@
             theme: "navy",
             icon: "💧",
             locationName: "AITC Center",
-            lat: 36.167800,
-            lng: -86.827700,
+            lat: 36.168567,
+            lng: -86.824383,
             radiusMeters: 250,
             archived: false,
             schedules: [
@@ -1523,6 +1523,8 @@
       wcPrevCounts: {},
       studentGpsFallbackUnlocked: false,
       studentLastGeoAttempt: null,
+      studentLastGeoDiag: "",
+      checkInBusy: false,
       codeProjOpen: false,
       codeProjPaused: false,
       codeProjShowQr: false,
@@ -1882,8 +1884,8 @@
     function getDefaultLocation(course = getCourse()) {
       return {
         name: course?.locationName || "Campus",
-        lat: Number(course?.lat ?? 36.1678),
-        lng: Number(course?.lng ?? -86.8277),
+        lat: Number(course?.lat ?? 36.168567),
+        lng: Number(course?.lng ?? -86.824383),
         radiusMeters: Number(course?.radiusMeters) || 250
       };
     }
@@ -2378,18 +2380,22 @@
     function verifyGeofence(customTarget = null) {
       const c = getCourse();
       const target = customTarget || getActiveLocation(c);
+      const maxR = Number(target.radiusMeters) || 250;
+      const tLat = Number(target.lat);
+      const tLng = Number(target.lng);
+
       return new Promise((resolve, reject) => {
         if (c.testModeGeofence) {
           resolve({
             ok: true,
             distanceMeters: 0,
             accuracy: 0,
-            lat: Number(target.lat),
-            lng: Number(target.lng),
-            targetLat: Number(target.lat),
-            targetLng: Number(target.lng),
+            lat: tLat,
+            lng: tLng,
+            targetLat: tLat,
+            targetLng: tLng,
             targetName: target.name,
-            targetRadius: target.radiusMeters,
+            targetRadius: maxR,
             simulated: true
           });
           return;
@@ -2398,10 +2404,6 @@
           reject(new Error("GPS / Geolocation is not supported on this browser."));
           return;
         }
-
-        const maxR = Number(target.radiusMeters) || 250;
-        const tLat = Number(target.lat);
-        const tLng = Number(target.lng);
 
         const buildResult = (pos) => {
           const { latitude, longitude, accuracy } = pos.coords;
@@ -2423,15 +2425,16 @@
         const mapError = (err) => {
           const msgs = {
             1: "Location permission denied. Enable Precise Location for this site in Chrome settings.",
-            2: "Unable to determine GPS position on this device.",
-            3: "GPS timed out. Turn Wi-Fi ON for indoor positioning or step near a window."
+            2: "GPS position unavailable indoors. Turn Wi-Fi ON or step near a window.",
+            3: "GPS timed out indoors. Turn Wi-Fi ON or step near a window and retry."
           };
-          return new Error(msgs[err.code] || "Location check failed.");
+          return new Error(msgs[err?.code] || err?.message || "Location check failed.");
         };
 
         let bestResult = null;
         let settled = false;
         let watchId = null;
+        let fallbackStarted = false;
 
         const finish = (res, err) => {
           if (settled) return;
@@ -2442,26 +2445,31 @@
           else reject(err);
         };
 
-        const timer = setTimeout(() => {
-          if (bestResult) {
-            finish(bestResult, null);
-          } else {
-            // Single fresh fallback only if watchPosition got zero fixes (e.g., laptops)
-            navigator.geolocation.getCurrentPosition(
-              (pos2) => finish(buildResult(pos2), null),
-              (err2) => finish(null, mapError(err2)),
-              { enableHighAccuracy: false, timeout: 5000, maximumAge: 0 }
-            );
+        const runFallback = () => {
+          if (settled || fallbackStarted) return;
+          fallbackStarted = true;
+          if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
           }
-        }, 10000);
+          navigator.geolocation.getCurrentPosition(
+            (pos2) => finish(buildResult(pos2), null),
+            (err2) => finish(null, mapError(err2)),
+            { enableHighAccuracy: false, timeout: 6000, maximumAge: 30000 }
+          );
+        };
+
+        const timer = setTimeout(() => {
+          if (bestResult) finish(bestResult, null);
+          else runFallback();
+        }, 8000);
 
         watchId = navigator.geolocation.watchPosition(
           (pos) => {
             const res = buildResult(pos);
-            if (!bestResult || (res.accuracy > 0 && res.accuracy < bestResult.accuracy)) {
+            if (!bestResult || res.ok || (res.accuracy > 0 && (bestResult.accuracy <= 0 || res.accuracy < bestResult.accuracy))) {
               bestResult = res;
             }
-            // Stop waiting as soon as we're inside the radius OR GPS sharpens to <= 65 m
             if (res.ok || (res.accuracy > 0 && res.accuracy <= 65)) {
               finish(res, null);
             }
@@ -2469,8 +2477,9 @@
           (err) => {
             if (bestResult) finish(bestResult, null);
             else if (err.code === 1) finish(null, mapError(err));
+            else runFallback();
           },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
         );
       });
     }
@@ -3288,6 +3297,9 @@
       state.studentTimedDraft = {};
       state.studentTimedStep = 0;
       state.studentTimedQuizKey = null;
+      state.studentLastGeoDiag = "";
+      state.studentGpsFallbackUnlocked = false;
+      state.studentLastGeoAttempt = null;
 
       // Update URL cleanly without reloading
       try {
@@ -3575,7 +3587,7 @@
       document.getElementById("headerLocation").textContent = c.locationName || "Campus";
       document.getElementById("regCourseLabel").textContent = shortLabel;
       document.getElementById("geoRadiusBadge").textContent = `${c.radiusMeters || 250} m radius • ${c.locationName || "Campus"}`;
-      document.getElementById("gpsStatusMsg").textContent =
+      document.getElementById("gpsStatusMsg").textContent = state.studentLastGeoDiag ||
         `Your browser will verify that you are within ${c.radiusMeters || 250} m of ${c.locationName || "the classroom"}.`;
       const bounds = getCourseTermBounds(c);
       const todayIso = getCentralTimeParts().dateStr;
@@ -3680,8 +3692,8 @@
       document.getElementById("setCourseTitle").value = c.title || "";
       document.getElementById("setCourseTerm").value = c.term || "";
       document.getElementById("setLocationName").value = c.locationName || "";
-      document.getElementById("setLat").value = c.lat ?? 36.1678;
-      document.getElementById("setLng").value = c.lng ?? -86.8277;
+      document.getElementById("setLat").value = c.lat ?? 36.168567;
+      document.getElementById("setLng").value = c.lng ?? -86.824383;
       document.getElementById("setRadius").value = c.radiusMeters ?? 250;
 
       document.getElementById("toggleArchiveCourseBtn").textContent = c.archived ? "♻️ Restore Course" : "📦 Archive Course";
@@ -4014,8 +4026,9 @@
           : ciModeBanner === "gps_and_code"
           ? `🔒 ${activeLoc.radiusMeters} m + Code • ${activeLoc.name}`
           : `${activeLoc.radiusMeters} m radius • ${activeLoc.name}`;
-      document.getElementById("gpsStatusMsg").textContent =
-        ciModeBanner === "code_only"
+      document.getElementById("gpsStatusMsg").textContent = state.studentLastGeoDiag
+        ? state.studentLastGeoDiag
+        : ciModeBanner === "code_only"
           ? `Enter the live 4-digit code shown on the ${activeLoc.name} projector to check in.`
           : ciModeBanner === "gps_and_code"
           ? `Requires both the live room code and being within ${activeLoc.radiusMeters} m of ${activeLoc.name}.`
@@ -4032,7 +4045,7 @@
         label.textContent = "Closes In";
         timer.textContent = formatCountdown(sess.remainingMs);
         timer.className = "text-2xl font-mono font-bold text-emerald-800";
-        checkBtn.disabled = false;
+        if (!state.checkInBusy) checkBtn.disabled = false;
       } else if (sess.skipReason && !c.archived) {
         card.className = "rounded-2xl p-5 border border-amber-300 shadow-sm bg-amber-50/60";
         badge.className = "inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-amber-200 text-amber-950";
@@ -4231,6 +4244,7 @@
 
       const btn = document.getElementById("checkInBtn");
       const btnText = document.getElementById("checkInBtnText");
+      state.checkInBusy = true;
       btn.disabled = true;
       btnText.textContent = mode === "code_only" ? "Verifying room code..." : "Verifying location...";
 
@@ -4249,32 +4263,39 @@
           try {
             geo = await verifyGeofence(targetLoc);
             state.studentLastGeoAttempt = geo;
+            const uLat = Number.isFinite(geo.lat) ? geo.lat.toFixed(5) : "?";
+            const uLng = Number.isFinite(geo.lng) ? geo.lng.toFixed(5) : "?";
+            const tLatStr = Number.isFinite(geo.targetLat) ? geo.targetLat.toFixed(5) : Number(targetLoc.lat).toFixed(5);
+            const tLngStr = Number.isFinite(geo.targetLng) ? geo.targetLng.toFixed(5) : Number(targetLoc.lng).toFixed(5);
+            state.studentLastGeoDiag = `Dist: ${geo.distanceMeters} m / ${geo.targetRadius} m | You: ${uLat}, ${uLng} (±${geo.accuracy} m) | Target (${geo.targetName}): ${tLatStr}, ${tLngStr}`;
+
             if (!geo.ok) {
-              const diag = `You: ${geo.lat.toFixed(5)}, ${geo.lng.toFixed(5)} (±${geo.accuracy} m) | Target (${geo.targetName}): ${geo.targetLat.toFixed(5)}, ${geo.targetLng.toFixed(5)}`;
-              const statusEl = document.getElementById("gpsStatusMsg");
-              if (statusEl) statusEl.textContent = `Last read: ${geo.distanceMeters} m off — ${diag}`;
-              const coarseHint = geo.accuracy > 250 ? " (coarse tower fix — turn Wi-Fi ON)" : "";
+              const coarseHint = geo.accuracy > 250 ? " (coarse fix — turn Wi-Fi ON)" : "";
               if (mode === "gps_or_code") {
                 state.studentGpsFallbackUnlocked = true;
                 applyCourseToUi();
                 if (codeInput) codeInput.focus();
                 throw new Error(
-                  `Location read ${geo.distanceMeters} m from ${geo.targetName} (±${geo.accuracy} m)${coarseHint}. Enter the live 4-digit Room Code above.`
+                  `Location read ${geo.distanceMeters} m from ${geo.targetName} (limit ${geo.targetRadius} m, ±${geo.accuracy} m)${coarseHint}. Enter the live 4-digit Room Code above.`
                 );
               }
+              applyCourseToUi();
               throw new Error(
-                `Outside geo-wall: ${geo.distanceMeters} m from ${geo.targetName} (±${geo.accuracy} m)${coarseHint}.`
+                `Outside geo-wall: ${geo.distanceMeters} m from ${geo.targetName} (limit ${geo.targetRadius} m, ±${geo.accuracy} m)${coarseHint}.`
               );
             }
             method = geo.simulated ? "Test Mode" : mode === "gps_and_code" ? "GPS + Code" : "GPS";
           } catch (geoErr) {
+            const reason = geoErr?.message || "GPS check failed.";
+            if (!state.studentLastGeoDiag) state.studentLastGeoDiag = `Last check: ${reason}`;
             if (mode === "gps_or_code" && !state.studentGpsFallbackUnlocked) {
               state.studentGpsFallbackUnlocked = true;
               state.studentLastGeoAttempt = null;
               applyCourseToUi();
               if (codeInput) codeInput.focus();
-              throw new Error("GPS unavailable on this device — enter the live 4-digit Room Code shown on the projector.");
+              throw new Error(reason);
             }
+            applyCourseToUi();
             throw geoErr;
           }
         }
@@ -4362,6 +4383,7 @@
         state.studentCheckedInMap[`${c.id}__${sess.sessionKey}`] = record;
         state.studentGpsFallbackUnlocked = false;
         state.studentLastGeoAttempt = null;
+        state.studentLastGeoDiag = "";
         if (codeInput) codeInput.value = "";
         renderSessionBanner();
         const distMsg = geo.distanceMeters !== null && geo.distanceMeters !== undefined ? ` (${geo.distanceMeters} m away)` : "";
@@ -4369,6 +4391,7 @@
       } catch (err) {
         showToast(err.message || "Check-in failed.", "error");
       } finally {
+        state.checkInBusy = false;
         btn.disabled = !computeActiveSession(c).open;
         btnText.textContent = "Check In Now";
       }
@@ -7296,8 +7319,8 @@
           customColor: state.ncCustomColor || "#394f2a",
           icon: state.ncIcon || "🌱",
           locationName,
-          lat: src?.lat ?? getCourse().lat ?? 36.1678,
-          lng: src?.lng ?? getCourse().lng ?? -86.8277,
+          lat: src?.lat ?? getCourse().lat ?? 36.168567,
+          lng: src?.lng ?? getCourse().lng ?? -86.824383,
           radiusMeters: src?.radiusMeters ?? 250,
           archived: false,
           termStartDate: "",
