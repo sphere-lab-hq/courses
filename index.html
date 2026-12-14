@@ -2405,11 +2405,19 @@
           return;
         }
 
+        // Phone fixes indoors are often off by 30-100 m, so forgive up to GPS_SLACK_CAP_M of the
+        // phone's own reported error. A fix worse than COARSE_FIX_M is almost always "Approximate
+        // location" (Precise Location switched off) and must not be judged as "outside".
+        const GPS_SLACK_CAP_M = 100;
+        const COARSE_FIX_M = 500;
         const buildResult = (pos) => {
           const { latitude, longitude, accuracy } = pos.coords;
           const dist = Math.round(haversineMeters(latitude, longitude, tLat, tLng));
+          const acc = Number(accuracy) || 0;
+          const ok = dist - Math.min(acc, GPS_SLACK_CAP_M) <= maxR;
           return {
-            ok: dist <= maxR,
+            ok,
+            coarse: !ok && acc > COARSE_FIX_M,
             distanceMeters: dist,
             accuracy: Math.round(accuracy || 0),
             lat: latitude,
@@ -2455,14 +2463,14 @@
           navigator.geolocation.getCurrentPosition(
             (pos2) => finish(buildResult(pos2), null),
             (err2) => finish(null, mapError(err2)),
-            { enableHighAccuracy: false, timeout: 6000, maximumAge: 30000 }
+            { enableHighAccuracy: false, timeout: 8000, maximumAge: 10000 }
           );
         };
 
         const timer = setTimeout(() => {
           if (bestResult) finish(bestResult, null);
           else runFallback();
-        }, 8000);
+        }, 12000);
 
         watchId = navigator.geolocation.watchPosition(
           (pos) => {
@@ -2470,7 +2478,7 @@
             if (!bestResult || res.ok || (res.accuracy > 0 && (bestResult.accuracy <= 0 || res.accuracy < bestResult.accuracy))) {
               bestResult = res;
             }
-            if (res.ok || (res.accuracy > 0 && res.accuracy <= 65)) {
+            if (res.ok || (res.accuracy > 0 && res.accuracy <= 25)) {
               finish(res, null);
             }
           },
@@ -2479,7 +2487,7 @@
             else if (err.code === 1) finish(null, mapError(err));
             else runFallback();
           },
-          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
         );
       });
     }
@@ -3994,13 +4002,18 @@
           showToast("Reading current GPS for this slot...", "info");
           navigator.geolocation.getCurrentPosition(
             (pos) => {
+              const acc = Math.round(pos.coords.accuracy || 0);
+              if (acc > 50) {
+                showToast(`Location too imprecise to save (±${acc} m) — laptops and indoor fixes are often off by hundreds of meters. Capture on your phone near a window, or paste coordinates from Google Maps.`, "error");
+                return;
+              }
               state.editingSchedules[i].lat = Number(pos.coords.latitude.toFixed(6));
               state.editingSchedules[i].lng = Number(pos.coords.longitude.toFixed(6));
               renderScheduleEditor();
               showToast(`Slot GPS captured (±${Math.round(pos.coords.accuracy)} m). Click Save Settings!`, "success");
             },
             (err) => showToast("GPS error: " + err.message, "error"),
-            { enableHighAccuracy: true, timeout: 15000 }
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
           );
         };
       });
@@ -4269,8 +4282,22 @@
             const tLngStr = Number.isFinite(geo.targetLng) ? geo.targetLng.toFixed(5) : Number(targetLoc.lng).toFixed(5);
             state.studentLastGeoDiag = `Dist: ${geo.distanceMeters} m / ${geo.targetRadius} m | You: ${uLat}, ${uLng} (±${geo.accuracy} m) | Target (${geo.targetName}): ${tLatStr}, ${tLngStr}`;
 
+            if (!geo.ok && geo.coarse) {
+              const preciseMsg =
+                `Your phone only shared an approximate location (±${geo.accuracy} m), so it can't confirm you're in ${geo.targetName}. ` +
+                `Turn on Precise Location — iPhone: Settings › Privacy & Security › Location Services › Safari Websites (or Chrome) › Precise Location ON. ` +
+                `Android: Settings › Location › App location permissions › Chrome › "Use precise location" ON. Then tap Check In again.`;
+              if (mode === "gps_or_code") {
+                state.studentGpsFallbackUnlocked = true;
+                applyCourseToUi();
+                if (codeInput) codeInput.focus();
+                throw new Error(preciseMsg + " Or enter the live 4-digit Room Code above.");
+              }
+              applyCourseToUi();
+              throw new Error(preciseMsg);
+            }
             if (!geo.ok) {
-              const coarseHint = geo.accuracy > 250 ? " (coarse fix — turn Wi-Fi ON)" : "";
+              const coarseHint = geo.accuracy > 250 ? " (weak fix — turn Wi-Fi ON and try again)" : "";
               if (mode === "gps_or_code") {
                 state.studentGpsFallbackUnlocked = true;
                 applyCourseToUi();
@@ -6546,8 +6573,13 @@
           showToast("Capturing your current GPS for this override...", "info");
           try {
             const pos = await new Promise((res, rej) =>
-              navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000 })
+              navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })
             );
+            const ovAcc = Math.round(pos.coords.accuracy || 0);
+            if (ovAcc > 75) {
+              showToast(`Your device's location is too imprecise (±${ovAcc} m) to use as the geo-wall — students in the room would fail. Choose "Course Default" or a slot location, or open this from your phone.`, "error");
+              return;
+            }
             chosenLocation = {
               name: customLabel || "Current Field / Room Location",
               lat: Number(pos.coords.latitude.toFixed(6)),
@@ -7128,12 +7160,17 @@
         showToast("Reading current GPS coordinates...", "info");
         navigator.geolocation.getCurrentPosition(
           (pos) => {
+            const acc = Math.round(pos.coords.accuracy || 0);
+            if (acc > 50) {
+              showToast(`Location too imprecise to save (±${acc} m) — laptops and indoor fixes are often off by hundreds of meters. Capture on your phone near a window, or paste coordinates from Google Maps.`, "error");
+              return;
+            }
             document.getElementById("setLat").value = pos.coords.latitude.toFixed(6);
             document.getElementById("setLng").value = pos.coords.longitude.toFixed(6);
             showToast(`GPS captured (±${Math.round(pos.coords.accuracy)} m). Click Save Settings!`, "success");
           },
           (err) => showToast("GPS error: " + err.message, "error"),
-          { enableHighAccuracy: true, timeout: 15000 }
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
         );
       };
 
