@@ -893,7 +893,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-slate-900">Exports &amp; Gradebook — <span id="logsCourseLabel" class="text-soil-700">AGSC 2200</span></h3>
-            <p class="text-xs text-slate-500">Download spreadsheets ready for eLearn / D2L / Excel.</p>
+            <p class="text-xs text-slate-500">Download spreadsheets ready for D2L Brightspace (eLearn), Canvas, Blackboard, Moodle, or Excel.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="exportAttendanceCsvBtn" class="bg-soil-700 hover:bg-soil-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
@@ -908,23 +908,29 @@
           </div>
         </div>
 
-        <!-- eLearn (Brightspace) Gradebook Import -->
+        <!-- Universal LMS Gradebook Import (Brightspace / Canvas / Blackboard / Moodle) -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 class="font-bold text-slate-900">eLearn Gradebook Import File</h3>
-              <p class="text-xs text-slate-500 max-w-xl">Makes a CSV that eLearn (Brightspace) imports directly: OrgDefinedId, one “… Points Grade” column per item, and the End-of-Line Indicator. Create grade items in eLearn with the <strong>same names</strong> first, or eLearn will offer to create them on import.</p>
+              <h3 class="font-bold text-slate-900">Universal LMS Gradebook Import &amp; Grading Policy</h3>
+              <p id="elFormatDesc" class="text-xs text-slate-500 max-w-xl">Makes a CSV formatted for direct import into D2L Brightspace (eLearn), Canvas, Blackboard, or Moodle. Saved drop-lowest and Late rules also update your on-screen tables and student My Record view.</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button id="saveElearnPolicyBtn" type="button" class="bg-soil-800 hover:bg-soil-900 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">💾 Save Policy to Course</button>
-              <button id="exportElearnCsvBtn" type="button" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">⬇ eLearn Import CSV</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="elLmsFormat" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-soil-500 outline-none">
+                <option value="brightspace">D2L Brightspace (eLearn)</option>
+                <option value="canvas">Canvas (Instructure)</option>
+                <option value="blackboard">Blackboard (Learn / Ultra)</option>
+                <option value="moodle">Moodle / Generic Adjusted CSV</option>
+              </select>
+              <button id="saveElearnPolicyBtn" type="button" class="bg-soil-800 hover:bg-soil-900 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">💾 Save Policy</button>
+              <button id="exportElearnCsvBtn" type="button" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">⬇ Export LMS CSV</button>
             </div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs text-slate-700">
             <fieldset class="rounded-xl border border-slate-200 p-3 space-y-2">
               <legend class="px-1 font-bold text-slate-800"><label class="inline-flex items-center gap-1.5"><input id="elIncAtt" type="checkbox" class="w-3.5 h-3.5 rounded" /> Attendance</label></legend>
               <div class="grid grid-cols-2 gap-2">
-                <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">eLearn item name</span><input id="elAttName" type="text" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
+                <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">Grade item name</span><input id="elAttName" type="text" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
                 <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">Points possible</span><input id="elAttPts" type="number" min="0" step="any" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
                 <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">Drop lowest absences</span><input id="elAttDrop" type="number" min="0" step="1" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
                 <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">A Late check-in counts as</span>
@@ -948,8 +954,8 @@
               <p class="text-[11px] text-slate-500">Combined = average quiz % (each quiz weighted equally, lowest dropped) × points. Only graded quizzes count; a missed quiz is 0%.</p>
             </fieldset>
           </div>
-          <label class="inline-flex items-center gap-1.5 text-xs text-slate-700"><input id="elHashIds" type="checkbox" class="w-3.5 h-3.5 rounded" /> Start each OrgDefinedId with # (only if your eLearn export shows IDs that way)</label>
-          <div id="elPreview" class="text-[11px] text-slate-500"></div>
+          <label id="elHashIdsWrap" class="inline-flex items-center gap-1.5 text-xs text-slate-700"><input id="elHashIds" type="checkbox" class="w-3.5 h-3.5 rounded" /> Start each OrgDefinedId with # (D2L Brightspace / eLearn only, if your export prefixes IDs with #)</label>
+          <div id="elPreview" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></div>
         </div>
 
         <!-- Add Manual / Excused Entry -->
@@ -2296,9 +2302,10 @@
 
       try {
         const sid = String(prof.studentId || "").toLowerCase();
-        const [attSnap, subSnap] = await Promise.all([
+        const [attSnap, subSnap, quizSnap] = await Promise.all([
           getDocs(query(collection(db, "attendance"), where("uid", "==", state.user.uid))),
-          getDocs(query(collection(db, "quiz_submissions"), where("uid", "==", state.user.uid)))
+          getDocs(query(collection(db, "quiz_submissions"), where("uid", "==", state.user.uid))),
+          getDocs(query(collection(db, "quizzes"), where("courseId", "==", c.id), where("status", "in", ["open", "closed"]))).catch((err) => { console.warn("Quiz list query failed:", err); return null; })
         ]);
         const myAtt = attSnap.docs
           .map((d) => d.data())
@@ -2307,7 +2314,7 @@
           .map((d) => ({ id: d.id, ...d.data() }))
           .filter((s) => docCourseId(s) === c.id && String(s.studentId || "").toLowerCase() === sid);
 
-        // ---- attendance ----
+        // ---- attendance (exact raw standing, no drops applied) ----
         const byKey = {};
         myAtt.forEach((r) => { byKey[r.sessionKey] = r; });
         const earliest = myAtt.map((r) => r.sessionDate).filter(Boolean).sort()[0] || "";
@@ -2329,55 +2336,107 @@
         });
         const pol = getElearnSettings(c);
         const counted = rows.length - excused;
-        const droppedAbs = counted > 0 ? Math.min(pol.attDrop || 0, missed) : 0;
-        const credit = present + late * (pol.lateWeight ?? 1) + droppedAbs;
-        const pct = counted > 0 ? Math.round(Math.min(1, credit / counted) * 100) : null;
-        const rawPct = counted > 0 ? Math.round(((present + late * (pol.lateWeight ?? 1)) / counted) * 100) : null;
+        const rawCredit = present + late * (pol.lateWeight ?? 1);
+        const rawPct = counted > 0 ? round2(Math.min(1, rawCredit / counted) * 100) : null;
         const pill = (st) =>
           st === "Present" ? "bg-emerald-100 text-emerald-800"
           : st === "Late" ? "bg-amber-100 text-amber-900"
           : st === "Excused" ? "bg-sky-100 text-sky-800"
           : "bg-red-100 text-red-800";
 
-        // ---- quizzes ----
-        const quizRows = [];
-        for (const s of mySubs) {
-          let qd = null;
-          try {
-            const qs = await getDoc(doc(db, "quizzes", s.quizId));
-            if (qs.exists()) qd = { id: qs.id, ...qs.data() };
-          } catch {}
-          if (!qd) continue;
-          const graded = (qd.questions || []).map((qu, i) => ({ qu, i })).filter(({ qu }) => isQuestionGraded(qu));
-          const rev = qd.revealedAnswers || {};
-          const released = graded.length > 0 && graded.every(({ i }) => Object.prototype.hasOwnProperty.call(rev, String(i)));
-          let earned = 0, max = 0, pending = 0;
-          if (released) {
-            graded.forEach(({ qu, i }) => {
-              const ev = evaluateQuestionResponse(qu, rev[String(i)], qu.points, s.answers?.[String(i)], s.manualGrades?.[String(i)]);
-              earned += ev.accPts;
-              max += ev.maxAccPts;
-              if (ev.isPendingManual) pending++;
-            });
-          }
-          quizRows.push({
-            title: qd.title, mode: qd.mode, when: s.submittedAt || 0,
-            released, earned, max, pct: max > 0 ? (earned / max) * 100 : 0,
-            pending, ungradedOnly: graded.length === 0, dropped: false
+        // ---- quizzes (all non-draft course quizzes; missed closed graded quizzes count as 0%, no drops applied) ----
+        const subByQuizId = {};
+        mySubs.forEach((s) => { subByQuizId[s.quizId] = s; });
+
+        const quizMap = {};
+        if (quizSnap) {
+          quizSnap.docs.forEach((d) => {
+            const qd = { id: d.id, ...d.data() };
+            if (docCourseId(qd) === c.id) quizMap[qd.id] = qd;
           });
         }
-        const dropQ = Math.max(0, Number(pol.quizDrop || 0));
-        const releasedGraded = quizRows.filter((r) => r.released && r.max > 0);
-        if (dropQ > 0 && releasedGraded.length > dropQ) {
-          [...releasedGraded].sort((a, b) => a.pct - b.pct || a.earned - b.earned).slice(0, dropQ).forEach((r) => (r.dropped = true));
+        for (const s of mySubs) {
+          if (quizMap[s.quizId]) continue;
+          try {
+            const qs = await getDoc(doc(db, "quizzes", s.quizId));
+            if (qs.exists()) quizMap[qs.id] = { id: qs.id, ...qs.data() };
+          } catch {}
         }
+
+        const nowMs = Date.now();
+        const quizRows = [];
+        Object.values(quizMap).forEach((qd) => {
+          const s = subByQuizId[qd.id] || null;
+          const graded = (qd.questions || []).map((qu, i) => ({ qu, i })).filter(({ qu }) => isQuestionGraded(qu));
+          const ungradedOnly = graded.length === 0;
+          // Skip ungraded polls (Word Clouds, Open Reflections) that the student didn't participate in
+          if (ungradedOnly && !s) return;
+
+          const rev = qd.revealedAnswers || {};
+          const released = !ungradedOnly && graded.every(({ i }) => Object.prototype.hasOwnProperty.call(rev, String(i)));
+          const max = graded.reduce((sum, { qu }) => sum + Number(qu.points ?? (qu.type === "hotspot" ? 0 : 2)), 0);
+          const isClosed = qd.status === "closed" || (qd.mode === "timed" && qd.closesAt && nowMs >= qd.closesAt) || released;
+
+          let earned = 0, pending = 0, missedQuiz = false, countsInAvg = false, stateTag = "unreleased";
+          if (ungradedOnly) {
+            stateTag = "ungraded";
+          } else if (s) {
+            if (released) {
+              graded.forEach(({ qu, i }) => {
+                const ev = evaluateQuestionResponse(qu, rev[String(i)], qu.points, s.answers?.[String(i)], s.manualGrades?.[String(i)]);
+                earned += ev.accPts;
+                if (ev.isPendingManual) pending++;
+              });
+              countsInAvg = max > 0;
+              stateTag = "graded";
+            } else {
+              stateTag = "unreleased";
+            }
+          } else if (isClosed) {
+            earned = 0;
+            missedQuiz = true;
+            countsInAvg = max > 0;
+            stateTag = "missed";
+          } else {
+            stateTag = "open";
+          }
+
+          quizRows.push({
+            title: qd.title,
+            mode: qd.mode,
+            when: (s && s.submittedAt) || qd.closesAt || qd.createdAtMs || 0,
+            released,
+            earned: round2(earned),
+            max: round2(max),
+            pct: max > 0 ? (earned / max) * 100 : 0,
+            pending,
+            ungradedOnly,
+            missed: missedQuiz,
+            countsInAvg,
+            stateTag
+          });
+        });
+
         quizRows.sort((a, b) => b.when - a.when);
+
+        const countedQuizzes = quizRows.filter((r) => r.countsInAvg && r.max > 0);
+        const quizEarnedTotal = round2(countedQuizzes.reduce((sum, r) => sum + r.earned, 0));
+        const quizMaxTotal = round2(countedQuizzes.reduce((sum, r) => sum + r.max, 0));
+        const quizAvgPct = countedQuizzes.length > 0
+          ? round2(countedQuizzes.reduce((sum, r) => sum + r.pct, 0) / countedQuizzes.length)
+          : null;
+        const quizOverallPct = quizMaxTotal > 0 ? round2((quizEarnedTotal / quizMaxTotal) * 100) : null;
+        const takenCount = countedQuizzes.filter((r) => !r.missed).length;
+        const missedQuizCount = countedQuizzes.filter((r) => r.missed).length;
 
         bodyEl.innerHTML = `
           <section class="space-y-3">
-            <h4 class="font-bold text-slate-900">Attendance</h4>
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-bold text-slate-900">Attendance (No Drop)</h4>
+              <span class="text-[11px] text-slate-500">Actual standing before any drops</span>
+            </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><div class="text-2xl font-bold text-slate-900">${pct === null ? "—" : pct + "%"}</div><div class="text-[11px] text-slate-500">${droppedAbs ? `adjusted (raw ${rawPct}%, ${droppedAbs} dropped)` : "attended"}</div></div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><div class="text-2xl font-bold text-slate-900">${rawPct === null ? "—" : rawPct.toFixed(1) + "%"}</div><div class="text-[11px] text-slate-500">attended (actual)</div></div>
               <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5"><div class="text-2xl font-bold text-emerald-800">${present}</div><div class="text-[11px] text-emerald-800">present</div></div>
               <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5"><div class="text-2xl font-bold text-amber-900">${late}</div><div class="text-[11px] text-amber-900">late</div></div>
               <div class="rounded-xl bg-red-50 border border-red-200 p-2.5"><div class="text-2xl font-bold text-red-800">${missed}</div><div class="text-[11px] text-red-800">missed${excused ? ` • ${excused} excused` : ""}</div></div>
@@ -2402,29 +2461,59 @@
           </section>
 
           <section class="space-y-3">
-            <h4 class="font-bold text-slate-900">Quiz &amp; poll scores</h4>
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-bold text-slate-900">Quiz &amp; poll scores (No Drop)</h4>
+              <span class="text-[11px] text-slate-500">Missed closed quizzes count as 0%</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+                <div class="text-2xl font-bold text-slate-900">${quizAvgPct === null ? "—" : quizAvgPct.toFixed(1) + "%"}</div>
+                <div class="text-[11px] text-slate-500">quiz avg (equal wt)</div>
+              </div>
+              <div class="rounded-xl bg-soil-50 border border-soil-200 p-2.5">
+                <div class="text-lg font-bold text-soil-900 leading-8">${quizMaxTotal > 0 ? `${quizEarnedTotal} / ${quizMaxTotal}` : "—"}</div>
+                <div class="text-[11px] text-soil-800">${quizOverallPct === null ? "total points" : `${quizOverallPct.toFixed(1)}% of points`}</div>
+              </div>
+              <div class="rounded-xl ${missedQuizCount > 0 ? "bg-red-50 border-red-200" : "bg-emerald-50 border-emerald-200"} border p-2.5">
+                <div class="text-2xl font-bold ${missedQuizCount > 0 ? "text-red-800" : "text-emerald-800"}">${missedQuizCount}</div>
+                <div class="text-[11px] ${missedQuizCount > 0 ? "text-red-800" : "text-emerald-800"}">missed • ${takenCount} graded</div>
+              </div>
+            </div>
             ${
               quizRows.length
                 ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
                     ${quizRows
                       .map((r) => `
-                        <div class="flex items-center justify-between gap-2 px-3 py-2 ${r.dropped ? "bg-amber-50/40" : "bg-white"}">
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 ${r.missed ? "bg-red-50/40" : "bg-white"}">
                           <div class="min-w-0">
-                            <div class="font-semibold ${r.dropped ? "line-through text-slate-400" : "text-slate-800"} text-sm truncate">${escapeHtml(r.title || "Quiz")}</div>
-                            <div class="text-[11px] text-slate-500">${r.mode === "live" ? "Live poll" : "Timed quiz"}${r.when ? " • " + escapeHtml(new Date(r.when).toLocaleDateString()) : ""}${r.dropped ? ' • <span class="font-bold text-amber-700">Dropped (lowest)</span>' : ""}</div>
+                            <div class="font-semibold text-slate-800 text-sm truncate">${escapeHtml(r.title || "Quiz")}</div>
+                            <div class="text-[11px] text-slate-500">${r.mode === "live" ? "Live poll" : "Timed quiz"}${r.when ? " • " + escapeHtml(new Date(r.when).toLocaleDateString()) : ""}</div>
                           </div>
-                          <span class="shrink-0 text-xs font-bold ${r.dropped ? "line-through text-slate-400" : r.released ? "text-slate-900" : "text-slate-500"}">${
-                            r.ungradedOnly
+                          <span class="shrink-0 text-xs font-bold ${
+                            r.stateTag === "missed"
+                              ? "text-red-700"
+                              : r.stateTag === "graded"
+                              ? "text-slate-900"
+                              : r.stateTag === "open"
+                              ? "text-amber-700"
+                              : "text-slate-500"
+                          }">${
+                            r.stateTag === "ungraded"
                               ? "Participated"
-                              : r.released
-                              ? `${r.earned} / ${r.max} pts${r.max ? ` (${((r.earned / r.max) * 100).toFixed(0)}%)` : ""}${r.pending ? ` • ${r.pending} pending` : ""}`
+                              : r.stateTag === "missed"
+                              ? `Missed • 0 / ${r.max} pts (0%)`
+                              : r.stateTag === "open"
+                              ? "Open — not submitted yet"
+                              : r.stateTag === "graded"
+                              ? `${r.earned} / ${r.max} pts${r.max ? ` (${r.pct.toFixed(0)}%)` : ""}${r.pending ? ` • ${r.pending} pending` : ""}`
                               : "Not released yet"
                           }</span>
                         </div>`)
                       .join("")}
                   </div>`
-                : `<div class="text-xs text-slate-500">No quiz or poll submissions yet.</div>`
+                : `<div class="text-xs text-slate-500">No graded quizzes or poll submissions yet.</div>`
             }
+            <p class="text-[11px] text-slate-500">Shows your actual scores with no drops applied so you always know your exact standing.${!quizSnap ? " (Publish Firestore Rules v6 to include skipped quizzes automatically.)" : ""}</p>
           </section>`;
       } catch (err) {
         console.error(err);
@@ -7371,20 +7460,30 @@
     function exportAttendanceMatrixCsv() {
       const roster = getCurrentRoster();
       const attendance = getCurrentAttendance();
+      const pol = getActiveGradePolicy();
       const sessions = [...new Set(attendance.map((a) => a.sessionKey))].sort();
-      const headers = ["Student ID", "Full Name", "Email", "Sessions Attended", "Total Sessions", "Attendance %", ...sessions];
+      const hasPolicyAdj = (pol.attDrop || 0) > 0 || (pol.lateWeight ?? 1) < 1;
+      const headers = [
+        "Student ID", "Full Name", "Email", "Sessions Credited", "Total Sessions",
+        "Raw Attendance %",
+        ...(hasPolicyAdj ? [`Adjusted Attendance % (Drop ${pol.attDrop || 0})`] : []),
+        ...sessions
+      ];
       const rows = roster.map((st) => {
-        let attended = 0;
+        const stRecs = attendance.filter((a) => a.studentId === st.studentId);
+        const rawInfo = computeAttendanceScore(sessions, stRecs, { ...pol, attPoints: 100, attDrop: 0 });
+        const adjInfo = computeAttendanceScore(sessions, stRecs, { ...pol, attPoints: 100 });
+        const credited = adjInfo.present + adjInfo.late + adjInfo.excused;
         const perSession = sessions.map((sk) => {
-          const rec = attendance.find((a) => a.studentId === st.studentId && a.sessionKey === sk);
-          if (rec) {
-            attended++;
-            return rec.status || "Present";
-          }
-          return "Absent";
+          const rec = stRecs.find((a) => a.sessionKey === sk);
+          return rec ? (rec.status || "Present") : "Absent";
         });
-        const pct = sessions.length ? ((attended / sessions.length) * 100).toFixed(1) : "0.0";
-        return [st.studentId, st.name, st.email, attended, sessions.length, pct, ...perSession];
+        return [
+          st.studentId, st.name, st.email, credited, sessions.length,
+          sessions.length ? rawInfo.points.toFixed(1) : "0.0",
+          ...(hasPolicyAdj ? [sessions.length ? adjInfo.points.toFixed(1) : "0.0"] : []),
+          ...perSession
+        ];
       });
       downloadCsvFile(`${filePrefix()}_Attendance_${getCentralTimeParts().dateStr}.csv`, headers, rows);
     }
@@ -7450,18 +7549,24 @@
       const roster = getCurrentRoster();
       const attendance = getCurrentAttendance();
       const quizzes = getCurrentQuizzes();
+      const pol = getActiveGradePolicy();
       const sessions = [...new Set(attendance.map((a) => a.sessionKey))].sort();
-      const headers = ["Student ID", "Full Name", "Email", "Attendance Count", "Attendance %"];
+      const headers = [
+        "Student ID", "Full Name", "Email", "Attendance Count",
+        pol.attDrop > 0 ? `Attendance % (Drop ${pol.attDrop})` : "Attendance %"
+      ];
       quizzes.forEach((q) => headers.push(`Quiz: ${q.title} (Pts)`, `Quiz: ${q.title} (Max)`, `Quiz: ${q.title} (%)`));
       headers.push("Total Quiz Earned", "Total Quiz Possible", "Overall Quiz %", "Average Quiz % (Equal Weight)");
 
       const rows = roster.map((st) => {
-        const attCount = attendance.filter((a) => a.studentId === st.studentId).length;
-        const attPct = sessions.length ? ((attCount / sessions.length) * 100).toFixed(1) : "0.0";
-        const qAgg = computeStudentQuizAggregates(quizzes, st.studentId);
+        const stRecs = attendance.filter((a) => a.studentId === st.studentId);
+        const attInfo = computeAttendanceScore(sessions, stRecs, { ...pol, attPoints: 100 });
+        const attCount = attInfo.present + attInfo.late + attInfo.excused;
+        const attPct = sessions.length ? attInfo.points.toFixed(1) : "0.0";
+        const qAgg = computeStudentQuizAggregates(quizzes, st.studentId, pol.quizDrop);
         const row = [st.studentId, st.name, st.email, attCount, attPct];
         qAgg.perQuiz.forEach((g) => {
-          row.push(g.totalPts, g.maxPts, g.pctStr);
+          row.push(g.totalPts, g.maxPts, g.dropped ? `${g.pctStr} (dropped)` : g.pctStr);
         });
         row.push(
           qAgg.earnedTotal,
@@ -7474,11 +7579,62 @@
       downloadCsvFile(`${filePrefix()}_Combined_Gradebook_${getCentralTimeParts().dateStr}.csv`, headers, rows);
     }
 
-    // ---- eLEARN (BRIGHTSPACE) GRADE IMPORT ----
+    // ---- UNIVERSAL LMS GRADEBOOK IMPORT (BRIGHTSPACE / CANVAS / BLACKBOARD / MOODLE) ----
+    const LMS_FORMATS = {
+      brightspace: {
+        label: "D2L Brightspace (eLearn)",
+        btnLabel: "⬇ Brightspace / eLearn CSV",
+        fileTag: "eLearn_Brightspace_Import",
+        desc: "D2L Brightspace (eLearn): OrgDefinedId, “… Points Grade” columns, and End-of-Line Indicator (#). Create matching grade items first or let eLearn create them on import.",
+        toast: "Brightspace / eLearn CSV downloaded. Upload in Grades › Enter Grades › Import."
+      },
+      canvas: {
+        label: "Canvas (Instructure)",
+        btnLabel: "⬇ Canvas Import CSV",
+        fileTag: "Canvas_Import",
+        desc: "Canvas (Instructure): Student (Last, First), SIS User ID, SIS Login ID, Section, and a second “Points Possible” row so Canvas can match existing assignments or create new ones.",
+        toast: "Canvas CSV downloaded. Upload in Canvas: Grades › Actions › Import."
+      },
+      blackboard: {
+        label: "Blackboard (Learn / Ultra)",
+        btnLabel: "⬇ Blackboard Import CSV",
+        fileTag: "Blackboard_Import",
+        desc: "Blackboard (Learn / Ultra): Last Name, First Name, Username, Student ID, and “[Total Pts: X Score]” headers for direct Grade Center upload.",
+        toast: "Blackboard CSV downloaded. Upload in Grade Center › Work Offline › Upload."
+      },
+      moodle: {
+        label: "Moodle / Generic Adjusted CSV",
+        btnLabel: "⬇ Moodle / Generic CSV",
+        fileTag: "Moodle_Generic_Import",
+        desc: "Moodle & Generic Spreadsheets: ID number, First name, Last name, Email address, and clean numeric grade columns (with drop-lowest absences, Late weight, and Excused exclusions applied).",
+        toast: "Moodle / Generic CSV downloaded. Upload in Moodle: Grades › Import › CSV file."
+      }
+    };
+
     const ELEARN_DEFAULTS = {
+      lmsFormat: "brightspace",
       includeAttendance: true, attName: "Attendance", attPoints: 10, attDrop: 0, lateWeight: 1,
       includeQuizzes: true, quizMode: "each", quizName: "Quizzes", quizPoints: 100, quizDrop: 0, hashIds: false
     };
+
+    function splitStudentFullName(fullName) {
+      const cleaned = String(fullName || "").trim();
+      if (!cleaned) return { first: "", last: "" };
+      if (cleaned.includes(",")) {
+        const [last, ...rest] = cleaned.split(",");
+        return { first: rest.join(" ").trim(), last: last.trim() };
+      }
+      const parts = cleaned.split(/\s+/);
+      if (parts.length === 1) return { first: parts[0], last: "" };
+      return { first: parts.slice(0, -1).join(" "), last: parts[parts.length - 1] };
+    }
+
+    function deriveStudentUsername(student) {
+      const email = String(student?.email || "").trim();
+      if (email.includes("@")) return email.split("@")[0].trim();
+      return String(student?.studentId || "").trim();
+    }
+
     function getElearnSettings(course = getCourse()) {
       return { ...ELEARN_DEFAULTS, ...(course.elearnExport || {}) };
     }
@@ -7488,6 +7644,8 @@
       if (!force && state.elearnPanelCourseId === c.id) return;
       state.elearnPanelCourseId = c.id;
       const s = getElearnSettings(c);
+      const fmtSel = document.getElementById("elLmsFormat");
+      if (fmtSel) fmtSel.value = LMS_FORMATS[s.lmsFormat] ? s.lmsFormat : "brightspace";
       document.getElementById("elIncAtt").checked = s.includeAttendance;
       document.getElementById("elAttName").value = s.attName;
       document.getElementById("elAttPts").value = s.attPoints;
@@ -7499,11 +7657,14 @@
       document.getElementById("elQuizPts").value = s.quizPoints;
       document.getElementById("elQuizDrop").value = s.quizDrop;
       document.getElementById("elHashIds").checked = s.hashIds;
+      syncLmsFormatUi();
     }
     function readElearnPanel() {
       const num = (id, dflt) => { const v = Number(document.getElementById(id).value); return Number.isFinite(v) && v >= 0 ? v : dflt; };
       const txt = (id, dflt) => (document.getElementById(id).value || "").replace(/[\r\n,]+/g, " ").trim() || dflt;
+      const fmtVal = document.getElementById("elLmsFormat")?.value || "brightspace";
       return {
+        lmsFormat: LMS_FORMATS[fmtVal] ? fmtVal : "brightspace",
         includeAttendance: document.getElementById("elIncAtt").checked,
         attName: txt("elAttName", "Attendance"),
         attPoints: num("elAttPts", 10),
@@ -7516,6 +7677,16 @@
         quizDrop: Math.floor(num("elQuizDrop", 0)),
         hashIds: document.getElementById("elHashIds").checked
       };
+    }
+    function syncLmsFormatUi() {
+      const fmt = document.getElementById("elLmsFormat")?.value || "brightspace";
+      const meta = LMS_FORMATS[fmt] || LMS_FORMATS.brightspace;
+      const descEl = document.getElementById("elFormatDesc");
+      if (descEl) descEl.textContent = meta.desc;
+      const btnEl = document.getElementById("exportElearnCsvBtn");
+      if (btnEl) btnEl.textContent = meta.btnLabel;
+      const hashWrap = document.getElementById("elHashIdsWrap");
+      if (hashWrap) hashWrap.classList.toggle("hidden", fmt !== "brightspace");
     }
     const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -7560,39 +7731,111 @@
     }
 
     function buildElearnExport(s) {
+      const c = getCourse();
+      const fmt = LMS_FORMATS[s.lmsFormat] ? s.lmsFormat : "brightspace";
       const roster = getCurrentRoster();
       const attendance = getCurrentAttendance();
       const sessions = [...new Set(attendance.map((a) => a.sessionKey))].sort();
       const quizzes = s.includeQuizzes ? getGradedQuizzesForExport() : [];
-      const headers = ["OrgDefinedId"];
-      if (s.includeAttendance) headers.push(`${s.attName} Points Grade`);
-      if (s.includeQuizzes) {
-        if (s.quizMode === "combined") headers.push(`${s.quizName} Points Grade`);
-        else quizzes.forEach((q) => headers.push(`${String(q.title || "Quiz").replace(/[\r\n,]+/g, " ").trim()} Points Grade`));
+      const cleanName = (raw, fallback) => String(raw || fallback).replace(/[\r\n,]+/g, " ").trim() || fallback;
+
+      // Build canonical grade items [{ name, maxPts, getValue(student) }]
+      const items = [];
+      if (s.includeAttendance) {
+        items.push({
+          name: cleanName(s.attName, "Attendance"),
+          maxPts: s.attPoints,
+          getValue: (st) => {
+            const recs = attendance.filter((a) => a.studentId === st.studentId);
+            return computeAttendanceScore(sessions, recs, s).points;
+          }
+        });
       }
-      headers.push("End-of-Line Indicator");
-      const rows = roster.map((st) => {
-        const row = [(s.hashIds ? "#" : "") + st.studentId];
-        if (s.includeAttendance) {
-          const recs = attendance.filter((a) => a.studentId === st.studentId);
-          row.push(computeAttendanceScore(sessions, recs, s).points);
+      if (s.includeQuizzes) {
+        if (s.quizMode === "combined") {
+          items.push({
+            name: cleanName(s.quizName, "Quizzes"),
+            maxPts: s.quizPoints,
+            getValue: (st) => computeCombinedQuizScore(quizzes, st.studentId, s).points
+          });
+        } else {
+          quizzes.forEach((q) => {
+            const maxPts = round2(gradeQuizForStudent(q, "__none__").maxPts);
+            items.push({
+              name: cleanName(q.title, "Quiz"),
+              maxPts,
+              getValue: (st) => round2(gradeQuizForStudent(q, st.studentId).totalPts)
+            });
+          });
         }
-        if (s.includeQuizzes) {
-          if (s.quizMode === "combined") row.push(computeCombinedQuizScore(quizzes, st.studentId, s).points);
-          else quizzes.forEach((q) => row.push(round2(gradeQuizForStudent(q, st.studentId).totalPts)));
+      }
+
+      let headers = [];
+      let rows = [];
+
+      if (fmt === "canvas") {
+        const sectionLabel = getCourseShortLabel(c);
+        headers = ["Student", "ID", "SIS User ID", "SIS Login ID", "Section", ...items.map((it) => it.name)];
+        if (roster.length) {
+          rows.push(["    Points Possible", "", "", "", "", ...items.map((it) => it.maxPts)]);
+          roster.forEach((st) => {
+            const { first, last } = splitStudentFullName(st.name);
+            const canvasName = last && first ? `${last}, ${first}` : (st.name || st.studentId);
+            rows.push([canvasName, "", st.studentId, deriveStudentUsername(st), sectionLabel, ...items.map((it) => it.getValue(st))]);
+          });
         }
-        row.push("#");
-        return row;
-      });
-      return { headers, rows, sessions: sessions.length, quizzes: quizzes.length, students: roster.length };
+      } else if (fmt === "blackboard") {
+        headers = [
+          "Last Name", "First Name", "Username", "Student ID",
+          ...items.map((it) => `${it.name} [Total Pts: ${it.maxPts} Score]`)
+        ];
+        rows = roster.map((st) => {
+          const { first, last } = splitStudentFullName(st.name);
+          return [last || st.name || "", first, deriveStudentUsername(st), st.studentId, ...items.map((it) => it.getValue(st))];
+        });
+      } else if (fmt === "moodle") {
+        headers = [
+          "ID number", "First name", "Last name", "Email address",
+          ...items.map((it) => `${it.name} (/${it.maxPts})`)
+        ];
+        rows = roster.map((st) => {
+          const { first, last } = splitStudentFullName(st.name);
+          return [st.studentId, first || st.name || "", last, st.email || "", ...items.map((it) => it.getValue(st))];
+        });
+      } else {
+        // Default: D2L Brightspace (eLearn)
+        headers = ["OrgDefinedId", ...items.map((it) => `${it.name} Points Grade`), "End-of-Line Indicator"];
+        rows = roster.map((st) => [
+          (s.hashIds ? "#" : "") + st.studentId,
+          ...items.map((it) => it.getValue(st)),
+          "#"
+        ]);
+      }
+
+      return {
+        fmt,
+        headers,
+        rows,
+        gradeHeaders: items.map((it) =>
+          fmt === "brightspace" ? `${it.name} Points Grade`
+          : fmt === "blackboard" ? `${it.name} [Total Pts: ${it.maxPts} Score]`
+          : fmt === "moodle" ? `${it.name} (/${it.maxPts})`
+          : `${it.name} (${it.maxPts} pts)`
+        ),
+        sessions: sessions.length,
+        quizzes: quizzes.length,
+        students: roster.length
+      };
     }
 
     function renderElearnPreview() {
+      syncLmsFormatUi();
       const el = document.getElementById("elPreview");
       if (!el) return;
       const s = readElearnPanel();
       const ex = buildElearnExport(s);
-      el.textContent = `${ex.students} student(s) • ${ex.sessions} session(s) held • ${ex.quizzes} graded quiz(zes) • ${ex.headers.length - 2} grade column(s): ${ex.headers.slice(1, -1).join(", ") || "none — tick Attendance or Quizzes"}`;
+      const meta = LMS_FORMATS[ex.fmt] || LMS_FORMATS.brightspace;
+      el.textContent = `${meta.label} • ${ex.students} student(s) • ${ex.sessions} session(s) held • ${ex.quizzes} graded quiz(zes) • ${ex.gradeHeaders.length} grade column(s): ${ex.gradeHeaders.join(", ") || "none — tick Attendance or Quizzes"}`;
     }
 
     async function exportElearnCsv() {
@@ -7602,13 +7845,14 @@
         return;
       }
       const ex = buildElearnExport(s);
-      if (!ex.rows.length) {
+      if (!ex.students) {
         showToast("No students on the roster yet.", "warn");
         return;
       }
-      downloadCsvFile(`${filePrefix()}_eLearn_Import_${getCentralTimeParts().dateStr}.csv`, ex.headers, ex.rows);
+      const meta = LMS_FORMATS[ex.fmt] || LMS_FORMATS.brightspace;
+      downloadCsvFile(`${filePrefix()}_${meta.fileTag}_${getCentralTimeParts().dateStr}.csv`, ex.headers, ex.rows);
       try { await patchCurrentCourse({ elearnExport: s }); } catch {}
-      showToast("eLearn import file downloaded. In eLearn: Grades › Enter Grades › Import.", "success");
+      showToast(meta.toast, "success");
     }
 
     // ---- QR CODE ----
@@ -8568,7 +8812,7 @@
         renderElearnPreview();
         showToast(`Saved grading policy (drop ${s.attDrop} absence(s), drop ${s.quizDrop} quiz(zes), Late = ${s.lateWeight * 100}%).`, "success");
       };
-      ["elIncAtt", "elAttName", "elAttPts", "elAttDrop", "elLateWeight", "elIncQuiz", "elQuizName", "elQuizPts", "elQuizDrop", "elHashIds"].forEach((id) => {
+      ["elLmsFormat", "elIncAtt", "elAttName", "elAttPts", "elAttDrop", "elLateWeight", "elIncQuiz", "elQuizName", "elQuizPts", "elQuizDrop", "elHashIds"].forEach((id) => {
         const onElChange = () => {
           renderElearnPreview();
           if (["elAttDrop", "elLateWeight", "elQuizDrop"].includes(id)) renderRosterSummary();
