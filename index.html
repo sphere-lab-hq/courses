@@ -193,9 +193,14 @@
               <div id="profileDisplayMeta" class="text-xs text-slate-500 truncate">--</div>
             </div>
           </div>
-          <button id="switchStudentBtn" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 shrink-0">
-            Edit Profile
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="myRecordBtn" type="button" class="text-xs font-semibold text-soil-800 bg-soil-50 hover:bg-soil-100 border border-soil-200 px-2.5 py-1.5 rounded-lg">
+              📊 My Record
+            </button>
+            <button id="switchStudentBtn" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 shrink-0">
+              Edit Profile
+            </button>
+          </div>
         </div>
 
         <!-- Attendance Check-In Card -->
@@ -569,6 +574,62 @@
           </div>
         </div>
 
+        <!-- Instant Clickable Diagram / Image Pin Poll Launcher -->
+        <div class="bg-gradient-to-r from-slate-900 via-sky-950 to-soil-950 text-white rounded-2xl p-5 shadow-sm border border-sky-800/50 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-lg">📍</span>
+                <h3 class="font-bold text-base">Instant Clickable Diagram / Image Poll</h3>
+                <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">Pins + Heatmap</span>
+              </div>
+              <p class="text-xs text-sky-200/90 mt-0.5">Upload any soil texture triangle, horizon profile, retention curve, or ERT section—students tap directly on the image to drop a pin.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-medium text-sky-200 mb-1">Prompt Question</label>
+              <input id="hsPromptInput" type="text" placeholder="e.g., Tap the Clay Loam region"
+                class="w-full rounded-xl border border-sky-700 bg-white/95 text-slate-900 px-3.5 py-2 text-sm font-medium focus:ring-2 focus:ring-sky-400 outline-none" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-medium text-sky-200 mb-1">Upload Diagram / Image</label>
+              <input id="hsFileInput" type="file" accept="image/png,image/jpeg,image/webp"
+                class="block w-full text-xs text-sky-100 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-500 file:text-slate-950 hover:file:bg-sky-400" />
+            </div>
+            <div class="sm:col-span-2 flex items-center pb-2">
+              <label class="inline-flex items-center gap-1.5 text-xs text-sky-100 cursor-pointer">
+                <input id="hsRequireGeo" type="checkbox" checked class="w-4 h-4 rounded text-sky-500" />
+                Require Geo-Wall
+              </label>
+            </div>
+            <div class="sm:col-span-3 flex gap-2">
+              <button id="launchHotspotBtn" type="button" class="flex-1 bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold py-2 px-3 rounded-xl text-xs shadow-sm transition">
+                📍 Launch Live
+              </button>
+              <button id="launchHotspotProjBtn" type="button" class="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold py-2 px-3 rounded-xl text-xs shadow-sm transition shrink-0" title="Launch and immediately open Fullscreen Projector">
+                🖥️ Projector
+              </button>
+            </div>
+          </div>
+          <div id="hsPreviewWrap" class="hidden bg-slate-950/70 border border-sky-800/60 rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span id="hsPreviewInfo" class="text-sky-200">Click anywhere on the preview to set an optional green Target Zone (hidden from students until you click Reveal Target).</span>
+              <div class="flex items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-sky-200">
+                  <span>Target Radius:</span>
+                  <input id="hsTargetRadius" type="range" min="4" max="20" value="10" class="w-20 accent-emerald-400" />
+                </label>
+                <button id="hsClearTargetBtn" type="button" class="text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg">Clear Target</button>
+              </div>
+            </div>
+            <div class="relative inline-block max-w-md mx-auto cursor-crosshair select-none overflow-hidden rounded-lg border border-slate-700" id="hsPreviewStage">
+              <img id="hsPreviewEl" alt="Diagram preview" class="block max-h-56 w-auto object-contain" />
+              <div id="hsTargetRing" class="hidden pointer-events-none absolute rounded-full border-2 border-dashed border-emerald-400 bg-emerald-400/20 -translate-x-1/2 -translate-y-1/2"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- Create / Upload Quiz Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <!-- Upload CSV Quiz -->
@@ -707,6 +768,7 @@
                   <option value="numeric">Numeric (with ± Tolerance)</option>
                   <option value="keyword">Short Term / Keyword Match</option>
                   <option value="wordcloud">☁️ Live Word Cloud (Wordle)</option>
+                  <option value="hotspot">📍 Tap on Image (Diagram Poll)</option>
                   <option value="open">Open Reflection (Ungraded Discussion)</option>
                   <option value="manual">Written 1–2 Sentences (Speed Grader)</option>
                 </select>
@@ -761,6 +823,18 @@
                     <option value="5">5</option>
                   </select>
                 </label>
+              </div>
+
+              <div id="manHotspotFields" class="hidden space-y-2 text-xs bg-indigo-50 text-indigo-950 border border-indigo-200 rounded-lg px-3 py-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span>📍 Upload a diagram (click preview to set an optional green Target Zone; leave Points = 0 for ungraded poll).</span>
+                  <button id="manHotspotClearTargetBtn" type="button" class="text-[11px] font-semibold text-indigo-700 hover:underline">Clear Target</button>
+                </div>
+                <input id="manHotspotFile" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-100 file:text-indigo-900 file:font-semibold" />
+                <div id="manHotspotStage" class="hidden relative inline-block cursor-crosshair select-none rounded-lg overflow-hidden border border-indigo-200 bg-white">
+                  <img id="manHotspotPreview" alt="Preview of the uploaded diagram" class="block max-h-40 w-auto object-contain" />
+                  <div id="manHotspotTargetRing" class="hidden pointer-events-none absolute rounded-full border-2 border-dashed border-emerald-500 bg-emerald-400/20 -translate-x-1/2 -translate-y-1/2"></div>
+                </div>
               </div>
 
               <div id="manOpenFields" class="hidden text-xs bg-sky-50 text-sky-900 border border-sky-200 rounded-lg px-2.5 py-2">
@@ -832,6 +906,50 @@
               ⬇ Combined Gradebook CSV
             </button>
           </div>
+        </div>
+
+        <!-- eLearn (Brightspace) Gradebook Import -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900">eLearn Gradebook Import File</h3>
+              <p class="text-xs text-slate-500 max-w-xl">Makes a CSV that eLearn (Brightspace) imports directly: OrgDefinedId, one “… Points Grade” column per item, and the End-of-Line Indicator. Create grade items in eLearn with the <strong>same names</strong> first, or eLearn will offer to create them on import.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="saveElearnPolicyBtn" type="button" class="bg-soil-800 hover:bg-soil-900 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">💾 Save Policy to Course</button>
+              <button id="exportElearnCsvBtn" type="button" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">⬇ eLearn Import CSV</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs text-slate-700">
+            <fieldset class="rounded-xl border border-slate-200 p-3 space-y-2">
+              <legend class="px-1 font-bold text-slate-800"><label class="inline-flex items-center gap-1.5"><input id="elIncAtt" type="checkbox" class="w-3.5 h-3.5 rounded" /> Attendance</label></legend>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">eLearn item name</span><input id="elAttName" type="text" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
+                <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">Points possible</span><input id="elAttPts" type="number" min="0" step="any" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
+                <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">Drop lowest absences</span><input id="elAttDrop" type="number" min="0" step="1" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
+                <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">A Late check-in counts as</span>
+                  <select id="elLateWeight" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                    <option value="1">Full credit</option><option value="0.5">Half credit</option><option value="0">No credit</option>
+                  </select></label>
+              </div>
+              <p class="text-[11px] text-slate-500">Score = credited sessions ÷ sessions held × points. Excused sessions don’t count against the student. Dropped absences are credited back.</p>
+            </fieldset>
+            <fieldset class="rounded-xl border border-slate-200 p-3 space-y-2">
+              <legend class="px-1 font-bold text-slate-800"><label class="inline-flex items-center gap-1.5"><input id="elIncQuiz" type="checkbox" class="w-3.5 h-3.5 rounded" /> Quizzes</label></legend>
+              <div class="flex flex-wrap gap-x-4 gap-y-1">
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="elQuizMode" value="each" class="w-3.5 h-3.5" /> One column per quiz (points earned)</label>
+                <label class="inline-flex items-center gap-1.5"><input type="radio" name="elQuizMode" value="combined" class="w-3.5 h-3.5" /> One combined column</label>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">Combined item name</span><input id="elQuizName" type="text" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
+                <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">Points possible</span><input id="elQuizPts" type="number" min="0" step="any" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
+                <label class="space-y-0.5"><span class="block text-[11px] text-slate-500">Drop lowest quizzes</span><input id="elQuizDrop" type="number" min="0" step="1" class="w-full rounded-lg border border-slate-300 px-2 py-1.5" /></label>
+              </div>
+              <p class="text-[11px] text-slate-500">Combined = average quiz % (each quiz weighted equally, lowest dropped) × points. Only graded quizzes count; a missed quiz is 0%.</p>
+            </fieldset>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-700"><input id="elHashIds" type="checkbox" class="w-3.5 h-3.5 rounded" /> Start each OrgDefinedId with # (only if your eLearn export shows IDs that way)</label>
+          <div id="elPreview" class="text-[11px] text-slate-500"></div>
         </div>
 
         <!-- Add Manual / Excused Entry -->
@@ -1286,6 +1404,8 @@
       collection,
       onSnapshot,
       getDocs,
+      query,
+      where,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -1421,6 +1541,7 @@
             lat: 36.168567,
             lng: -86.824383,
             radiusMeters: 250,
+            maxRadiusMeters: 250,
             archived: false,
             termStartDate: SPRING_2027_SYLLABUS_DATES.termStartDate,
             termEndDate: SPRING_2027_SYLLABUS_DATES.termEndDate,
@@ -1448,6 +1569,7 @@
             lat: 36.168567,
             lng: -86.824383,
             radiusMeters: 250,
+            maxRadiusMeters: 250,
             archived: false,
             schedules: [
               { id: "sch_5700_lec", type: "lecture", label: "Lecture", days: ["Tue", "Thu"], startTime: "10:00", endTime: "11:25", graceMinutes: 10 }
@@ -1522,6 +1644,11 @@
       wcHideLive: false,
       wcHiddenWords: {},
       wcPrevCounts: {},
+      hsVizMode: "dots",
+      hsShowProjQr: false,
+      hsInstantImage: null,
+      hsInstantTarget: null,
+      manualHotspotTarget: null,
       studentGpsFallbackUnlocked: false,
       studentLastGeoAttempt: null,
       studentLastGeoDiag: "",
@@ -2105,6 +2232,206 @@
       };
     }
 
+    // ---- STUDENT "MY RECORD": scheduled sessions so far (same keys as computeActiveSession) ----
+    function enumerateScheduledSessions(course, fromDateStr) {
+      const out = [];
+      const slots = course?.schedules || [];
+      if (!slots.length) return out;
+      const ct = getCentralTimeParts();
+      const bounds = getCourseTermBounds(course);
+      const start = bounds.start || fromDateStr;
+      if (!start) return out;
+      const lastDay = bounds.end && bounds.end < ct.dateStr ? bounds.end : ct.dateStr;
+      const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const cur = new Date(start + "T12:00:00Z");
+      for (let guard = 0; guard < 240; guard++) {
+        const y = cur.getUTCFullYear();
+        const m = String(cur.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(cur.getUTCDate()).padStart(2, "0");
+        const dateStr = `${y}-${m}-${d}`;
+        if (dateStr > lastDay) break;
+        const weekday = WD[cur.getUTCDay()];
+        slots.forEach((sl) => {
+          if (!Array.isArray(sl.days) || !sl.days.includes(weekday)) return;
+          const [hStr, mStr] = String(sl.startTime || "").split(":");
+          const h = Number(hStr), mi = Number(mStr);
+          if (Number.isNaN(h) || Number.isNaN(mi)) return;
+          if (dateStr === ct.dateStr && ct.totalSecondsOfDay < h * 3600 + mi * 60) return; // not started yet
+          if (getExclusionForDate(course, dateStr, sl.type || "lecture")) return;
+          const typeKey = (sl.type || "session").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const timeSuffix = slots.filter((x) => x.type === sl.type).length > 1 ? `_${String(h).padStart(2, "0")}${String(mi).padStart(2, "0")}` : "";
+          out.push({ sessionKey: `${dateStr}_${typeKey}${timeSuffix}`, dateStr, label: `${sl.label || sl.type || "Class"}`, weekday });
+        });
+        cur.setUTCDate(cur.getUTCDate() + 1);
+      }
+      return out;
+    }
+
+    async function openStudentHistory() {
+      const c = getCourse();
+      const prof = state.studentProfile;
+      if (!prof || !state.user || !db) {
+        showToast("Register for this course first.", "warn");
+        return;
+      }
+      document.getElementById("myRecordModal")?.remove();
+      const wrap = document.createElement("div");
+      wrap.id = "myRecordModal";
+      wrap.className = "fixed inset-0 z-50 bg-slate-900/70 flex items-end sm:items-center justify-center p-0 sm:p-5";
+      wrap.innerHTML = `
+        <div class="bg-white w-full sm:max-w-2xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col">
+          <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+            <div>
+              <div class="font-bold text-slate-900">My Record — ${escapeHtml(getCourseShortLabel(c))}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(prof.name || "")} • ${escapeHtml(prof.studentId || "")}</div>
+            </div>
+            <button type="button" id="myRecordClose" class="text-slate-500 hover:text-slate-900 text-xl font-bold px-2">✕</button>
+          </div>
+          <div id="myRecordBody" class="overflow-y-auto p-5 space-y-5 text-sm text-slate-500">Loading your record…</div>
+        </div>`;
+      document.body.appendChild(wrap);
+      wrap.querySelector("#myRecordClose").onclick = () => wrap.remove();
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+      const bodyEl = wrap.querySelector("#myRecordBody");
+
+      try {
+        const sid = String(prof.studentId || "").toLowerCase();
+        const [attSnap, subSnap] = await Promise.all([
+          getDocs(query(collection(db, "attendance"), where("uid", "==", state.user.uid))),
+          getDocs(query(collection(db, "quiz_submissions"), where("uid", "==", state.user.uid)))
+        ]);
+        const myAtt = attSnap.docs
+          .map((d) => d.data())
+          .filter((r) => docCourseId(r) === c.id && String(r.studentId || "").toLowerCase() === sid);
+        const mySubs = subSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((s) => docCourseId(s) === c.id && String(s.studentId || "").toLowerCase() === sid);
+
+        // ---- attendance ----
+        const byKey = {};
+        myAtt.forEach((r) => { byKey[r.sessionKey] = r; });
+        const earliest = myAtt.map((r) => r.sessionDate).filter(Boolean).sort()[0] || "";
+        const scheduled = enumerateScheduledSessions(c, earliest);
+        const rows = scheduled.map((s) => ({ ...s, rec: byKey[s.sessionKey] || null }));
+        const schedKeys = new Set(scheduled.map((s) => s.sessionKey));
+        myAtt.forEach((r) => {
+          if (!schedKeys.has(r.sessionKey)) rows.push({ sessionKey: r.sessionKey, dateStr: r.sessionDate || "", label: r.sessionLabel || "Session", rec: r });
+        });
+        rows.sort((a, b) => (b.dateStr || "").localeCompare(a.dateStr || "") || (b.sessionKey || "").localeCompare(a.sessionKey || ""));
+        let present = 0, late = 0, excused = 0, missed = 0;
+        rows.forEach((r) => {
+          const st = r.rec ? (r.rec.status || "Present") : "Missed";
+          r.status = st;
+          if (st === "Present") present++;
+          else if (st === "Late") late++;
+          else if (st === "Excused") excused++;
+          else missed++;
+        });
+        const pol = getElearnSettings(c);
+        const counted = rows.length - excused;
+        const droppedAbs = counted > 0 ? Math.min(pol.attDrop || 0, missed) : 0;
+        const credit = present + late * (pol.lateWeight ?? 1) + droppedAbs;
+        const pct = counted > 0 ? Math.round(Math.min(1, credit / counted) * 100) : null;
+        const rawPct = counted > 0 ? Math.round(((present + late * (pol.lateWeight ?? 1)) / counted) * 100) : null;
+        const pill = (st) =>
+          st === "Present" ? "bg-emerald-100 text-emerald-800"
+          : st === "Late" ? "bg-amber-100 text-amber-900"
+          : st === "Excused" ? "bg-sky-100 text-sky-800"
+          : "bg-red-100 text-red-800";
+
+        // ---- quizzes ----
+        const quizRows = [];
+        for (const s of mySubs) {
+          let qd = null;
+          try {
+            const qs = await getDoc(doc(db, "quizzes", s.quizId));
+            if (qs.exists()) qd = { id: qs.id, ...qs.data() };
+          } catch {}
+          if (!qd) continue;
+          const graded = (qd.questions || []).map((qu, i) => ({ qu, i })).filter(({ qu }) => isQuestionGraded(qu));
+          const rev = qd.revealedAnswers || {};
+          const released = graded.length > 0 && graded.every(({ i }) => Object.prototype.hasOwnProperty.call(rev, String(i)));
+          let earned = 0, max = 0, pending = 0;
+          if (released) {
+            graded.forEach(({ qu, i }) => {
+              const ev = evaluateQuestionResponse(qu, rev[String(i)], qu.points, s.answers?.[String(i)], s.manualGrades?.[String(i)]);
+              earned += ev.accPts;
+              max += ev.maxAccPts;
+              if (ev.isPendingManual) pending++;
+            });
+          }
+          quizRows.push({
+            title: qd.title, mode: qd.mode, when: s.submittedAt || 0,
+            released, earned, max, pct: max > 0 ? (earned / max) * 100 : 0,
+            pending, ungradedOnly: graded.length === 0, dropped: false
+          });
+        }
+        const dropQ = Math.max(0, Number(pol.quizDrop || 0));
+        const releasedGraded = quizRows.filter((r) => r.released && r.max > 0);
+        if (dropQ > 0 && releasedGraded.length > dropQ) {
+          [...releasedGraded].sort((a, b) => a.pct - b.pct || a.earned - b.earned).slice(0, dropQ).forEach((r) => (r.dropped = true));
+        }
+        quizRows.sort((a, b) => b.when - a.when);
+
+        bodyEl.innerHTML = `
+          <section class="space-y-3">
+            <h4 class="font-bold text-slate-900">Attendance</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5"><div class="text-2xl font-bold text-slate-900">${pct === null ? "—" : pct + "%"}</div><div class="text-[11px] text-slate-500">${droppedAbs ? `adjusted (raw ${rawPct}%, ${droppedAbs} dropped)` : "attended"}</div></div>
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5"><div class="text-2xl font-bold text-emerald-800">${present}</div><div class="text-[11px] text-emerald-800">present</div></div>
+              <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5"><div class="text-2xl font-bold text-amber-900">${late}</div><div class="text-[11px] text-amber-900">late</div></div>
+              <div class="rounded-xl bg-red-50 border border-red-200 p-2.5"><div class="text-2xl font-bold text-red-800">${missed}</div><div class="text-[11px] text-red-800">missed${excused ? ` • ${excused} excused` : ""}</div></div>
+            </div>
+            ${
+              rows.length
+                ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                    ${rows
+                      .map((r) => `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 bg-white">
+                          <div class="min-w-0">
+                            <div class="font-semibold text-slate-800 text-sm">${escapeHtml(r.dateStr || "")} <span class="text-slate-400 font-normal">${escapeHtml(r.weekday || "")}</span></div>
+                            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(r.label || "")}${r.rec && r.rec.method ? ` • ${escapeHtml(r.rec.method)}` : ""}</div>
+                          </div>
+                          <span class="shrink-0 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${pill(r.status)}">${escapeHtml(r.status)}</span>
+                        </div>`)
+                      .join("")}
+                  </div>`
+                : `<div class="text-xs text-slate-500">No class sessions yet.</div>`
+            }
+            <p class="text-[11px] text-slate-500">Shows check-ins made from this phone or browser. If you switched devices or think something is wrong, ask your instructor — their records are final.</p>
+          </section>
+
+          <section class="space-y-3">
+            <h4 class="font-bold text-slate-900">Quiz &amp; poll scores</h4>
+            ${
+              quizRows.length
+                ? `<div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                    ${quizRows
+                      .map((r) => `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 ${r.dropped ? "bg-amber-50/40" : "bg-white"}">
+                          <div class="min-w-0">
+                            <div class="font-semibold ${r.dropped ? "line-through text-slate-400" : "text-slate-800"} text-sm truncate">${escapeHtml(r.title || "Quiz")}</div>
+                            <div class="text-[11px] text-slate-500">${r.mode === "live" ? "Live poll" : "Timed quiz"}${r.when ? " • " + escapeHtml(new Date(r.when).toLocaleDateString()) : ""}${r.dropped ? ' • <span class="font-bold text-amber-700">Dropped (lowest)</span>' : ""}</div>
+                          </div>
+                          <span class="shrink-0 text-xs font-bold ${r.dropped ? "line-through text-slate-400" : r.released ? "text-slate-900" : "text-slate-500"}">${
+                            r.ungradedOnly
+                              ? "Participated"
+                              : r.released
+                              ? `${r.earned} / ${r.max} pts${r.max ? ` (${((r.earned / r.max) * 100).toFixed(0)}%)` : ""}${r.pending ? ` • ${r.pending} pending` : ""}`
+                              : "Not released yet"
+                          }</span>
+                        </div>`)
+                      .join("")}
+                  </div>`
+                : `<div class="text-xs text-slate-500">No quiz or poll submissions yet.</div>`
+            }
+          </section>`;
+      } catch (err) {
+        console.error(err);
+        bodyEl.innerHTML = `<div class="text-sm text-red-700">Could not load your record (${escapeHtml(err.code || err.message || "error")}). Try again in a moment.</div>`;
+      }
+    }
+
     // ---- CALENDAR (.ICS) GENERATOR WITH HOLIDAY & FIELD TRIP EXDATE SUPPORT ----
     function enumerateExcludedDatesForSlot(course, slotType) {
       const out = [];
@@ -2570,6 +2897,127 @@
       return seededShuffle(opts, `${quiz.id}::${getStudentSeedId()}::opt::${origQIdx}`);
     }
 
+    // ---- TIMED QUIZ FOCUS & PASTE TRACKING ----
+    // Records when a student leaves the quiz screen (another app/tab, screen locked) and paste events.
+    // It cannot see WHERE they went. Sent with the submission; shown to the instructor as a review flag.
+    const focusTrack = { quizId: null, active: false, data: null, wakeLock: null, suppress: false };
+    function focusStorageKey(quizId) {
+      return `agsc_focus_${quizId}_${getStudentSeedId()}`;
+    }
+    function blankFocusData() {
+      return { leftCount: 0, awayMs: 0, longestMs: 0, pasteCount: 0, pasteChars: 0, awaySince: null };
+    }
+    function saveFocusData() {
+      if (!focusTrack.quizId || !focusTrack.data) return;
+      try { localStorage.setItem(focusStorageKey(focusTrack.quizId), JSON.stringify(focusTrack.data)); } catch {}
+    }
+    function loadFocusData(quizId) {
+      try {
+        const raw = localStorage.getItem(focusStorageKey(quizId));
+        if (raw) return { ...blankFocusData(), ...JSON.parse(raw) };
+      } catch {}
+      return blankFocusData();
+    }
+    function closeAwaySpell(capMs = Infinity) {
+      const d = focusTrack.data;
+      if (!d || !d.awaySince) return;
+      const dur = Math.min(Date.now() - d.awaySince, capMs);
+      d.awaySince = null;
+      if (dur >= 1000) {
+        d.leftCount += 1;
+        d.awayMs += dur;
+        d.longestMs = Math.max(d.longestMs, dur);
+      }
+      saveFocusData();
+    }
+    function onFocusSignal() {
+      if (!focusTrack.active || !focusTrack.data || focusTrack.suppress) return;
+      const away = document.hidden || !document.hasFocus();
+      if (away && !focusTrack.data.awaySince) {
+        focusTrack.data.awaySince = Date.now();
+        saveFocusData();
+      } else if (!away && focusTrack.data.awaySince) {
+        closeAwaySpell();
+      }
+      if (!away) syncWakeLock();
+    }
+    async function syncWakeLock() {
+      const want = focusTrack.active && !document.hidden;
+      try {
+        if (want && !focusTrack.wakeLock && !focusTrack.wlPending && navigator.wakeLock) {
+          focusTrack.wlPending = true;
+          focusTrack.wakeLock = await navigator.wakeLock.request("screen").finally(() => { focusTrack.wlPending = false; });
+          focusTrack.wakeLock.addEventListener?.("release", () => { focusTrack.wakeLock = null; });
+        } else if (!want && focusTrack.wakeLock) {
+          const wl = focusTrack.wakeLock;
+          focusTrack.wakeLock = null;
+          await wl.release();
+        }
+      } catch { focusTrack.wakeLock = null; }
+    }
+    // Called from renderStudentQuiz: start/stop tracking for the timed quiz on screen
+    function syncFocusTracking(quiz, shouldTrack) {
+      if (shouldTrack && quiz) {
+        if (focusTrack.quizId !== quiz.id || !focusTrack.data) {
+          focusTrack.quizId = quiz.id;
+          focusTrack.data = loadFocusData(quiz.id);
+          // An away spell left open (page closed or reloaded while away): count it, capped at the quiz length
+          if (focusTrack.data.awaySince) closeAwaySpell((Number(quiz.durationMinutes) || 10) * 60000);
+        }
+        focusTrack.active = true;
+        onFocusSignal();
+      } else {
+        if (focusTrack.active && focusTrack.data && focusTrack.data.awaySince) closeAwaySpell();
+        focusTrack.active = false;
+      }
+      syncWakeLock();
+    }
+    function getFocusSummary() {
+      const d = focusTrack.data;
+      if (!d) return null;
+      if (d.awaySince) closeAwaySpell();
+      return {
+        leftCount: d.leftCount,
+        awaySeconds: Math.round(d.awayMs / 1000),
+        longestAwaySeconds: Math.round(d.longestMs / 1000),
+        pasteCount: d.pasteCount,
+        pasteChars: d.pasteChars,
+        recordedAt: Date.now()
+      };
+    }
+    function blankFocusSummary() {
+      return { leftCount: 0, awaySeconds: 0, longestAwaySeconds: 0, pasteCount: 0, pasteChars: 0, recordedAt: Date.now() };
+    }
+    function clearFocusData(quizId) {
+      try { localStorage.removeItem(focusStorageKey(quizId)); } catch {}
+      if (focusTrack.quizId === quizId) { focusTrack.data = null; focusTrack.active = false; }
+      syncWakeLock();
+    }
+    function bindFocusTracking() {
+      document.addEventListener("visibilitychange", onFocusSignal);
+      window.addEventListener("blur", onFocusSignal);
+      window.addEventListener("focus", onFocusSignal);
+      window.addEventListener("pagehide", onFocusSignal);
+      document.addEventListener("paste", (ev) => {
+        if (!focusTrack.active || !focusTrack.data) return;
+        const t = ev.target;
+        if (!t || !t.classList || !t.classList.contains("timed-text-input")) return;
+        const txt = (ev.clipboardData && ev.clipboardData.getData("text")) || "";
+        focusTrack.data.pasteCount += 1;
+        focusTrack.data.pasteChars += txt.length;
+        saveFocusData();
+      }, true);
+    }
+    // Instructor-side badge text, or "" when nothing to flag
+    function focusFlagText(sub) {
+      const f = sub && sub.focus;
+      if (!f) return "";
+      const parts = [];
+      if (f.leftCount > 0) parts.push(`Left ${f.leftCount}× (${f.awaySeconds}s)`);
+      if (f.pasteCount > 0) parts.push(`${f.pasteCount} paste${f.pasteCount === 1 ? "" : "s"}`);
+      return parts.join(" • ");
+    }
+
     function timedDraftStorageKey(quizId) {
       return `agsc_timed_draft_${quizId}_${getStudentSeedId()}`;
     }
@@ -2624,9 +3072,276 @@
       numeric: "Numeric",
       keyword: "Keyword",
       wordcloud: "☁️ Word Cloud",
+      hotspot: "📍 Tap on Image",
       open: "Open Reflection",
       manual: "Written"
     };
+
+    // Question types that never carry points (hotspot can carry points if Target Zone + Points > 0)
+    function isUngradedType(t) {
+      return t === "open" || t === "wordcloud";
+    }
+    function isQuestionGraded(qu, keyPts = undefined) {
+      const t = qu?.type || "mcq";
+      if (isUngradedType(t)) return false;
+      if (t === "hotspot") return Number(keyPts ?? qu?.points ?? 0) > 0;
+      return Number(keyPts ?? qu?.points ?? 2) > 0;
+    }
+
+    // "x,y" in 0..1 image coordinates -> {x, y} or null
+    function parseHotspotPoint(v) {
+      const m = String(v ?? "").match(/^\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*$/);
+      if (!m) return null;
+      const x = Number(m[1]), y = Number(m[2]);
+      if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null;
+      return { x, y };
+    }
+
+    // "TARGET:x,y,r" (stored privately in quiz_keys until revealed) -> {x, y, r} or null
+    function parseHotspotTarget(v) {
+      if (v && typeof v === "object" && Number.isFinite(Number(v.x)) && Number.isFinite(Number(v.y))) {
+        return { x: Number(v.x), y: Number(v.y), r: Number(v.r || 0.1) };
+      }
+      const m = String(v ?? "").trim().match(/^TARGET:([0-9]*\.?[0-9]+),([0-9]*\.?[0-9]+),([0-9]*\.?[0-9]+)$/i);
+      if (!m) return null;
+      return { x: Number(m[1]), y: Number(m[2]), r: Number(m[3]) };
+    }
+
+    function isPinInsideHotspotTarget(pin, target) {
+      if (!pin || !target) return false;
+      return Math.hypot(pin.x - target.x, pin.y - target.y) <= target.r;
+    }
+
+    // ---- TAP-ON-IMAGE (HOTSPOT) POLLS ----
+    // Images live in quiz_images/{quizId}_{questionIndex} so the quiz doc stays small.
+    const hotspotImageCache = {};
+    function hotspotKey(quizId, idx) { return `${quizId}_${idx}`; }
+    function isSafeImageDataUrl(u) {
+      return typeof u === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+    }
+    function ensureHotspotImage(quizId, idx, onReady) {
+      const key = hotspotKey(quizId, idx);
+      const cur = hotspotImageCache[key];
+      if (cur && cur !== "loading") return cur;
+      if (cur === "loading" || !db) return null;
+      hotspotImageCache[key] = "loading";
+      getDoc(doc(db, "quiz_images", key))
+        .then((snap) => {
+          const u = snap.exists() ? snap.data().dataUrl : null;
+          hotspotImageCache[key] = isSafeImageDataUrl(u) ? u : "missing";
+          if (onReady) onReady();
+        })
+        .catch(() => {
+          hotspotImageCache[key] = "missing";
+          if (onReady) onReady();
+        });
+      return null;
+    }
+
+    function drawHotspotCanvasOverlay(ctx, w, h, pins, { mode = "dots", targetZone = null, showTarget = false, showPins = true, size = "sm" } = {}) {
+      if (showPins && pins.length) {
+        if (mode === "heatmap") {
+          const rad = Math.max(22, Math.round(Math.min(w, h) * 0.085));
+          const off = document.createElement("canvas");
+          off.width = w;
+          off.height = h;
+          const octx = off.getContext("2d");
+          pins.forEach((p) => {
+            const px = p.x * w;
+            const py = p.y * h;
+            const g = octx.createRadialGradient(px, py, 2, px, py, rad);
+            g.addColorStop(0, "rgba(0, 0, 0, 0.55)");
+            g.addColorStop(0.5, "rgba(0, 0, 0, 0.22)");
+            g.addColorStop(1, "rgba(0, 0, 0, 0)");
+            octx.fillStyle = g;
+            octx.beginPath();
+            octx.arc(px, py, rad, 0, Math.PI * 2);
+            octx.fill();
+          });
+          const imgData = octx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const alpha = d[i + 3];
+            if (alpha < 8) { d[i + 3] = 0; continue; }
+            const t = Math.min(1, alpha / 210);
+            let r = 0, g = 0, b = 0;
+            if (t < 0.33) {
+              const k = t / 0.33;
+              r = 0; g = Math.round(180 * k + 75); b = 255;
+            } else if (t < 0.66) {
+              const k = (t - 0.33) / 0.33;
+              r = Math.round(255 * k); g = 255; b = Math.round(255 * (1 - k));
+            } else {
+              const k = (t - 0.66) / 0.34;
+              r = 255; g = Math.round(255 * (1 - k)); b = 0;
+            }
+            d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = Math.round(Math.min(205, alpha * 1.15));
+          }
+          octx.putImageData(imgData, 0, 0);
+          ctx.drawImage(off, 0, 0);
+        } else {
+          const baseR = size === "lg" ? Math.max(9, Math.round(Math.min(w, h) * 0.016)) : Math.max(6, Math.round(Math.min(w, h) * 0.015));
+          pins.forEach((p) => {
+            const px = p.x * w;
+            const py = p.y * h;
+            const r = p.mine ? baseR + 3 : baseR;
+            const hit = showTarget && targetZone ? isPinInsideHotspotTarget(p, targetZone) : null;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(px, py, r + 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fillStyle = p.mine ? "#2563eb" : hit === true ? "#10b981" : hit === false ? "#f43f5e" : "#38bdf8";
+            ctx.fill();
+            ctx.lineWidth = p.mine ? 2.5 : 2;
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+            ctx.restore();
+          });
+        }
+      }
+
+      if (showTarget && targetZone) {
+        const tx = targetZone.x * w;
+        const ty = targetZone.y * h;
+        const tr = targetZone.r * Math.min(w, h);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(16, 185, 129, 0.22)";
+        ctx.fill();
+        ctx.lineWidth = Math.max(3, Math.round(Math.min(w, h) * 0.006));
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = "#10b981";
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function paintHotspotBoardCanvas(boardEl, pins, opts = {}) {
+      if (!boardEl) return;
+      const canvas = boardEl.querySelector(".hs-canvas");
+      const img = boardEl.querySelector("img");
+      if (!canvas || !img) return;
+      const paint = () => {
+        const w = Math.round(img.clientWidth || img.naturalWidth || 0);
+        const h = Math.round(img.clientHeight || img.naturalHeight || 0);
+        if (w < 20 || h < 20) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        drawHotspotCanvasOverlay(ctx, w, h, pins, opts);
+      };
+      if (img.complete && img.naturalWidth > 0) requestAnimationFrame(paint);
+      else img.onload = () => requestAnimationFrame(paint);
+    }
+
+    function downloadHotspotPng(promptText, quizId, idx, pins, opts = {}) {
+      const imgUrl = hotspotImageCache[hotspotKey(quizId, idx)];
+      if (!imgUrl || imgUrl === "loading" || imgUrl === "missing") {
+        showToast("Diagram image is still loading.", "warn");
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const W = Math.max(1000, img.naturalWidth);
+        const imgH = Math.round((img.naturalHeight * W) / img.naturalWidth);
+        const hdrH = 92;
+        const out = document.createElement("canvas");
+        out.width = W;
+        out.height = imgH + hdrH;
+        const ctx = out.getContext("2d");
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText(`${getCourseShortLabel(getCourse())}  •  CLICKABLE DIAGRAM POLL (${pins.length} PINS)`, W / 2, 32);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = '800 28px system-ui, -apple-system, sans-serif';
+        ctx.fillText(String(promptText || "Diagram Poll").slice(0, 88), W / 2, 70);
+        ctx.drawImage(img, 0, hdrH, W, imgH);
+        ctx.save();
+        ctx.translate(0, hdrH);
+        drawHotspotCanvasOverlay(ctx, W, imgH, pins, { ...opts, showPins: true, size: "lg" });
+        ctx.restore();
+        const url = out.toDataURL("image/png");
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${filePrefix()}_DiagramPoll_${getCentralTimeParts().dateStr}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast("Annotated Diagram PNG downloaded!", "success");
+      };
+      img.src = imgUrl;
+    }
+
+    // pins: [{x, y, mine}] in 0..1 coordinates. size: "sm" | "lg"
+    function hotspotBoardHtml(quizId, idx, pins, opts = {}) {
+      const img = ensureHotspotImage(quizId, idx, opts.onReady);
+      const key = hotspotKey(quizId, idx);
+      if (!img) {
+        return `<div class="rounded-xl border border-slate-300 bg-slate-100 text-slate-500 text-sm text-center py-16">Loading image…</div>`;
+      }
+      if (img === "missing") {
+        return `<div class="rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm text-center py-10">Image not found for this question.</div>`;
+      }
+      const boardId = opts.boardId ? `id="${escapeHtml(opts.boardId)}"` : "";
+      const maxHCls = opts.maxHeightClass || "";
+      return `
+        <div ${boardId} class="hs-board relative inline-block w-full select-none rounded-xl overflow-hidden border border-slate-300 bg-white ${opts.clickable ? "cursor-crosshair" : ""}" data-hs-key="${escapeHtml(key)}" style="touch-action:manipulation">
+          <img src="${img}" alt="Diagram for this question" draggable="false" class="block w-full h-auto ${maxHCls}" />
+          <canvas class="hs-canvas pointer-events-none absolute inset-0 w-full h-full"></canvas>
+        </div>`;
+    }
+    // Attach a tap handler that reports {x, y} in 0..1 image coordinates
+    function bindHotspotTap(container, onPick) {
+      const board = container.querySelector(".hs-board");
+      if (!board) return;
+      board.addEventListener("click", (ev) => {
+        const r = board.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const x = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+        const y = Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+        onPick(`${x.toFixed(3)},${y.toFixed(3)}`);
+      });
+    }
+    // Shrink an uploaded picture to fit comfortably in one Firestore document (< ~700 KB)
+    function fileToCompressedDataUrl(file, maxDim = 1400) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read the image file."));
+        reader.onload = () => {
+          const im = new Image();
+          im.onerror = () => reject(new Error("That file is not an image the browser can open (use JPG or PNG)."));
+          im.onload = () => {
+            let w = im.naturalWidth, h = im.naturalHeight;
+            const scale = Math.min(1, maxDim / Math.max(w, h));
+            w = Math.round(w * scale); h = Math.round(h * scale);
+            const cv = document.createElement("canvas");
+            cv.width = w; cv.height = h;
+            const ctx = cv.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(im, 0, 0, w, h);
+            let qual = 0.85, out = cv.toDataURL("image/jpeg", qual);
+            while (out.length > 700000 && qual > 0.4) { qual -= 0.1; out = cv.toDataURL("image/jpeg", qual); }
+            if (out.length > 700000) { reject(new Error("Image is too detailed to store. Try a smaller or simpler picture.")); return; }
+            resolve({ dataUrl: out, width: w, height: h });
+          };
+          im.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
 
     const WC_STOP_WORDS = new Set([
       "the","a","an","is","are","was","were","be","been","being","to","of","in","on","for","with",
@@ -3000,6 +3715,10 @@
       if (qType === "wordcloud") {
         return "Live Word Cloud (Ungraded)";
       }
+      if (qType === "hotspot") {
+        const tz = parseHotspotTarget(val);
+        return tz ? "Green target zone highlighted on diagram" : "Tap-on-Image Poll (Ungraded)";
+      }
       if (qType === "manual") {
         const rubric = val.replace(/^MANUAL:?\s*/i, "").trim();
         return rubric ? `Rubric: ${rubric}` : "Instructor-Graded Written Response";
@@ -3011,13 +3730,36 @@
       const qType = question?.type || "mcq";
       const trimmed = String(studentAns ?? "").trim();
       const answered = trimmed.length > 0;
-      const maxPts = (qType === "open" || qType === "wordcloud") ? 0 : Number(maxAccPts ?? question?.points ?? 2);
+      const maxPts = isUngradedType(qType)
+        ? 0
+        : qType === "hotspot"
+        ? Number(maxAccPts ?? question?.points ?? 0)
+        : Number(maxAccPts ?? question?.points ?? 2);
 
-      if (qType === "open" || qType === "wordcloud") {
+      if (isUngradedType(qType)) {
         return {
           qType, answered, isCorrect: answered, isNearMiss: false, isPendingManual: false,
           isManuallyGraded: false, accPts: 0, maxAccPts: 0,
           statusLabel: answered ? (qType === "wordcloud" ? "Added to Word Cloud" : "Response Recorded (Ungraded)") : "No response"
+        };
+      }
+
+      if (qType === "hotspot") {
+        const pin = parseHotspotPoint(trimmed);
+        const tz = parseHotspotTarget(keyAnswer);
+        if (!tz || maxPts <= 0) {
+          const hit = pin && tz ? isPinInsideHotspotTarget(pin, tz) : false;
+          return {
+            qType, answered: Boolean(pin), isCorrect: tz ? hit : Boolean(pin), isNearMiss: false, isPendingManual: false,
+            isManuallyGraded: false, accPts: 0, maxAccPts: 0,
+            statusLabel: !pin ? "No pin placed" : tz ? (hit ? "Inside Target Zone ✓" : "Outside Target Zone") : "Pin Placed (Ungraded)"
+          };
+        }
+        const ok = isPinInsideHotspotTarget(pin, tz);
+        return {
+          qType, answered: Boolean(pin), isCorrect: ok, isNearMiss: false, isPendingManual: false,
+          isManuallyGraded: false, accPts: ok ? maxPts : 0, maxAccPts: maxPts,
+          statusLabel: !pin ? "No pin placed" : ok ? "Inside Target Zone ✓" : "Outside Target Zone"
         };
       }
 
@@ -3219,6 +3961,7 @@
     function init() {
       state.studentProfile = loadLocalProfileForCourse(state.selectedCourseId);
       bindUiEvents();
+      bindFocusTracking();
       startClockLoop();
 
       if (!state.configured) {
@@ -3335,6 +4078,7 @@
       state.studentLastGeoDiag = "";
       state.studentGpsFallbackUnlocked = false;
       state.studentLastGeoAttempt = null;
+      syncFocusTracking(null, false);
 
       // Update URL cleanly without reloading
       try {
@@ -4306,7 +5050,7 @@
             const uLng = Number.isFinite(geo.lng) ? geo.lng.toFixed(5) : "?";
             const tLatStr = Number.isFinite(geo.targetLat) ? geo.targetLat.toFixed(5) : Number(targetLoc.lat).toFixed(5);
             const tLngStr = Number.isFinite(geo.targetLng) ? geo.targetLng.toFixed(5) : Number(targetLoc.lng).toFixed(5);
-            state.studentLastGeoDiag = `Dist: ${geo.distanceMeters} m / ${geo.targetRadius} m | You: ${uLat}, ${uLng} (±${geo.accuracy} m) | Target (${geo.targetName}): ${tLatStr}, ${tLngStr}`;
+            state.studentLastGeoDiag = `Dist: ${geo.distanceMeters} m (limit ${geo.targetRadius} m + up to 100 m indoor slack) | You: ${uLat}, ${uLng} (±${geo.accuracy} m) | Target (${geo.targetName}): ${tLatStr}, ${tLngStr}`;
 
             if (!geo.ok && geo.coarse) {
               const preciseMsg =
@@ -4542,6 +5286,16 @@
         `;
       }
 
+      if (qType === "hotspot") {
+        const myPt = parseHotspotPoint(val);
+        return `
+          <div class="space-y-1.5 timed-hotspot" data-qidx="${origIdx}">
+            ${hotspotBoardHtml(q.id, origIdx, myPt ? [{ ...myPt, mine: true }] : [], { clickable: true, onReady: () => renderStudentQuiz() })}
+            <p class="text-[11px] text-slate-500">${myPt ? "📍 Pin placed — tap again to move it." : "📍 Tap the image to place your pin."}</p>
+          </div>
+        `;
+      }
+
       if (qType === "numeric") {
         const unit = qu.unitHint ? ` (${escapeHtml(qu.unitHint)})` : "";
         return `
@@ -4586,6 +5340,8 @@
       const badge = document.getElementById("studentQuizStatusBadge");
       const body = document.getElementById("studentQuizBody");
       const q = state.activeQuiz;
+
+      if (!q || q.status === "draft" || q.mode === "live" || !state.studentProfile) syncFocusTracking(null, false);
 
       if (!q || q.status === "draft") {
         badge.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
@@ -4702,6 +5458,25 @@
               }
             </div>
           `;
+        } else if (qType === "hotspot") {
+          const myPt = parseHotspotPoint(chosen);
+          const tz = hasRevealedVal ? parseHotspotTarget(revealedKey) : null;
+          const hitTarget = myPt && tz ? isPinInsideHotspotTarget(myPt, tz) : null;
+          interactiveBlock = `
+            <div class="space-y-2">
+              ${hotspotBoardHtml(q.id, qIdx, myPt ? [{ ...myPt, mine: true }] : [], { boardId: "stuHotspotBoard", clickable: isOpen, onReady: () => renderStudentQuiz() })}
+              <p class="text-[11px] text-slate-500">${isOpen ? (myPt ? `📍 Pin placed (${Math.round(myPt.x * 100)}%, ${Math.round(myPt.y * 100)}%) — tap again to move it.` : "📍 Tap the image to place your pin.") : "This question is closed."}</p>
+              ${
+                hasRevealedVal && tz
+                  ? `<div class="p-3 rounded-xl border text-xs font-semibold ${
+                      hitTarget ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900"
+                    }">
+                      ${myPt ? (hitTarget ? "✓ Your pin landed inside the target zone!" : "• Your pin was outside the green target zone.") : "Green target zone revealed above."}
+                    </div>`
+                  : ""
+              }
+            </div>
+          `;
         } else {
           // Short-answer live poll input (numeric / keyword / open / manual)
           const evalRes = hasRevealedVal
@@ -4773,6 +5548,16 @@
           body.querySelectorAll(".live-opt-btn").forEach((btn) => {
             btn.addEventListener("click", () => submitLivePollAnswer(q, qIdx, btn.dataset.liveOpt));
           });
+        } else if (qType === "hotspot") {
+          const myPt = parseHotspotPoint(chosen);
+          const tz = hasRevealedVal ? parseHotspotTarget(revealedKey) : null;
+          paintHotspotBoardCanvas(document.getElementById("stuHotspotBoard"), myPt ? [{ ...myPt, mine: true }] : [], {
+            mode: "dots",
+            targetZone: tz,
+            showTarget: Boolean(hasRevealedVal && tz),
+            showPins: true
+          });
+          if (isOpen) bindHotspotTap(body, (pt) => submitLivePollAnswer(q, qIdx, pt));
         } else if (qType === "wordcloud") {
           const maxEntries = Number(question.maxEntries) || 3;
           const wcForm = document.getElementById("wcAddForm");
@@ -4830,6 +5615,8 @@
       const totalQ = order.length;
       const oneAtATime = q.oneAtATime ?? true;
       const displayLetters = ["A", "B", "C", "D"];
+      syncFocusTracking(q, Boolean(isOpen && !alreadySubmitted && state.studentProfile && totalQ));
+      const focusNotice = `<div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">👁 This quiz records when you leave this screen (other apps, tabs or locking your phone) and when you paste text. Stay on this page until you submit.</div>`;
 
       badge.className = isOpen && !alreadySubmitted
         ? "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"
@@ -4875,7 +5662,7 @@
                         const mine = myAnswers[String(origIdx)] || "";
                         const corr = revealed[String(origIdx)] || "";
                         const ev = evaluateQuestionResponse(qu, corr, qu.points, mine, myManualGrades[String(origIdx)]);
-                        const myDisplay = qType === "mcq" && mine ? (qu.options?.[mine] ? `${mine}. ${qu.options[mine]}` : mine) : (mine || "No answer");
+                        const myDisplay = qType === "mcq" && mine ? (qu.options?.[mine] ? `${mine}. ${qu.options[mine]}` : mine) : qType === "hotspot" ? (mine ? "Pin placed" : "No answer") : (mine || "No answer");
                         const corrDisplay = formatKeyDisplay(qType, corr, qu);
                         const boxCls = ev.isPendingManual
                           ? "border-sky-200 bg-sky-50/40"
@@ -4933,6 +5720,7 @@
               <span class="font-bold text-soil-800 text-sm">${escapeHtml(q.title)}</span>
               <span id="studentQuizTimerSpan" class="font-mono font-bold text-amber-700">${q.closesAt ? "⏱ " + formatCountdown(q.closesAt - Date.now()) : ""}</span>
             </div>
+            ${focusNotice}
 
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs text-slate-600">
@@ -4993,6 +5781,15 @@
           </div>
         `;
 
+        body.querySelectorAll(".timed-hotspot").forEach((wrap) => {
+          const curPt = parseHotspotPoint(state.studentTimedDraft[wrap.dataset.qidx]);
+          paintHotspotBoardCanvas(wrap.querySelector(".hs-board"), curPt ? [{ ...curPt, mine: true }] : [], { mode: "dots", showPins: true });
+          bindHotspotTap(wrap, (pt) => {
+            state.studentTimedDraft[wrap.dataset.qidx] = pt;
+            persistTimedDraft(q.id);
+            renderStudentQuiz();
+          });
+        });
         body.querySelectorAll(".timed-radio").forEach((r) => {
           r.addEventListener("change", () => {
             state.studentTimedDraft[r.dataset.qidx] = r.value;
@@ -5028,6 +5825,7 @@
             <span id="timedFullTitleCount" class="font-bold text-soil-800 text-sm">${escapeHtml(q.title)} (${answeredCount}/${totalQ})</span>
             <span id="studentQuizTimerSpan" class="font-mono font-bold text-amber-700">${q.closesAt ? "⏱ " + formatCountdown(q.closesAt - Date.now()) : ""}</span>
           </div>
+          ${focusNotice}
           <div class="space-y-4">
             ${order
               .map((origIdx, dispIdx) => {
@@ -5052,6 +5850,15 @@
         </div>
       `;
 
+      body.querySelectorAll(".timed-hotspot").forEach((wrap) => {
+        const curPt = parseHotspotPoint(state.studentTimedDraft[wrap.dataset.qidx]);
+        paintHotspotBoardCanvas(wrap.querySelector(".hs-board"), curPt ? [{ ...curPt, mine: true }] : [], { mode: "dots", showPins: true });
+        bindHotspotTap(wrap, (pt) => {
+          state.studentTimedDraft[wrap.dataset.qidx] = pt;
+          persistTimedDraft(q.id);
+          renderStudentQuiz();
+        });
+      });
       body.querySelectorAll(".timed-radio").forEach((r) => {
         r.addEventListener("change", () => {
           state.studentTimedDraft[r.dataset.qidx] = r.value;
@@ -5127,7 +5934,10 @@
       const totalQ = (quiz.questions || []).length;
       const answeredCount = Object.values(state.studentTimedDraft).filter((v) => String(v || "").trim().length > 0).length;
       if (answeredCount < totalQ) {
-        if (!confirm(`You answered ${answeredCount} of ${totalQ} questions. Submit anyway?`)) return;
+        focusTrack.suppress = true;
+        const okSubmit = confirm(`You answered ${answeredCount} of ${totalQ} questions. Submit anyway?`);
+        setTimeout(() => { focusTrack.suppress = false; }, 300);
+        if (!okSubmit) return;
       }
 
       const btn = document.getElementById("submitTimedQuizBtn");
@@ -5157,6 +5967,7 @@
           name: state.studentProfile.name,
           email: state.studentProfile.email,
           answers: { ...state.studentTimedDraft },
+          focus: getFocusSummary() || blankFocusSummary(),
           geoVerified: Boolean(geoInfo.ok),
           distanceMeters: geoInfo.distanceMeters,
           completed: true,
@@ -5167,13 +5978,14 @@
         if (!snap.exists()) {
           await setDoc(ref, payload);
         } else if (snap.data().uid === state.user.uid) {
-          await updateDoc(ref, { answers: payload.answers, completed: true, updatedAt: Date.now() });
+          await updateDoc(ref, { answers: payload.answers, focus: payload.focus, completed: true, updatedAt: Date.now() });
         } else {
           throw new Error("A submission already exists for this Student ID from another device.");
         }
 
         state.studentQuizSubmission = { id: subId, ...payload };
         clearTimedDraft(quiz.id);
+        clearFocusData(quiz.id);
         renderStudentQuiz();
         showToast("Quiz submitted!", "success");
       } catch (err) {
@@ -5233,6 +6045,8 @@
       renderActiveQuizController();
       renderRosterSummary();
       populateManualAttStudents();
+      fillElearnPanel();
+      renderElearnPreview();
     }
 
     function renderInstructorLiveHeader() {
@@ -5322,8 +6136,8 @@
 
       let maxAcc = 0;
       questions.forEach((qu, idx) => {
-        if ((qu.type || "mcq") === "open" || (qu.type || "mcq") === "wordcloud") return;
-        const pts = keyDoc?.points?.[String(idx)] ?? qu.points ?? 2;
+        if (isUngradedType(qu.type || "mcq")) return;
+        const pts = (qu.type === "hotspot") ? (keyDoc?.points?.[String(idx)] ?? qu.points ?? 0) : (keyDoc?.points?.[String(idx)] ?? qu.points ?? 2);
         maxAcc += Number(pts);
       });
 
@@ -5364,7 +6178,7 @@
       const keyDoc = state.quizKeys[quiz.id] || { answers: {}, points: {} };
       const shortAnswerIndices = (quiz.questions || [])
         .map((qu, idx) => ({ qu, idx }))
-        .filter(({ qu }) => (qu.type || "mcq") !== "mcq" && (qu.type || "mcq") !== "wordcloud");
+        .filter(({ qu }) => (qu.type || "mcq") !== "mcq" && (qu.type || "mcq") !== "wordcloud" && (qu.type || "mcq") !== "hotspot");
 
       let pendingManual = 0;
       let nearMiss = 0;
@@ -5419,7 +6233,8 @@
                     const kDoc = state.quizKeys[q.id] || { points: {} };
                     let maxTot = 0;
                     qList.forEach((qu, i) => {
-                      if ((qu.type || "mcq") !== "open" && (qu.type || "mcq") !== "wordcloud") maxTot += Number(kDoc.points?.[String(i)] ?? qu.points ?? 2);
+                      if (isUngradedType(qu.type || "mcq")) return;
+                      maxTot += Number(qu.type === "hotspot" ? (kDoc.points?.[String(i)] ?? qu.points ?? 0) : (kDoc.points?.[String(i)] ?? qu.points ?? 2));
                     });
                     return `<div class="text-xs text-slate-500 mt-1">
                       ${qList.length} questions${gStats.shortCount ? ` (${gStats.shortCount} short-answer)` : ""} • <strong>${maxTot} pts max</strong> • ${subs.length} submissions • ${q.requireGeofence ? "Geo-walled" : "Open GPS"}
@@ -5446,6 +6261,13 @@
                       ? `<button data-toggle-shuffle="${escapeHtml(q.id)}" class="toggle-shuffle-btn text-xs font-semibold bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-lg">
                           🔀 ${shufQ ? "Shuffle: ON" : "Shuffle: OFF"}
                         </button>`
+                      : ""
+                  }
+                  ${
+                    q.mode === "timed"
+                      ? `<button data-focus-quiz="${escapeHtml(q.id)}" class="focus-quiz-btn text-xs font-semibold px-3 py-1.5 rounded-lg border ${
+                          countFocusFlags(q.id) ? "bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300" : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
+                        }">👁 Focus${countFocusFlags(q.id) ? ` (${countFocusFlags(q.id)} flagged)` : ""}</button>`
                       : ""
                   }
                   <button data-export-one-quiz="${escapeHtml(q.id)}" class="export-one-quiz-btn text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">
@@ -5475,6 +6297,9 @@
             showToast(nextVal ? "Shuffled questions & choices enabled!" : "Shuffling turned off.", "info");
           });
         });
+        container.querySelectorAll(".focus-quiz-btn").forEach((b) => {
+          b.addEventListener("click", () => openFocusReport(b.dataset.focusQuiz));
+        });
         container.querySelectorAll(".export-one-quiz-btn").forEach((b) => {
           b.addEventListener("click", () => exportSingleQuizCsv(b.dataset.exportOneQuiz));
         });
@@ -5483,8 +6308,14 @@
             if (!confirm("Delete this quiz and its answer key?")) return;
             const qid = b.dataset.delQuiz;
             if (getCourse().activeQuizId === qid) await patchCurrentCourse({ activeQuizId: null });
+            const delQ = state.allQuizzes.find((x) => x.id === qid);
             await deleteDoc(doc(db, "quizzes", qid));
             await deleteDoc(doc(db, "quiz_keys", qid)).catch(() => {});
+            await Promise.all(
+              (delQ?.questions || [])
+                .map((qu, i) => (qu.type === "hotspot" ? deleteDoc(doc(db, "quiz_images", hotspotKey(qid, i))).catch(() => {}) : null))
+                .filter(Boolean)
+            );
             showToast("Quiz deleted.", "info");
           });
         });
@@ -5517,7 +6348,7 @@
     function openSpeedGrader(quizId) {
       const q = state.allQuizzes.find((x) => x.id === quizId);
       if (!q) return;
-      const shortQs = (q.questions || []).map((qu, idx) => ({ qu, idx })).filter(({ qu }) => (qu.type || "mcq") !== "mcq");
+      const shortQs = (q.questions || []).map((qu, idx) => ({ qu, idx })).filter(({ qu }) => (qu.type || "mcq") !== "mcq" && qu.type !== "hotspot");
       if (!shortQs.length) {
         showToast("This quiz only has multiple-choice questions (100% auto-graded).", "info");
         return;
@@ -5528,6 +6359,59 @@
       document.getElementById("sgOnlyPendingToggle").checked = state.speedGraderOnlyPending;
       document.getElementById("speedGraderModal").classList.remove("hidden");
       renderSpeedGrader();
+    }
+
+    function openFocusReport(quizId) {
+      const q = state.allQuizzes.find((x) => x.id === quizId);
+      if (!q) return;
+      const subs = state.allQuizSubmissions
+        .filter((s) => s.quizId === q.id && s.completed)
+        .sort((a, b) => ((b.focus?.leftCount || 0) + (b.focus?.pasteCount || 0)) - ((a.focus?.leftCount || 0) + (a.focus?.pasteCount || 0)) || (a.name || "").localeCompare(b.name || ""));
+      document.getElementById("focusReportModal")?.remove();
+      const wrap = document.createElement("div");
+      wrap.id = "focusReportModal";
+      wrap.className = "fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-3 sm:p-5";
+      const rowsHtml = subs.length
+        ? subs
+            .map((s) => {
+              const f = s.focus;
+              const flagged = Boolean(focusFlagText(s));
+              return `<tr class="${flagged ? "bg-amber-50" : ""}">
+                <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtml(s.name || "Student")} <span class="font-mono text-[10px] text-slate-400">${escapeHtml(s.studentId || "")}</span></td>
+                <td class="py-2 px-3 text-center">${f ? f.leftCount : "—"}</td>
+                <td class="py-2 px-3 text-center">${f ? f.awaySeconds + " s" : "—"}</td>
+                <td class="py-2 px-3 text-center">${f ? f.longestAwaySeconds + " s" : "—"}</td>
+                <td class="py-2 px-3 text-center">${f ? f.pasteCount : "—"}</td>
+                <td class="py-2 px-3 text-center">${f ? f.pasteChars : "—"}</td>
+              </tr>`;
+            })
+            .join("")
+        : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No submitted quizzes yet.</td></tr>`;
+      wrap.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+          <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+            <div>
+              <div class="font-bold text-slate-900">Focus report — ${escapeHtml(q.title)}</div>
+              <div class="text-xs text-slate-500">Times each student left the quiz screen and pasted text. A flag is a reason to look closer, not proof: a call, a notification or a locked screen also counts. "—" means the submission came from an older version of the page.</div>
+            </div>
+            <button type="button" id="focusReportClose" class="text-slate-500 hover:text-slate-900 text-xl font-bold px-2">✕</button>
+          </div>
+          <div class="overflow-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase text-slate-500 bg-slate-50 border-b border-slate-200">
+                <tr><th class="py-2 px-3">Student</th><th class="py-2 px-3 text-center">Times left</th><th class="py-2 px-3 text-center">Total away</th><th class="py-2 px-3 text-center">Longest</th><th class="py-2 px-3 text-center">Pastes</th><th class="py-2 px-3 text-center">Pasted chars</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      wrap.querySelector("#focusReportClose").onclick = () => wrap.remove();
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+    }
+
+    function countFocusFlags(quizId) {
+      return state.allQuizSubmissions.filter((s) => s.quizId === quizId && s.completed && focusFlagText(s)).length;
     }
 
     async function saveManualGrade(subDocId, qIdx, pointsVal) {
@@ -5550,7 +6434,7 @@
         .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
       const shortQs = (q.questions || [])
         .map((qu, idx) => ({ qu, idx }))
-        .filter(({ qu }) => (qu.type || "mcq") !== "mcq");
+        .filter(({ qu }) => (qu.type || "mcq") !== "mcq" && qu.type !== "hotspot");
 
       document.getElementById("sgQuizTitle").textContent = q.title;
       if (!shortQs.some((x) => x.idx === state.speedGraderQIdx)) {
@@ -5640,7 +6524,7 @@
                     return `
                       <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3 shadow-sm">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                          <span class="text-xs font-bold text-slate-800">${escapeHtml(who)}</span>
+                          <span class="text-xs font-bold text-slate-800">${escapeHtml(who)}${focusFlagText(s) ? ` <span class="ml-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">⚠️ ${escapeHtml(focusFlagText(s))}</span>` : ""}</span>
                           <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusBadgeCls}">
                             ${escapeHtml(ev.statusLabel)}${ev.isManuallyGraded ? " (Manual)" : ""}
                           </span>
@@ -5797,6 +6681,30 @@
                 .join("")}
             </div>
           `;
+        } else if (qType === "hotspot") {
+          const showPins = state.showLiveBars || !isOpen;
+          const allPins = shortResponses.map((sr) => parseHotspotPoint(sr.text)).filter(Boolean);
+          const tz = parseHotspotTarget(correctKey);
+          const insideCount = tz ? allPins.filter((p) => isPinInsideHotspotTarget(p, tz)).length : 0;
+          resultsMarkup = `
+            <div class="space-y-2.5 pt-1">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="hsModeBtn" type="button" class="bg-slate-700 hover:bg-slate-600 text-white px-2.5 py-1 rounded-lg font-semibold">
+                    ${state.hsVizMode === "heatmap" ? "🔥 View: Heatmap" : "📍 View: Pin Dots"}
+                  </button>
+                  <button id="hsDownloadPngBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg font-semibold">
+                    ⬇ Save PNG
+                  </button>
+                </div>
+                <span class="text-slate-300 font-mono">
+                  ${allPins.length} pin${allPins.length === 1 ? "" : "s"}${isRevealed && tz && allPins.length ? ` • ${insideCount}/${allPins.length} (${Math.round((insideCount / allPins.length) * 100)}%) in target` : ""}
+                </span>
+              </div>
+              ${hotspotBoardHtml(q.id, qIdx, showPins ? allPins : [], { boardId: "ctrlHotspotBoard", onReady: () => renderActiveQuizController() })}
+              <div class="text-[11px] text-slate-400">${showPins ? `${allPins.length} pin${allPins.length === 1 ? "" : "s"} shown.` : "Pins hidden while the poll is open. Click <strong>Show Live Results</strong> or close the poll to show them."}</div>
+            </div>
+          `;
         } else if (qType === "wordcloud") {
           const wcKey = `${q.id}_${qIdx}`;
           const hiddenSet = state.wcHiddenWords[wcKey] || new Set();
@@ -5916,7 +6824,7 @@
             <button id="pollTimer60Btn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">⏱ Start 60s Timer</button>
             <button id="pollToggleOpenBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${isOpen ? "⏸ Close Poll" : "▶ Reopen Poll"}</button>
             <button id="pollToggleBarsBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">${qType === "wordcloud" ? (state.wcHideLive ? "☁️ Show Live Cloud" : "🙈 Hide Live Cloud") : (state.showLiveBars ? "🙈 Hide Live Results" : "📊 Show Live Results")}</button>
-            ${qType !== "wordcloud" ? '<button id="pollRevealBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">✓ Reveal Answer</button>' : ""}
+            ${qType !== "wordcloud" && (qType !== "hotspot" || parseHotspotTarget(correctKey)) ? `<button id="pollRevealBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${qType === "hotspot" ? "✓ Reveal Target Zone" : "✓ Reveal Answer"}</button>` : ""}
             ${gStats.hasShortAnswers ? `<button id="ctrlOpenSgBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-xl">✍️ Speed Grader</button>` : ""}
             <button id="pollNextBtn" ${qIdx >= totalQ - 1 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">Next →</button>
           </div>
@@ -5972,6 +6880,23 @@
             };
           });
         }
+        if (qType === "hotspot") {
+          const showPins = state.showLiveBars || !isOpen;
+          const allPins = shortResponses.map((sr) => parseHotspotPoint(sr.text)).filter(Boolean);
+          const tz = parseHotspotTarget(correctKey);
+          paintHotspotBoardCanvas(document.getElementById("ctrlHotspotBoard"), allPins, {
+            mode: state.hsVizMode,
+            targetZone: tz,
+            showTarget: Boolean(isRevealed && tz),
+            showPins,
+            size: "sm"
+          });
+          const mBtn = document.getElementById("hsModeBtn");
+          if (mBtn) mBtn.onclick = () => { state.hsVizMode = state.hsVizMode === "heatmap" ? "dots" : "heatmap"; renderActiveQuizController(); };
+          const dBtn = document.getElementById("hsDownloadPngBtn");
+          if (dBtn) dBtn.onclick = () => downloadHotspotPng(qu.text, q.id, qIdx, allPins, { mode: state.hsVizMode, targetZone: tz, showTarget: Boolean(isRevealed && tz) });
+        }
+
         const sgBtn = document.getElementById("ctrlOpenSgBtn");
         if (sgBtn) sgBtn.onclick = () => openSpeedGrader(q.id);
 
@@ -6000,6 +6925,9 @@
                     </button>`
                   : ""
               }
+              <button id="timedFocusBtn" class="${countFocusFlags(q.id) ? "bg-amber-400 hover:bg-amber-300 text-slate-950" : "bg-slate-700 hover:bg-slate-600 text-white"} text-xs font-bold px-3 py-2 rounded-xl">
+                👁 Focus${countFocusFlags(q.id) ? ` (${countFocusFlags(q.id)} flagged)` : ""}
+              </button>
               <button id="timedReleaseBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">
                 ${hasReleased ? "Answers Released ✓" : "Release Answer Key"}
               </button>
@@ -6017,6 +6945,7 @@
         };
         const sgBtn = document.getElementById("ctrlOpenSgBtn");
         if (sgBtn) sgBtn.onclick = () => openSpeedGrader(q.id);
+        document.getElementById("timedFocusBtn").onclick = () => openFocusReport(q.id);
       }
     }
 
@@ -6064,6 +6993,54 @@
                 `;
               })
               .join("")}
+          </div>
+        `;
+      } else if (qType === "hotspot") {
+        const showPins = state.showLiveBars || !isOpen;
+        const allPins = shortResponses.map((sr) => parseHotspotPoint(sr.text)).filter(Boolean);
+        const tz = parseHotspotTarget(correctKey);
+        const insideCount = tz ? allPins.filter((p) => isPinInsideHotspotTarget(p, tz)).length : 0;
+        mainContent = `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap gap-2">
+                <button id="projHsToggleOpenBtn" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-xl font-semibold">
+                  ${isOpen ? "⏸ Freeze Pins" : "▶ Resume Live"}
+                </button>
+                <button id="projHsModeBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 px-3 py-1.5 rounded-xl font-semibold">
+                  ${state.hsVizMode === "heatmap" ? "🔥 Heatmap" : "📍 Pin Dots"}
+                </button>
+                <button id="projHsShowBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 px-3 py-1.5 rounded-xl font-semibold">
+                  ${state.showLiveBars ? "🙈 Hide Live Pins" : "👁️ Show Live Pins"}
+                </button>
+                ${
+                  tz
+                    ? `<button id="projHsRevealBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl font-semibold">
+                        ${isRevealed ? "✓ Target Shown" : "✓ Reveal Target"}
+                      </button>`
+                    : ""
+                }
+                <button id="projHsQrBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 px-3 py-1.5 rounded-xl font-semibold">
+                  ${state.hsShowProjQr ? "Hide Join QR" : "📱 Show Join QR"}
+                </button>
+                <button id="projHsPngBtn" type="button" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-xl font-semibold">
+                  ⬇ Save PNG
+                </button>
+              </div>
+              <span class="text-sm font-mono text-sky-300 font-bold">
+                ${allPins.length} pin${allPins.length === 1 ? "" : "s"}${isRevealed && tz && allPins.length ? ` • ${insideCount}/${allPins.length} (${Math.round((insideCount / allPins.length) * 100)}%) on target` : ""}
+              </span>
+            </div>
+            <div class="relative rounded-3xl bg-slate-950/90 border border-slate-700 p-4 shadow-2xl flex flex-col items-center justify-center overflow-hidden">
+              <div class="w-full mx-auto" style="max-width:min(100%, 1040px)">
+                ${hotspotBoardHtml(q.id, qIdx, showPins ? allPins : [], { boardId: "projHotspotBoard", size: "lg", maxHeightClass: "max-h-[62vh] object-contain mx-auto", onReady: () => renderActiveQuizController() })}
+              </div>
+              <div class="text-base text-slate-400 text-center mt-2">${showPins ? "" : "Tap the image on your device to place your pin…"}</div>
+              <div id="projHsQrCard" class="${state.hsShowProjQr ? "" : "hidden"} absolute bottom-4 right-4 bg-white text-slate-900 rounded-2xl p-3 shadow-2xl border-2 border-sky-400 text-center space-y-1">
+                <div class="text-[11px] font-bold uppercase tracking-wide text-slate-700">Scan to Join</div>
+                <div id="projHsQrBox" class="flex items-center justify-center"></div>
+              </div>
+            </div>
           </div>
         `;
       } else if (qType === "wordcloud") {
@@ -6194,6 +7171,41 @@
         if (qBtn) qBtn.onclick = () => { state.wcShowProjQr = !state.wcShowProjQr; renderActiveQuizController(); };
         const pngBtn = document.getElementById("projWcPngBtn");
         if (pngBtn) pngBtn.onclick = () => downloadWordCloudPng(qu.text, wcData.words, wcData.totalEntries);
+      } else if (qType === "hotspot") {
+        const showPins = state.showLiveBars || !isOpen;
+        const allPins = shortResponses.map((sr) => parseHotspotPoint(sr.text)).filter(Boolean);
+        const tz = parseHotspotTarget(correctKey);
+        paintHotspotBoardCanvas(document.getElementById("projHotspotBoard"), allPins, {
+          mode: state.hsVizMode,
+          targetZone: tz,
+          showTarget: Boolean(isRevealed && tz),
+          showPins,
+          size: "lg"
+        });
+        if (state.hsShowProjQr && typeof QRCode !== "undefined") {
+          const qrBox = document.getElementById("projHsQrBox");
+          if (qrBox) {
+            qrBox.innerHTML = "";
+            new QRCode(qrBox, { text: buildDirectCourseUrl(getCourse().id), width: 128, height: 128, colorDark: "#0f172a", colorLight: "#ffffff" });
+          }
+        }
+        const tBtn = document.getElementById("projHsToggleOpenBtn");
+        if (tBtn) tBtn.onclick = () => updateDoc(doc(db, "quizzes", q.id), { questionState: isOpen ? "closed" : "open", timerEndsAt: null });
+        const mBtn = document.getElementById("projHsModeBtn");
+        if (mBtn) mBtn.onclick = () => { state.hsVizMode = state.hsVizMode === "heatmap" ? "dots" : "heatmap"; renderActiveQuizController(); };
+        const sBtn = document.getElementById("projHsShowBtn");
+        if (sBtn) sBtn.onclick = () => { state.showLiveBars = !state.showLiveBars; renderActiveQuizController(); };
+        const rBtn = document.getElementById("projHsRevealBtn");
+        if (rBtn) {
+          rBtn.onclick = async () => {
+            const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: correctKey };
+            await updateDoc(doc(db, "quizzes", q.id), { questionState: "revealed", timerEndsAt: null, revealedAnswers: rev });
+          };
+        }
+        const qBtn = document.getElementById("projHsQrBtn");
+        if (qBtn) qBtn.onclick = () => { state.hsShowProjQr = !state.hsShowProjQr; renderActiveQuizController(); };
+        const pBtn = document.getElementById("projHsPngBtn");
+        if (pBtn) pBtn.onclick = () => downloadHotspotPng(qu.text, q.id, qIdx, allPins, { mode: state.hsVizMode, targetZone: tz, showTarget: Boolean(isRevealed && tz) });
       }
     }
 
@@ -6202,32 +7214,47 @@
       await updateDoc(doc(db, "quizzes", q.id), { currentQuestionIndex: newIdx, questionState: "open", timerEndsAt: null });
     }
 
-    // ---- ROSTER & COMBINED GRADEBOOK TABLE ----
-    function computeStudentQuizAggregates(quizzes, studentId) {
-      let earnedTotal = 0;
-      let maxTotal = 0;
-      let pctSum = 0;
-      let gradedQuizCount = 0;
+    // ---- ROSTER & COMBINED GRADEBOOK TABLE (UNIFIED WITH eLEARN DROP-LOWEST & LATE POLICY) ----
+    function getActiveGradePolicy() {
+      const saved = getElearnSettings();
+      if (document.getElementById("elAttDrop") && state.elearnPanelCourseId === getCourse().id) {
+        return readElearnPanel();
+      }
+      return saved;
+    }
+
+    function computeStudentQuizAggregates(quizzes, studentId, dropLowestCount = null) {
+      const dropN = dropLowestCount !== null ? Math.max(0, Number(dropLowestCount) || 0) : Math.max(0, Number(getActiveGradePolicy().quizDrop || 0));
       const perQuiz = quizzes.map((q) => {
         const g = gradeQuizForStudent(q, studentId);
         const pctNum = g.maxPts > 0 ? (g.totalPts / g.maxPts) * 100 : 0;
-        earnedTotal += g.totalPts;
-        maxTotal += g.maxPts;
-        if (g.maxPts > 0) {
-          pctSum += pctNum;
-          gradedQuizCount++;
-        }
-        return { quiz: q, ...g, pct: pctNum, pctStr: g.maxPts > 0 ? pctNum.toFixed(1) : "0.0" };
+        return { quiz: q, ...g, pct: pctNum, pctStr: g.maxPts > 0 ? pctNum.toFixed(1) : "0.0", dropped: false };
+      });
+      const graded = perQuiz.filter((item) => item.maxPts > 0);
+      if (dropN > 0 && graded.length > dropN) {
+        [...graded].sort((a, b) => a.pct - b.pct || a.totalPts - b.totalPts).slice(0, dropN).forEach((item) => (item.dropped = true));
+      }
+      let earnedTotal = 0;
+      let maxTotal = 0;
+      let pctSum = 0;
+      let keptCount = 0;
+      perQuiz.forEach((item) => {
+        if (item.maxPts <= 0 || item.dropped) return;
+        earnedTotal += item.totalPts;
+        maxTotal += item.maxPts;
+        pctSum += item.pct;
+        keptCount++;
       });
       const overallPct = maxTotal > 0 ? (earnedTotal / maxTotal) * 100 : 0;
-      const avgPct = gradedQuizCount > 0 ? pctSum / gradedQuizCount : 0;
-      return { earnedTotal, maxTotal, overallPct, avgPct, perQuiz };
+      const avgPct = keptCount > 0 ? pctSum / keptCount : 0;
+      return { earnedTotal, maxTotal, overallPct, avgPct, perQuiz, droppedCount: graded.filter((x) => x.dropped).length };
     }
 
     function renderRosterSummary() {
       const roster = getCurrentRoster();
       const attendance = getCurrentAttendance();
       const quizzes = getCurrentQuizzes();
+      const pol = getActiveGradePolicy();
       const tbody = document.getElementById("rosterSummaryTbody");
       const matrixCard = document.getElementById("perQuizMatrixCard");
       const allSessionKeys = [...new Set(attendance.map((a) => a.sessionKey))];
@@ -6241,11 +7268,12 @@
 
       tbody.innerHTML = roster
         .map((st) => {
-          const presentCount = attendance.filter(
-            (a) => a.studentId === st.studentId && ["Present", "Excused", "Late"].includes(a.status || "Present")
-          ).length;
-          const pct = totalSessions ? Math.round((presentCount / totalSessions) * 100) : 0;
-          const qAgg = computeStudentQuizAggregates(quizzes, st.studentId);
+          const stRecs = attendance.filter((a) => a.studentId === st.studentId);
+          const attInfo = computeAttendanceScore(allSessionKeys, stRecs, { ...pol, attPoints: 100 });
+          const rawInfo = computeAttendanceScore(allSessionKeys, stRecs, { ...pol, attPoints: 100, attDrop: 0 });
+          const presentCount = attInfo.present + attInfo.late + attInfo.excused;
+          const pct = totalSessions ? attInfo.points : 0;
+          const qAgg = computeStudentQuizAggregates(quizzes, st.studentId, pol.quizDrop);
           const qPctCls = qAgg.overallPct >= 80 ? "text-emerald-700" : qAgg.overallPct >= 60 ? "text-amber-700" : "text-slate-600";
           const delIds = (st._docIds || [st.id]).join("||");
 
@@ -6254,9 +7282,15 @@
               <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(st.name)}</td>
               <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(st.studentId)}</td>
               <td class="py-2.5 px-3 text-xs text-slate-600">${escapeHtml(st.email)}</td>
-              <td class="py-2.5 px-3 text-xs">${presentCount} / ${totalSessions}</td>
-              <td class="py-2.5 px-3 font-bold ${pct >= 80 ? "text-emerald-700" : pct >= 60 ? "text-amber-700" : "text-slate-600"}">${totalSessions ? pct + "%" : "—"}</td>
-              <td class="py-2.5 px-3 text-xs font-mono">${qAgg.maxTotal ? `${qAgg.earnedTotal} / ${qAgg.maxTotal}` : "—"}</td>
+              <td class="py-2.5 px-3 text-xs">${presentCount} / ${totalSessions}${attInfo.excused ? ` <span class="text-sky-700">(${attInfo.excused} exc)</span>` : ""}</td>
+              <td class="py-2.5 px-3 font-bold ${pct >= 80 ? "text-emerald-700" : pct >= 60 ? "text-amber-700" : "text-slate-600"}">
+                ${totalSessions ? pct.toFixed(1) + "%" : "—"}
+                ${attInfo.dropped > 0 && Math.abs(pct - rawInfo.points) > 0.05 ? `<span class="block text-[10px] font-normal text-slate-400">raw ${rawInfo.points.toFixed(1)}%</span>` : ""}
+              </td>
+              <td class="py-2.5 px-3 text-xs font-mono">
+                ${qAgg.maxTotal ? `${qAgg.earnedTotal} / ${qAgg.maxTotal}` : "—"}
+                ${qAgg.droppedCount ? `<span class="block text-[10px] text-amber-700 font-sans">-${qAgg.droppedCount} dropped</span>` : ""}
+              </td>
               <td class="py-2.5 px-3 font-bold text-xs ${qPctCls}">${qAgg.maxTotal ? `${qAgg.overallPct.toFixed(1)}%` : "—"}</td>
               <td class="py-2.5 px-3 text-right">
                 <button data-del-roster-ids="${escapeHtml(delIds)}" class="del-roster-btn text-xs text-red-600 hover:underline">Remove</button>
@@ -6285,21 +7319,21 @@
             <tr>
               <th class="py-2 px-3">Student</th>
               ${quizzes.map((q) => `<th class="py-2 px-3">${escapeHtml(q.title)}</th>`).join("")}
-              <th class="py-2 px-3">Total Pts (%)</th>
+              <th class="py-2 px-3">Total Pts (%)${pol.quizDrop ? ` (Drop ${pol.quizDrop})` : ""}</th>
               <th class="py-2 px-3">Avg Quiz %</th>
             </tr>
           `;
           document.getElementById("perQuizMatrixTbody").innerHTML = roster
             .map((st) => {
-              const qAgg = computeStudentQuizAggregates(quizzes, st.studentId);
+              const qAgg = computeStudentQuizAggregates(quizzes, st.studentId, pol.quizDrop);
               return `
                 <tr class="hover:bg-slate-50">
                   <td class="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(st.name)} <span class="font-mono text-[10px] text-slate-400">(${escapeHtml(st.studentId)})</span></td>
                   ${qAgg.perQuiz
                     .map(
                       (item) => `
-                      <td class="py-2 px-3 font-mono whitespace-nowrap">
-                        ${item.maxPts ? `${item.totalPts}/${item.maxPts} <span class="font-sans font-bold text-soil-800">(${item.pctStr}%)</span>` : "—"}
+                      <td class="py-2 px-3 font-mono whitespace-nowrap ${item.dropped ? "text-slate-400 line-through bg-amber-50/40" : ""}">
+                        ${item.maxPts ? `${item.totalPts}/${item.maxPts} <span class="font-sans font-bold ${item.dropped ? "text-slate-400" : "text-soil-800"}">(${item.pctStr}%)</span>${item.dropped ? ' <span class="no-underline inline-block text-[9px] font-sans font-bold text-amber-700">drop</span>' : ""}` : "—"}
                       </td>
                     `
                     )
@@ -6389,6 +7423,7 @@
       const headers = [
         "Student ID", "Full Name", "Email", "Answered", "Correct",
         "Score (Pts)", "Max Pts", "Percent %", "Pending Manual",
+        ...(q.mode === "timed" ? ["Times Left Quiz", "Seconds Away", "Longest Away (s)", "Paste Events", "Pasted Characters"] : []),
         ...questions.map((qu, idx) => `Q${idx + 1} (${QTYPE_LABELS[qu.type || "mcq"] || "MCQ"})`)
       ];
       const rows = roster.map((st) => {
@@ -6400,6 +7435,11 @@
           g.totalPts, g.maxPts,
           g.maxPts ? ((g.totalPts / g.maxPts) * 100).toFixed(1) : "0.0",
           g.pendingManual || 0,
+          ...(q.mode === "timed"
+            ? (sub?.focus
+                ? [sub.focus.leftCount, sub.focus.awaySeconds, sub.focus.longestAwaySeconds, sub.focus.pasteCount, sub.focus.pasteChars]
+                : ["", "", "", "", ""])
+            : []),
           ...perQ
         ];
       });
@@ -6432,6 +7472,143 @@
         return row;
       });
       downloadCsvFile(`${filePrefix()}_Combined_Gradebook_${getCentralTimeParts().dateStr}.csv`, headers, rows);
+    }
+
+    // ---- eLEARN (BRIGHTSPACE) GRADE IMPORT ----
+    const ELEARN_DEFAULTS = {
+      includeAttendance: true, attName: "Attendance", attPoints: 10, attDrop: 0, lateWeight: 1,
+      includeQuizzes: true, quizMode: "each", quizName: "Quizzes", quizPoints: 100, quizDrop: 0, hashIds: false
+    };
+    function getElearnSettings(course = getCourse()) {
+      return { ...ELEARN_DEFAULTS, ...(course.elearnExport || {}) };
+    }
+    function fillElearnPanel(force = false) {
+      const c = getCourse();
+      if (!document.getElementById("elAttName")) return;
+      if (!force && state.elearnPanelCourseId === c.id) return;
+      state.elearnPanelCourseId = c.id;
+      const s = getElearnSettings(c);
+      document.getElementById("elIncAtt").checked = s.includeAttendance;
+      document.getElementById("elAttName").value = s.attName;
+      document.getElementById("elAttPts").value = s.attPoints;
+      document.getElementById("elAttDrop").value = s.attDrop;
+      document.getElementById("elLateWeight").value = String(s.lateWeight);
+      document.getElementById("elIncQuiz").checked = s.includeQuizzes;
+      document.querySelectorAll('input[name="elQuizMode"]').forEach((r) => { r.checked = r.value === s.quizMode; });
+      document.getElementById("elQuizName").value = s.quizName;
+      document.getElementById("elQuizPts").value = s.quizPoints;
+      document.getElementById("elQuizDrop").value = s.quizDrop;
+      document.getElementById("elHashIds").checked = s.hashIds;
+    }
+    function readElearnPanel() {
+      const num = (id, dflt) => { const v = Number(document.getElementById(id).value); return Number.isFinite(v) && v >= 0 ? v : dflt; };
+      const txt = (id, dflt) => (document.getElementById(id).value || "").replace(/[\r\n,]+/g, " ").trim() || dflt;
+      return {
+        includeAttendance: document.getElementById("elIncAtt").checked,
+        attName: txt("elAttName", "Attendance"),
+        attPoints: num("elAttPts", 10),
+        attDrop: Math.floor(num("elAttDrop", 0)),
+        lateWeight: Number(document.getElementById("elLateWeight").value),
+        includeQuizzes: document.getElementById("elIncQuiz").checked,
+        quizMode: (document.querySelector('input[name="elQuizMode"]:checked') || {}).value || "each",
+        quizName: txt("elQuizName", "Quizzes"),
+        quizPoints: num("elQuizPts", 100),
+        quizDrop: Math.floor(num("elQuizDrop", 0)),
+        hashIds: document.getElementById("elHashIds").checked
+      };
+    }
+    const round2 = (n) => Math.round(n * 100) / 100;
+
+    // Attendance points for one student. sessions = keys held; recs = that student's records
+    function computeAttendanceScore(sessions, recs, s) {
+      const byKey = {};
+      recs.forEach((r) => { byKey[r.sessionKey] = r; });
+      let present = 0, late = 0, excused = 0;
+      sessions.forEach((k) => {
+        const st = byKey[k] ? (byKey[k].status || "Present") : "Absent";
+        if (st === "Present") present++;
+        else if (st === "Late") late++;
+        else if (st === "Excused") excused++;
+      });
+      const counted = sessions.length - excused;
+      if (counted <= 0) return { points: s.attPoints, present, late, excused, absences: 0, dropped: 0, counted };
+      const absences = counted - present - late;
+      const dropped = Math.min(s.attDrop, absences);
+      const credit = present + late * s.lateWeight + dropped;
+      return { points: round2(Math.min(1, credit / counted) * s.attPoints), present, late, excused, absences, dropped, counted };
+    }
+
+    // Quizzes that count: graded (max > 0) and launched at least once
+    function getGradedQuizzesForExport() {
+      return getCurrentQuizzes()
+        .filter((q) => q.status !== "draft" || state.allQuizSubmissions.some((s) => s.quizId === q.id))
+        .filter((q) => gradeQuizForStudent(q, "__none__").maxPts > 0)
+        .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+    }
+
+    function computeCombinedQuizScore(quizzes, studentId, s) {
+      const pcts = quizzes.map((q) => {
+        const g = gradeQuizForStudent(q, studentId);
+        return g.maxPts > 0 ? g.totalPts / g.maxPts : 0;
+      });
+      if (!pcts.length) return { points: 0, used: 0, dropped: 0 };
+      const sorted = [...pcts].sort((a, b) => a - b);
+      const dropN = Math.min(s.quizDrop, Math.max(0, sorted.length - 1));
+      const kept = sorted.slice(dropN);
+      const avg = kept.reduce((a, b) => a + b, 0) / kept.length;
+      return { points: round2(Math.min(1, avg) * s.quizPoints), used: kept.length, dropped: dropN };
+    }
+
+    function buildElearnExport(s) {
+      const roster = getCurrentRoster();
+      const attendance = getCurrentAttendance();
+      const sessions = [...new Set(attendance.map((a) => a.sessionKey))].sort();
+      const quizzes = s.includeQuizzes ? getGradedQuizzesForExport() : [];
+      const headers = ["OrgDefinedId"];
+      if (s.includeAttendance) headers.push(`${s.attName} Points Grade`);
+      if (s.includeQuizzes) {
+        if (s.quizMode === "combined") headers.push(`${s.quizName} Points Grade`);
+        else quizzes.forEach((q) => headers.push(`${String(q.title || "Quiz").replace(/[\r\n,]+/g, " ").trim()} Points Grade`));
+      }
+      headers.push("End-of-Line Indicator");
+      const rows = roster.map((st) => {
+        const row = [(s.hashIds ? "#" : "") + st.studentId];
+        if (s.includeAttendance) {
+          const recs = attendance.filter((a) => a.studentId === st.studentId);
+          row.push(computeAttendanceScore(sessions, recs, s).points);
+        }
+        if (s.includeQuizzes) {
+          if (s.quizMode === "combined") row.push(computeCombinedQuizScore(quizzes, st.studentId, s).points);
+          else quizzes.forEach((q) => row.push(round2(gradeQuizForStudent(q, st.studentId).totalPts)));
+        }
+        row.push("#");
+        return row;
+      });
+      return { headers, rows, sessions: sessions.length, quizzes: quizzes.length, students: roster.length };
+    }
+
+    function renderElearnPreview() {
+      const el = document.getElementById("elPreview");
+      if (!el) return;
+      const s = readElearnPanel();
+      const ex = buildElearnExport(s);
+      el.textContent = `${ex.students} student(s) • ${ex.sessions} session(s) held • ${ex.quizzes} graded quiz(zes) • ${ex.headers.length - 2} grade column(s): ${ex.headers.slice(1, -1).join(", ") || "none — tick Attendance or Quizzes"}`;
+    }
+
+    async function exportElearnCsv() {
+      const s = readElearnPanel();
+      if (!s.includeAttendance && !s.includeQuizzes) {
+        showToast("Tick Attendance, Quizzes or both.", "warn");
+        return;
+      }
+      const ex = buildElearnExport(s);
+      if (!ex.rows.length) {
+        showToast("No students on the roster yet.", "warn");
+        return;
+      }
+      downloadCsvFile(`${filePrefix()}_eLearn_Import_${getCentralTimeParts().dateStr}.csv`, ex.headers, ex.rows);
+      try { await patchCurrentCourse({ elearnExport: s }); } catch {}
+      showToast("eLearn import file downloaded. In eLearn: Grades › Enter Grades › Import.", "success");
     }
 
     // ---- QR CODE ----
@@ -6533,6 +7710,16 @@
           updatedAt: Date.now()
         });
       }
+      const srcQs = srcQ.questions || [];
+      for (let i = 0; i < srcQs.length; i++) {
+        if (srcQs[i].type !== "hotspot") continue;
+        const imgSnap = await getDoc(doc(db, "quiz_images", hotspotKey(sourceQuizId, i))).catch(() => null);
+        if (imgSnap && imgSnap.exists()) {
+          await setDoc(doc(db, "quiz_images", hotspotKey(newQuizId, i)), {
+            courseId: targetCourseId, quizId: newQuizId, index: i, dataUrl: imgSnap.data().dataUrl, updatedAt: Date.now()
+          });
+        }
+      }
     }
 
     // =========================================================================
@@ -6549,6 +7736,7 @@
 
       // Student forms
       document.getElementById("studentRegForm").onsubmit = handleStudentRegistration;
+      document.getElementById("myRecordBtn").onclick = openStudentHistory;
       document.getElementById("switchStudentBtn").onclick = () => {
         if (state.studentProfile) {
           document.getElementById("regName").value = state.studentProfile.name || "";
@@ -6775,13 +7963,138 @@
         }
       };
 
+      // Instant Clickable Diagram / Image Pin Poll bindings (stores image in /quiz_images/ & optional Target Zone privately in /quiz_keys/)
+      function updateHsInstantTargetRing() {
+        const ring = document.getElementById("hsTargetRing");
+        const img = document.getElementById("hsPreviewEl");
+        if (!ring || !img) return;
+        const t = state.hsInstantTarget;
+        if (!t) { ring.classList.add("hidden"); return; }
+        const minDim = Math.min(img.clientWidth || 200, img.clientHeight || 200);
+        const diam = Math.max(16, Math.round(t.r * 2 * minDim));
+        ring.style.left = `${t.x * 100}%`;
+        ring.style.top = `${t.y * 100}%`;
+        ring.style.width = `${diam}px`;
+        ring.style.height = `${diam}px`;
+        ring.classList.remove("hidden");
+      }
+
+      document.getElementById("hsFileInput").onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          showToast("Preparing diagram…", "info");
+          const res = await fileToCompressedDataUrl(file);
+          state.hsInstantImage = res;
+          state.hsInstantTarget = null;
+          document.getElementById("hsPreviewEl").src = res.dataUrl;
+          document.getElementById("hsPreviewWrap").classList.remove("hidden");
+          document.getElementById("hsPreviewInfo").textContent =
+            `Ready (${res.width}×${res.height}px, ~${Math.round(res.dataUrl.length / 1024)} KB). Click image to set optional Target Zone.`;
+          updateHsInstantTargetRing();
+        } catch (err) {
+          e.target.value = "";
+          showToast(err.message || "Could not load diagram.", "error");
+        }
+      };
+
+      document.getElementById("hsPreviewStage").onclick = (ev) => {
+        const img = document.getElementById("hsPreviewEl");
+        const rect = img.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        const y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+        const r = Number(document.getElementById("hsTargetRadius").value || 10) / 100;
+        state.hsInstantTarget = { x, y, r };
+        updateHsInstantTargetRing();
+      };
+
+      document.getElementById("hsTargetRadius").oninput = (e) => {
+        if (state.hsInstantTarget) {
+          state.hsInstantTarget.r = Number(e.target.value || 10) / 100;
+          updateHsInstantTargetRing();
+        }
+      };
+
+      document.getElementById("hsClearTargetBtn").onclick = () => {
+        state.hsInstantTarget = null;
+        updateHsInstantTargetRing();
+      };
+
+      async function launchInstantHotspotPoll(openProjectorImmediately = false) {
+        const c = getCourse();
+        const promptText = document.getElementById("hsPromptInput").value.trim();
+        if (!promptText) {
+          showToast('Type a prompt first (e.g., "Tap the Clay Loam region")', "warn");
+          document.getElementById("hsPromptInput").focus();
+          return;
+        }
+        if (!state.hsInstantImage) {
+          showToast("Upload a diagram or image first.", "warn");
+          return;
+        }
+        const requireGeofence = document.getElementById("hsRequireGeo").checked;
+        const quizId = "quiz_" + Date.now();
+        const shortTitle = promptText.length > 44 ? promptText.slice(0, 44) + "…" : promptText;
+        const t = state.hsInstantTarget;
+        const keyStr = t ? `TARGET:${t.x.toFixed(3)},${t.y.toFixed(3)},${t.r.toFixed(3)}` : "HOTSPOT";
+
+        await setDoc(doc(db, "quizzes", quizId), {
+          courseId: c.id,
+          title: `Diagram Poll: ${shortTitle}`,
+          quizFormat: "mixed",
+          mode: "live",
+          durationMinutes: 10,
+          participationPoints: 0,
+          requireGeofence,
+          shuffleQuestions: false,
+          shuffleOptions: false,
+          oneAtATime: false,
+          status: "open",
+          currentQuestionIndex: 0,
+          questionState: "open",
+          timerEndsAt: null,
+          revealedAnswers: {},
+          questions: [{
+            index: 0,
+            type: "hotspot",
+            text: promptText,
+            hasImage: true,
+            imgW: state.hsInstantImage.width,
+            imgH: state.hsInstantImage.height,
+            options: { A: "", B: "", C: "", D: "" },
+            points: 0
+          }],
+          createdAtMs: Date.now()
+        });
+        await setDoc(doc(db, "quiz_keys", quizId), { answers: { "0": keyStr }, points: { "0": 0 }, updatedAt: Date.now() });
+        await setDoc(doc(db, "quiz_images", hotspotKey(quizId, 0)), {
+          courseId: c.id, quizId, index: 0, dataUrl: state.hsInstantImage.dataUrl, updatedAt: Date.now()
+        });
+        hotspotImageCache[hotspotKey(quizId, 0)] = state.hsInstantImage.dataUrl;
+        state.showLiveBars = true;
+        await patchCurrentCourse({ activeQuizId: quizId });
+        document.getElementById("hsPromptInput").value = "";
+        showToast("📍 Clickable Diagram Poll is live! Student pins will appear in real time.", "success");
+        if (openProjectorImmediately) {
+          document.getElementById("projectorOverlay").classList.remove("hidden");
+          setTimeout(() => renderActiveQuizController(), 180);
+        }
+      }
+
+      document.getElementById("launchHotspotBtn").onclick = () => launchInstantHotspotPoll(false);
+      document.getElementById("launchHotspotProjBtn").onclick = () => launchInstantHotspotPoll(true);
+
       let wcResizeTimer = null;
       window.addEventListener("resize", () => {
         if (!state.activeQuiz) return;
         const qu = (state.activeQuiz.questions || [])[Number(state.activeQuiz.currentQuestionIndex || 0)];
-        if (qu && qu.type === "wordcloud") {
+        if (qu && (qu.type === "wordcloud" || qu.type === "hotspot")) {
           clearTimeout(wcResizeTimer);
-          wcResizeTimer = setTimeout(() => renderActiveQuizController(), 180);
+          wcResizeTimer = setTimeout(() => {
+            renderActiveQuizController();
+            renderStudentQuiz();
+          }, 180);
         }
       });
 
@@ -6943,10 +8256,62 @@
         document.getElementById("manNumFields").classList.toggle("hidden", qt !== "numeric");
         document.getElementById("manKeyFields").classList.toggle("hidden", qt !== "keyword");
         document.getElementById("manWcFields").classList.toggle("hidden", qt !== "wordcloud");
+        document.getElementById("manHotspotFields").classList.toggle("hidden", qt !== "hotspot");
         document.getElementById("manOpenFields").classList.toggle("hidden", qt !== "open");
         document.getElementById("manManualFields").classList.toggle("hidden", qt !== "manual");
-        document.getElementById("manAccPtsWrap").classList.toggle("hidden", qt === "open" || qt === "wordcloud");
+        document.getElementById("manAccPtsWrap").classList.toggle("hidden", isUngradedType(qt));
       }
+
+      function updateManHotspotTargetRing() {
+        const ring = document.getElementById("manHotspotTargetRing");
+        const img = document.getElementById("manHotspotPreview");
+        if (!ring || !img) return;
+        const t = state.manualHotspotTarget;
+        if (!t) { ring.classList.add("hidden"); return; }
+        const minDim = Math.min(img.clientWidth || 160, img.clientHeight || 160);
+        const diam = Math.max(14, Math.round(t.r * 2 * minDim));
+        ring.style.left = `${t.x * 100}%`;
+        ring.style.top = `${t.y * 100}%`;
+        ring.style.width = `${diam}px`;
+        ring.style.height = `${diam}px`;
+        ring.classList.remove("hidden");
+      }
+
+      document.getElementById("manHotspotFile").onchange = async (e) => {
+        const f = e.target.files && e.target.files[0];
+        const prev = document.getElementById("manHotspotPreview");
+        const stage = document.getElementById("manHotspotStage");
+        state.manualHotspotImage = null;
+        state.manualHotspotTarget = null;
+        stage.classList.add("hidden");
+        if (!f) return;
+        try {
+          showToast("Preparing image…", "info");
+          state.manualHotspotImage = await fileToCompressedDataUrl(f);
+          prev.src = state.manualHotspotImage.dataUrl;
+          stage.classList.remove("hidden");
+          updateManHotspotTargetRing();
+          showToast(`Image ready (${Math.round(state.manualHotspotImage.dataUrl.length / 1024)} KB). Click preview to set optional Target Zone.`, "success");
+        } catch (err) {
+          e.target.value = "";
+          showToast(err.message || "Could not use that image.", "error");
+        }
+      };
+
+      document.getElementById("manHotspotStage").onclick = (ev) => {
+        const img = document.getElementById("manHotspotPreview");
+        const rect = img.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        const y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+        state.manualHotspotTarget = { x, y, r: 0.1 };
+        updateManHotspotTargetRing();
+      };
+
+      document.getElementById("manHotspotClearTargetBtn").onclick = () => {
+        state.manualHotspotTarget = null;
+        updateManHotspotTargetRing();
+      };
 
       document.getElementById("manQType").onchange = syncManualQuestionFields;
       document.getElementById("manQuizFormat").onchange = (e) => {
@@ -6970,7 +8335,8 @@
 
         let options = { A: "", B: "", C: "", D: "" };
         let correct = "";
-        let points = (type === "open" || type === "wordcloud") ? 0 : (Number(document.getElementById("manAccPts").value) || 2);
+        let points = isUngradedType(type) ? 0 : (Number(document.getElementById("manAccPts").value) || 2);
+        let imageData = null;
         let unitHint = "";
 
         if (type === "mcq") {
@@ -7006,13 +8372,28 @@
         } else if (type === "wordcloud") {
           correct = "WORDCLOUD";
           points = 0;
+        } else if (type === "hotspot") {
+          if (!state.manualHotspotImage) {
+            showToast("Upload an image for this tap-on-image question.", "warn");
+            return;
+          }
+          imageData = state.manualHotspotImage;
+          const t = state.manualHotspotTarget;
+          correct = t ? `TARGET:${t.x.toFixed(3)},${t.y.toFixed(3)},${t.r.toFixed(3)}` : "HOTSPOT";
+          points = t ? (Number(document.getElementById("manAccPts").value) || 0) : 0;
         } else if (type === "manual") {
           const rubric = document.getElementById("manRubric").value.trim();
           correct = rubric ? `MANUAL: ${rubric}` : "MANUAL";
         }
 
         const maxEntries = type === "wordcloud" ? (Number(document.getElementById("manWcMaxEntries").value) || 3) : undefined;
-        state.manualDraftQuestions.push({ type, text, options, correct, points, unitHint, maxEntries });
+        state.manualDraftQuestions.push({ type, text, options, correct, points, unitHint, maxEntries, imageData });
+        if (type === "hotspot") {
+          state.manualHotspotImage = null;
+          state.manualHotspotTarget = null;
+          document.getElementById("manHotspotFile").value = "";
+          document.getElementById("manHotspotStage").classList.add("hidden");
+        }
         document.getElementById("manQText").value = "";
         document.getElementById("manOptA").value = "";
         document.getElementById("manOptB").value = "";
@@ -7039,6 +8420,7 @@
           const qObj = { index: idx, type: item.type || "mcq", text: item.text, options: item.options, points: item.points };
           if (item.unitHint) qObj.unitHint = item.unitHint;
           if (item.maxEntries) qObj.maxEntries = item.maxEntries;
+          if (item.imageData) { qObj.hasImage = true; qObj.imgW = item.imageData.width; qObj.imgH = item.imageData.height; }
           questions.push(qObj);
           answers[String(idx)] = item.correct;
           points[String(idx)] = item.points;
@@ -7063,6 +8445,14 @@
           createdAtMs: Date.now()
         });
         await setDoc(doc(db, "quiz_keys", quizId), { answers, points, updatedAt: Date.now() });
+        for (let i = 0; i < state.manualDraftQuestions.length; i++) {
+          const item = state.manualDraftQuestions[i];
+          if (item.imageData) {
+            await setDoc(doc(db, "quiz_images", hotspotKey(quizId, i)), {
+              courseId: c.id, quizId, index: i, dataUrl: item.imageData.dataUrl, updatedAt: Date.now()
+            });
+          }
+        }
 
         state.manualDraftQuestions = [];
         document.getElementById("manQuizTitle").value = "";
@@ -7138,7 +8528,8 @@
         const recordId = `${c.id}__${sessionKey}__${studentId}`;
         await setDoc(doc(db, "attendance", recordId), {
           courseId: c.id,
-          uid: state.user.uid,
+          uid: st.uid || state.user.uid,
+          enteredBy: state.user.uid,
           studentId: st.studentId,
           name: st.name,
           email: st.email,
@@ -7169,6 +8560,23 @@
       document.getElementById("exportAttendanceCsvBtn").onclick = exportAttendanceMatrixCsv;
       document.getElementById("exportQuizCsvBtn").onclick = exportAllQuizzesCsv;
       document.getElementById("exportCombinedCsvBtn").onclick = exportCombinedGradebookCsv;
+      document.getElementById("exportElearnCsvBtn").onclick = exportElearnCsv;
+      document.getElementById("saveElearnPolicyBtn").onclick = async () => {
+        const s = readElearnPanel();
+        await patchCurrentCourse({ elearnExport: s });
+        renderRosterSummary();
+        renderElearnPreview();
+        showToast(`Saved grading policy (drop ${s.attDrop} absence(s), drop ${s.quizDrop} quiz(zes), Late = ${s.lateWeight * 100}%).`, "success");
+      };
+      ["elIncAtt", "elAttName", "elAttPts", "elAttDrop", "elLateWeight", "elIncQuiz", "elQuizName", "elQuizPts", "elQuizDrop", "elHashIds"].forEach((id) => {
+        const onElChange = () => {
+          renderElearnPreview();
+          if (["elAttDrop", "elLateWeight", "elQuizDrop"].includes(id)) renderRosterSummary();
+        };
+        document.getElementById(id).addEventListener("input", onElChange);
+        document.getElementById(id).addEventListener("change", onElChange);
+      });
+      document.querySelectorAll('input[name="elQuizMode"]').forEach((r) => r.addEventListener("change", renderElearnPreview));
 
       // Schedule Builder & Settings
       document.getElementById("addScheduleSlotBtn").onclick = () => {
@@ -7328,6 +8736,10 @@
           lat: Number(document.getElementById("setLat").value) || c.lat,
           lng: Number(document.getElementById("setLng").value) || c.lng,
           radiusMeters: Number(document.getElementById("setRadius").value) || 250,
+          maxRadiusMeters: Math.max(
+            Number(document.getElementById("setRadius").value) || 250,
+            ...state.editingSchedules.map((sl) => (sl.useCustomLocation ? Number(sl.radiusMeters) || 0 : 0))
+          ),
           termStartDate: document.getElementById("setTermStart").value || "",
           termEndDate: document.getElementById("setTermEnd").value || "",
           excludedDates: cleanedEx,
@@ -7449,7 +8861,7 @@
         .map(
           (q, i) => `
           <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-            <span class="truncate pr-2"><span class="px-1.5 py-0.5 rounded bg-soil-100 text-soil-800 text-[10px] font-bold mr-1">${escapeHtml(QTYPE_LABELS[q.type || "mcq"] || "MCQ")}</span><strong>Q${i + 1}:</strong> ${escapeHtml(q.text)} <span class="text-emerald-700 font-semibold">[${escapeHtml(q.type === "open" || q.type === "wordcloud" ? "Ungraded" : q.correct + ", " + q.points + "pt")}]</span></span>
+            <span class="truncate pr-2"><span class="px-1.5 py-0.5 rounded bg-soil-100 text-soil-800 text-[10px] font-bold mr-1">${escapeHtml(QTYPE_LABELS[q.type || "mcq"] || "MCQ")}</span><strong>Q${i + 1}:</strong> ${escapeHtml(q.text)} <span class="text-emerald-700 font-semibold">[${escapeHtml(isUngradedType(q.type) ? (q.type === "hotspot" ? "Image, ungraded" : "Ungraded") : q.correct + ", " + q.points + "pt")}]</span></span>
             <button type="button" data-rm-draft="${i}" class="rm-draft-btn text-red-600 font-bold shrink-0">✕</button>
           </div>
         `
