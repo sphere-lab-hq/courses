@@ -11,7 +11,16 @@ Classroom attendance, geofenced check-in, live polling, word clouds, and timed q
 - **AGSC 5700 (Environmental Soil Physics):** `https://sphere-lab-hq.github.io/courses/?course=agsc5700-fa27`
 
 ## Features
-- **Geofenced & Rotating-Code Attendance:** Supports GPS-only, GPS + Room Code fallback, Strict GPS + Rotating Code, and Code-only modes with per-slot room locations.
+- **Geofenced & Rotating-Code Attendance:** Supports GPS-only, GPS + Room Code fallback, Strict GPS + Rotating Code, and Code-only modes with per-slot room locations. Allows for normal indoor GPS error, detects "approximate location" and tells students how to turn on Precise Location, and offers a one-tap retry.
 - **Live Polls & Word Clouds:** Real-time multiple choice, numeric, keyword, open reflection, and interactive Wordle-style word clouds with fullscreen projector view.
+- **Tap-on-Image Diagram Polls:** Students drop a pin on an uploaded diagram; the projector shows every pin or a heatmap, with an optional graded target zone kept private until revealed, and PNG export.
 - **Timed Quizzes & Speed Grader:** Shuffled questions and choices, 1-at-a-time mode, CSV upload/export, and one-tap Speed Grader for short-answer responses.
+- **Quiz Focus Report:** Timed quizzes record when a student leaves the quiz screen and when text is pasted into an answer, shown to the instructor as a review flag.
+- **Student "My Record":** Each student sees their own attendance history and released quiz scores.
+- **eLearn (Brightspace) Gradebook Import:** One-click CSV in Brightspace's import format, with drop-lowest absences and quizzes and a Late-credit setting.
 - **Installable PWA:** Works on iOS, Android, and desktop browsers with offline shell caching and `.ics` calendar reminders.
+
+## Copyright and Use
+© 2026 Tennessee State University. All rights reserved.
+
+Developed by Dr. Felix Ogunmokun, Department of Environmental Sciences, Tennessee State University. No license is granted to copy, modify, host, or distribute this software. For permission to use it in your course, contact fogunmok@tnstate.edu.
