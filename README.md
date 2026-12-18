@@ -16,8 +16,8 @@ Classroom attendance, geofenced check-in, live polling, word clouds, and timed q
 - **Tap-on-Image Diagram Polls:** Students drop a pin on an uploaded diagram; the projector shows every pin or a heatmap, with an optional graded target zone kept private until revealed, and PNG export.
 - **Timed Quizzes & Speed Grader:** Shuffled questions and choices, 1-at-a-time mode, CSV upload/export, and one-tap Speed Grader for short-answer responses.
 - **Quiz Focus Report:** Timed quizzes record when a student leaves the quiz screen and when text is pasted into an answer, shown to the instructor as a review flag.
-- **Student "My Record":** Each student sees their own attendance history and released quiz scores.
-- **eLearn (Brightspace) Gradebook Import:** One-click CSV in Brightspace's import format, with drop-lowest absences and quizzes and a Late-credit setting.
+- **Student "My Record":** Each student sees their own attendance history and quiz scores, with missed quizzes shown as 0%, so their standing matches the instructor gradebook.
+- **LMS Gradebook Import:** One-click CSV for D2L Brightspace (eLearn), with optional drop-lowest absences and quizzes and a Late-credit setting. Canvas, Blackboard and Moodle formats are in beta until tested in those systems.
 - **Installable PWA:** Works on iOS, Android, and desktop browsers with offline shell caching and `.ics` calendar reminders.
 
 ## Copyright and Use
