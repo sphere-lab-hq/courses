@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="SPHERE Courses" />
+  <meta name="apple-mobile-web-app-title" content="ClassHorizon" />
   <meta id="themeColorMeta" name="theme-color" content="#27351f" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
-  <title>SPHERE Lab Courses — Attendance &amp; Live Quizzes</title>
+  <meta name="robots" content="noindex" />
+  <title>ClassHorizon — Attendance &amp; Live Quizzes</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
@@ -79,6 +80,7 @@
             <span id="headerTermBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-soil-700 text-soil-100 border border-soil-500/40 shrink-0">Spring 2027</span>
           </div>
           <p id="headerSubTitle" class="text-xs text-soil-200 flex items-center gap-2">
+            <span class="font-bold text-white">ClassHorizon</span><span>•</span>
             <span id="headerLocation">AITC Center</span>
             <span>•</span>
             <span id="liveCentralClock" class="font-mono">--:--:-- CT</span>
@@ -1291,7 +1293,7 @@
   <div id="installHelpModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 space-y-4 fade-in">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900">📲 Install SPHERE Courses App</h3>
+        <h3 class="text-base font-bold text-slate-900">📲 Install ClassHorizon App</h3>
         <button id="closeInstallHelpBtn" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
       <div class="space-y-3 text-xs text-slate-700">
@@ -2572,7 +2574,7 @@
       const lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//SPHERE Lab//Courses Hub//EN",
+        "PRODID:-//ClassHorizon//Courses//EN",
         "CALSCALE:GREGORIAN",
         `X-WR-CALNAME:${escIcs(getCourseShortLabel(c))} Attendance`,
         "X-WR-TIMEZONE:America/Chicago"
@@ -4449,7 +4451,7 @@
       const courseIcon = c.icon || (c.id?.includes("5700") ? "💧" : "🌱");
       document.getElementById("headerCourseIcon").textContent = courseIcon;
 
-      document.title = `${c.code || "Course"} — Attendance & Quizzes`;
+      document.title = `${c.code || "Course"} — ClassHorizon`;
       document.getElementById("headerCourseTitle").textContent = displayName;
       document.getElementById("headerTermBadge").textContent = c.term || "Active";
       document.getElementById("headerLocation").textContent = c.locationName || "Campus";
@@ -9143,7 +9145,7 @@
       window.addEventListener("appinstalled", () => {
         deferredInstallPrompt = null;
         if (btn) btn.classList.add("hidden");
-        showToast("SPHERE Courses app installed on your home screen!", "success");
+        showToast("ClassHorizon app installed on your home screen!", "success");
       });
 
       if (btn) {

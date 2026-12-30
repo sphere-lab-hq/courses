@@ -1,4 +1,4 @@
-# SPHERE Lab Courses Hub
+# ClassHorizon
 
 **Soil Physics, Hydrology, and Environmental Research (SPHERE) Lab**  
 Classroom attendance, geofenced check-in, live polling, word clouds, and timed quizzes.
