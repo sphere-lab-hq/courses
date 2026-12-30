@@ -1217,6 +1217,18 @@
     </section>
   </main>
 
+  <!-- ======================= UNANSWERED QUESTIONS (STUDENT) ======================= -->
+  <div id="quizReviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div role="dialog" aria-labelledby="quizReviewTitle" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[88vh] flex flex-col">
+      <h3 id="quizReviewTitle" class="text-lg font-bold text-slate-900"></h3>
+      <div id="quizReviewList" class="space-y-2 overflow-y-auto"></div>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" id="quizReviewSubmitBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 border border-slate-300">Submit anyway</button>
+        <button type="button" id="quizReviewBackBtn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-soil-800 hover:bg-soil-900 text-white">Back to quiz</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================= NEW COURSE / SEMESTER MODAL ======================= -->
   <div id="newCourseModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
@@ -1747,6 +1759,8 @@
       studentTimedDraft: {}, // { origQIndex: canonicalLetter }
       studentTimedStep: 0,
       studentTimedQuizKey: null,
+      studentTimedFurthest: 0, // furthest question reached, so skipped ones can be marked
+      studentTimedEditing: false, // changing answers after submitting
       // Instructor live collections (all courses; filtered by selectedCourseId in UI)
       allRoster: [],
       allAttendance: [],
@@ -3202,11 +3216,13 @@
         longestAwaySeconds: Math.round(d.longestMs / 1000),
         pasteCount: d.pasteCount,
         pasteChars: d.pasteChars,
+        editCount: d.editCount || 0,
+        reopenGapSeconds: d.reopenGapSeconds || 0,
         recordedAt: Date.now()
       };
     }
     function blankFocusSummary() {
-      return { leftCount: 0, awaySeconds: 0, longestAwaySeconds: 0, pasteCount: 0, pasteChars: 0, recordedAt: Date.now() };
+      return { leftCount: 0, awaySeconds: 0, longestAwaySeconds: 0, pasteCount: 0, pasteChars: 0, editCount: 0, reopenGapSeconds: 0, recordedAt: Date.now() };
     }
     function clearFocusData(quizId) {
       try { localStorage.removeItem(focusStorageKey(quizId)); } catch {}
@@ -3235,6 +3251,8 @@
       const parts = [];
       if (f.leftCount > 0) parts.push(`Left ${f.leftCount}× (${f.awaySeconds}s)`);
       if (f.pasteCount > 0) parts.push(`${f.pasteCount} paste${f.pasteCount === 1 ? "" : "s"}`);
+      // Reopening within half a minute is most likely an accidental submit, so it isn't flagged.
+      if (f.editCount > 0 && f.reopenGapSeconds >= 30) parts.push(`Changed after submitting (${f.reopenGapSeconds}s between)`);
       return parts.join(" • ");
     }
 
@@ -3252,18 +3270,22 @@
           const parsed = JSON.parse(raw);
           state.studentTimedDraft = parsed.answers || {};
           state.studentTimedStep = Number(parsed.step || 0);
+          state.studentTimedFurthest = Number(parsed.furthest || 0);
+          state.studentTimedEditing = Boolean(parsed.editing);
           return;
         }
       } catch {}
       state.studentTimedDraft = {};
       state.studentTimedStep = 0;
+      state.studentTimedFurthest = 0;
+      state.studentTimedEditing = false;
     }
 
     function persistTimedDraft(quizId) {
       try {
         localStorage.setItem(
           timedDraftStorageKey(quizId),
-          JSON.stringify({ answers: state.studentTimedDraft, step: state.studentTimedStep })
+          JSON.stringify({ answers: state.studentTimedDraft, step: state.studentTimedStep, furthest: state.studentTimedFurthest, editing: state.studentTimedEditing })
         );
       } catch {}
     }
@@ -3271,6 +3293,8 @@
     function clearTimedDraft(quizId) {
       state.studentTimedDraft = {};
       state.studentTimedStep = 0;
+      state.studentTimedFurthest = 0;
+      state.studentTimedEditing = false;
       state.studentTimedQuizKey = null;
       try {
         localStorage.removeItem(timedDraftStorageKey(quizId));
@@ -4298,6 +4322,8 @@
       state.studentTimedDraft = {};
       state.studentTimedStep = 0;
       state.studentTimedQuizKey = null;
+      state.studentTimedFurthest = 0;
+      state.studentTimedEditing = false;
       state.studentLastGeoDiag = "";
       state.studentGpsFallbackUnlocked = false;
       state.studentLastGeoAttempt = null;
@@ -5462,6 +5488,87 @@
       }
     }
 
+    function isTimedAnswered(origIdx) {
+      return String(state.studentTimedDraft[String(origIdx)] || "").trim().length > 0;
+    }
+
+    function timedPillClass(dIdx, origIdx) {
+      return `timed-jump-btn w-9 h-9 rounded-lg text-xs font-bold transition ${
+        dIdx === state.studentTimedStep
+          ? "bg-soil-800 text-white ring-2 ring-soil-400"
+          : isTimedAnswered(origIdx)
+          ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+          : dIdx < state.studentTimedFurthest
+          ? "bg-amber-100 text-amber-950 border-2 border-dashed border-amber-500"
+          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+      }`;
+    }
+
+    function timedSkippedNote(order) {
+      const skipped = order.map((o, d) => (!isTimedAnswered(o) && d < state.studentTimedFurthest && d !== state.studentTimedStep ? d + 1 : 0)).filter(Boolean);
+      return skipped.length ? `Skipped: ${skipped.join(", ")}. Tap a number to go back.` : "";
+    }
+
+    function goToTimedQuestion(quiz, dIdx) {
+      if (quiz.oneAtATime ?? true) {
+        state.studentTimedStep = dIdx;
+        persistTimedDraft(quiz.id);
+        renderStudentQuiz();
+      }
+      const card = document.querySelector(`[data-timed-card="${dIdx}"]`);
+      card?.scrollIntoView({ block: "center" });
+      card?.querySelector("input, textarea")?.focus({ preventScroll: true });
+    }
+
+    // Lists the unanswered questions before submitting, each with a button to go straight to it.
+    function openUnansweredReview(quiz, missing) {
+      const n = missing.length;
+      document.getElementById("quizReviewTitle").textContent = `${n} question${n === 1 ? " is" : "s are"} not answered`;
+      const list = document.getElementById("quizReviewList");
+      list.innerHTML = missing.map(({ dIdx, qu }) => `
+        <button type="button" data-review-go="${dIdx}" class="w-full text-left rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 hover:bg-amber-100 p-3 text-sm text-slate-900 flex items-start gap-2.5">
+          <span class="font-bold shrink-0">${dIdx + 1}</span><span class="flex-1">${escapeHtml((qu.text || "").slice(0, 110))}</span><span class="font-semibold text-soil-800 shrink-0">Answer →</span>
+        </button>`).join("");
+      const close = () => document.getElementById("quizReviewModal").classList.add("hidden");
+      list.querySelectorAll("[data-review-go]").forEach((b) => {
+        b.onclick = () => { close(); goToTimedQuestion(quiz, Number(b.dataset.reviewGo)); };
+      });
+      document.getElementById("quizReviewBackBtn").onclick = close;
+      document.getElementById("quizReviewSubmitBtn").onclick = () => { close(); submitTimedQuiz(quiz, true); };
+      document.getElementById("quizReviewModal").classList.remove("hidden");
+    }
+
+    // Loads the submitted answers back into the quiz. The submitted copy stays in place until they submit again.
+    function startEditingSubmission(quiz) {
+      const sub = state.studentQuizSubmission;
+      if (!sub) return;
+      const f = sub.focus || {};
+      state.studentTimedDraft = { ...(sub.answers || {}) };
+      state.studentTimedStep = 0;
+      state.studentTimedFurthest = (quiz.questions || []).length;
+      state.studentTimedEditing = true;
+      persistTimedDraft(quiz.id);
+      focusTrack.quizId = quiz.id;
+      focusTrack.data = {
+        ...blankFocusData(),
+        leftCount: f.leftCount || 0,
+        awayMs: (f.awaySeconds || 0) * 1000,
+        longestMs: (f.longestAwaySeconds || 0) * 1000,
+        pasteCount: f.pasteCount || 0,
+        pasteChars: f.pasteChars || 0,
+        editCount: (f.editCount || 0) + 1,
+        reopenGapSeconds: (f.reopenGapSeconds || 0) + Math.max(0, Math.round((Date.now() - (sub.updatedAt || sub.submittedAt || Date.now())) / 1000))
+      };
+      saveFocusData();
+      renderStudentQuiz();
+    }
+
+    function stopEditingSubmission(quiz) {
+      clearTimedDraft(quiz.id);
+      clearFocusData(quiz.id);
+      renderStudentQuiz();
+    }
+
     function updateTimedProgressInPlace(quiz, order) {
       const totalQ = order.length;
       const answeredCount = order.filter((oIdx) => String(state.studentTimedDraft[String(oIdx)] || "").trim().length > 0).length;
@@ -5480,17 +5587,10 @@
 
       document.querySelectorAll(".timed-jump-btn").forEach((btn) => {
         const dIdx = Number(btn.dataset.stepJump);
-        const oIdx = order[dIdx];
-        const isCurr = dIdx === state.studentTimedStep;
-        const isAns = String(state.studentTimedDraft[String(oIdx)] || "").trim().length > 0;
-        btn.className = `timed-jump-btn w-8 h-8 rounded-lg text-xs font-bold transition ${
-          isCurr
-            ? "bg-soil-800 text-white ring-2 ring-soil-400"
-            : isAns
-            ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
-            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-        }`;
+        btn.className = timedPillClass(dIdx, order[dIdx]);
       });
+      const skipEl = document.getElementById("timedSkippedNote");
+      if (skipEl) skipEl.textContent = timedSkippedNote(order);
     }
 
     function renderStudentTimedQuestionInput(q, qu, origIdx, displayLetters) {
@@ -5848,7 +5948,10 @@
       hydrateTimedDraft(q.id);
       const timerExpired = q.closesAt && Date.now() >= q.closesAt;
       const isOpen = q.status === "open" && !timerExpired;
-      const alreadySubmitted = Boolean(sub && sub.completed);
+      const hasSubmission = Boolean(sub && sub.completed);
+      const canEditSubmission = hasSubmission && isOpen && !Object.keys(q.revealedAnswers || {}).length && !Object.keys(myManualGrades).length;
+      const editing = canEditSubmission && state.studentTimedEditing;
+      const alreadySubmitted = hasSubmission && !editing;
       const revealed = q.revealedAnswers || {};
       const hasRevealed = Object.keys(revealed).length > 0;
       const order = getStudentQuestionOrder(q);
@@ -5856,18 +5959,25 @@
       const oneAtATime = q.oneAtATime ?? true;
       const displayLetters = ["A", "B", "C", "D"];
       syncFocusTracking(q, Boolean(isOpen && !alreadySubmitted && state.studentProfile && totalQ));
-      const focusNotice = `<div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">👁 This quiz records when you leave this screen (other apps, tabs or locking your phone) and when you paste text. Stay on this page until you submit.</div>`;
+      const focusNotice = `<div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">👁 This quiz records when you leave this screen (other apps, tabs or locking your phone) and when you paste text. Stay on this page until you submit.</div>${editing ? `
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-950 bg-sky-50 border border-sky-300 rounded-xl px-3 py-2">
+          <span><strong>You are changing a submitted quiz.</strong> Submit again to save. If time runs out first, your earlier answers count.</span>
+          <button type="button" id="cancelQuizEditBtn" class="font-semibold text-sky-900 underline">Keep my earlier answers</button>
+        </div>` : ""}`;
 
       badge.className = isOpen && !alreadySubmitted
         ? "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"
         : "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700";
       badge.textContent = alreadySubmitted
         ? "Submitted ✓"
+        : editing
+        ? "Changing answers"
         : isOpen
         ? (oneAtATime ? `Question ${Math.min(state.studentTimedStep + 1, totalQ)} of ${totalQ}` : "TIMED QUIZ OPEN")
         : "QUIZ CLOSED";
 
       if (alreadySubmitted) {
+        const missingNow = order.map((o, d) => (String(myAnswers[String(o)] ?? "").trim() ? 0 : d + 1)).filter(Boolean);
         let earnedTotal = 0;
         let maxTotal = 0;
         let pendingCount = 0;
@@ -5891,6 +6001,13 @@
                     : "Your answers are recorded. Your instructor will release grades and the answer key after the quiz closes."
                 }
               </div>
+              ${!hasRevealed && missingNow.length ? `<div class="text-xs mt-2 text-amber-900 font-semibold">Not answered: question${missingNow.length === 1 ? "" : "s"} ${missingNow.join(", ")}</div>` : ""}
+              ${canEditSubmission ? `
+                <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <button type="button" id="editQuizBtn" class="bg-white hover:bg-emerald-100 border border-emerald-400 text-emerald-950 text-sm font-bold px-4 py-2 rounded-xl">✏️ Change my answers</button>
+                  <span class="text-xs">You can change them until time runs out${q.closesAt ? ` <span id="studentQuizTimerSpan" class="font-mono font-bold">⏱ ${formatCountdown(q.closesAt - Date.now())}</span>` : ""}</span>
+                </div>` : ""}
+              ${!isOpen && state.studentTimedEditing ? `<div class="text-xs mt-2">Time ran out before you submitted your changes, so your earlier answers count.</div>` : ""}
             </div>
             ${
               hasRevealed
@@ -5929,6 +6046,8 @@
             }
           </div>
         `;
+        const editBtn = document.getElementById("editQuizBtn");
+        if (editBtn) editBtn.onclick = () => startEditingSubmission(q);
         return;
       }
 
@@ -5949,6 +6068,7 @@
         if (state.studentTimedStep < 0) state.studentTimedStep = 0;
         if (state.studentTimedStep >= totalQ) state.studentTimedStep = totalQ - 1;
         const step = state.studentTimedStep;
+        state.studentTimedFurthest = Math.max(state.studentTimedFurthest, step);
         const origIdx = order[step];
         const qu = q.questions[origIdx];
         const qType = qu.type || "mcq";
@@ -5975,7 +6095,7 @@
               </div>
             </div>
 
-            <div class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+            <div data-timed-card="${step}" class="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
               <div class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(qu.text)}</div>
               ${renderStudentTimedQuestionInput(q, qu, origIdx, displayLetters)}
             </div>
@@ -6005,18 +6125,10 @@
               </div>
               <div class="flex flex-wrap gap-1.5">
                 ${order
-                  .map((oIdx, dIdx) => {
-                    const isCurr = dIdx === step;
-                    const isAns = String(state.studentTimedDraft[String(oIdx)] || "").trim().length > 0;
-                    const pillCls = isCurr
-                      ? "bg-soil-800 text-white ring-2 ring-soil-400"
-                      : isAns
-                      ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200";
-                    return `<button type="button" data-step-jump="${dIdx}" class="timed-jump-btn w-8 h-8 rounded-lg text-xs font-bold transition ${pillCls}">${dIdx + 1}</button>`;
-                  })
+                  .map((oIdx, dIdx) => `<button type="button" data-step-jump="${dIdx}" aria-label="Question ${dIdx + 1}, ${isTimedAnswered(oIdx) ? "answered" : "not answered"}" class="${timedPillClass(dIdx, oIdx)}">${dIdx + 1}</button>`)
                   .join("")}
               </div>
+              <div id="timedSkippedNote" class="text-xs font-semibold text-amber-900 empty:hidden">${timedSkippedNote(order)}</div>
             </div>
           </div>
         `;
@@ -6055,6 +6167,8 @@
         if (subBtn) subBtn.onclick = () => submitTimedQuiz(q);
         const subAlt = document.getElementById("submitTimedQuizBtnAlt");
         if (subAlt) subAlt.onclick = () => submitTimedQuiz(q);
+        const cancelEdit = document.getElementById("cancelQuizEditBtn");
+        if (cancelEdit) cancelEdit.onclick = () => stopEditingSubmission(q);
         return;
       }
 
@@ -6072,7 +6186,7 @@
                 const qu = q.questions[origIdx];
                 const qType = qu.type || "mcq";
                 return `
-                  <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5">
+                  <div data-timed-card="${dispIdx}" class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5">
                     <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       <span>Question ${dispIdx + 1} of ${totalQ}</span>
                       <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 normal-case">${escapeHtml(QTYPE_LABELS[qType] || "MCQ")}</span>
@@ -6114,6 +6228,8 @@
         });
       });
       document.getElementById("submitTimedQuizBtn").addEventListener("click", () => submitTimedQuiz(q));
+      const cancelEdit = document.getElementById("cancelQuizEditBtn");
+      if (cancelEdit) cancelEdit.onclick = () => stopEditingSubmission(q);
     }
 
     async function submitLivePollAnswer(quiz, qIdx, optionLetter) {
@@ -6168,16 +6284,15 @@
       }
     }
 
-    async function submitTimedQuiz(quiz) {
+    async function submitTimedQuiz(quiz, allowBlanks = false) {
       const c = getCourse();
       if (!state.studentProfile || !state.user) return;
-      const totalQ = (quiz.questions || []).length;
-      const answeredCount = Object.values(state.studentTimedDraft).filter((v) => String(v || "").trim().length > 0).length;
-      if (answeredCount < totalQ) {
-        focusTrack.suppress = true;
-        const okSubmit = confirm(`You answered ${answeredCount} of ${totalQ} questions. Submit anyway?`);
-        setTimeout(() => { focusTrack.suppress = false; }, 300);
-        if (!okSubmit) return;
+      const missing = getStudentQuestionOrder(quiz)
+        .map((oIdx, dIdx) => ({ oIdx, dIdx, qu: quiz.questions[oIdx] }))
+        .filter((m) => !isTimedAnswered(m.oIdx));
+      if (missing.length && !allowBlanks) {
+        openUnansweredReview(quiz, missing);
+        return;
       }
 
       const btn = document.getElementById("submitTimedQuizBtn");
@@ -6224,12 +6339,18 @@
         }
 
         state.studentQuizSubmission = { id: subId, ...payload };
+        const wasEditing = state.studentTimedEditing;
         clearTimedDraft(quiz.id);
         clearFocusData(quiz.id);
         renderStudentQuiz();
-        showToast("Quiz submitted!", "success");
+        showToast(wasEditing ? "Your changes are submitted!" : "Quiz submitted!", "success");
       } catch (err) {
-        showToast(err.message || "Quiz submission failed.", "error");
+        const refused = err.code === "permission-denied";
+        showToast(refused
+          ? (state.studentTimedEditing
+              ? "Your changes were not saved because the quiz has closed or grading has started. Your earlier answers still count."
+              : "Not submitted. The quiz may have just closed.")
+          : (err.message || "Quiz submission failed."), "error");
         if (btn) {
           btn.disabled = false;
           btn.textContent = "Submit Quiz Answers";
