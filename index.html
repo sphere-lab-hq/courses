@@ -340,6 +340,9 @@
           <button id="openNewCourseModalBtn" data-staff="owner" class="text-xs font-semibold bg-soil-800 hover:bg-soil-900 text-white px-3.5 py-2 rounded-xl shadow-sm transition">
             + New Course / Semester
           </button>
+          <button type="button" id="reviewAlertsBtn" data-staff="owner" class="text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 px-3 py-2 rounded-xl transition">
+            🔔 Alert me when grading is done
+          </button>
           <button type="button" class="install-app-btn text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 px-3 py-2 rounded-xl transition">
             📲 Install App
           </button>
@@ -350,6 +353,9 @@
       </div>
 
       <div id="taBanner" class="hidden bg-sky-50 border border-sky-200 text-sky-900 text-xs rounded-xl px-4 py-2.5 no-print"></div>
+
+      <!-- Quizzes graded and waiting for release -->
+      <div id="reviewBanner" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl px-4 py-3 space-y-3 no-print"></div>
 
       <!-- Instructor Tabs Bar -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-3 no-print">
@@ -1024,6 +1030,8 @@
             </table>
           </div>
         </div>
+
+        <div id="offRosterNote" data-staff="scores" class="hidden text-sm text-amber-950 bg-amber-50 border border-amber-300 rounded-2xl px-4 py-3"></div>
 
         <!-- Per-Quiz Points & Percentage Breakdown Matrix -->
         <div id="perQuizMatrixCard" data-staff="scores" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
@@ -4529,6 +4537,7 @@
       };
       tick();
       setInterval(tick, 1000);
+      setInterval(() => { if (state.isInstructor) renderReviewBanner(); }, 20000);
     }
 
     // =========================================================================
@@ -7427,6 +7436,7 @@
     }
 
     function renderQuizLibrary() {
+      renderReviewBanner();
       const c = getCourse();
       const quizzes = getCurrentQuizzes();
       const container = document.getElementById("quizLibraryList");
@@ -7469,7 +7479,11 @@
                       maxTot += Number(qu.type === "hotspot" ? (kDoc.points?.[String(i)] ?? qu.points ?? 0) : (kDoc.points?.[String(i)] ?? qu.points ?? 2));
                     });
                     return `<div class="text-xs text-slate-500 mt-1">
-                      ${qList.length} questions${gStats.shortCount ? ` (${gStats.shortCount} short-answer)` : ""} • <strong>${maxTot} pts max</strong> ${can("scores") || can("live") || gradingScope(q.id).allowed ? `• ${subs.length} submissions ` : ""}• ${q.requireGeofence ? "Geo-walled" : "Open GPS"} • ${q.launchedAt ? `<strong>Given ${escapeHtml(shortDateTime(q.launchedAt))}</strong>` : `Created ${escapeHtml(shortDateTime(q.createdAtMs || 0))}`}
+                      ${qList.length} questions${gStats.shortCount ? ` (${gStats.shortCount} short-answer)` : ""} • <strong>${maxTot} pts max</strong> ${can("scores") || can("live") || gradingScope(q.id).allowed ? `• ${subs.length} submissions ` : ""}• ${q.requireGeofence ? "Geo-walled" : "Open GPS"} • ${q.launchedAt ? `<strong>Given ${escapeHtml(shortDateTime(q.launchedAt))}</strong>` : `Created ${escapeHtml(shortDateTime(q.createdAtMs || 0))}`}${(() => {
+                        if (!can("owner")) return "";
+                        const w = writtenProgress(q);
+                        return !w.total ? "" : isFullyReleased(q) ? " • Released" : ` • <strong class="${w.left ? "text-amber-800" : "text-emerald-800"}">${w.total - w.left} of ${w.total} written answers graded</strong>`;
+                      })()}
                     </div>`;
                   })()}
                 </div>
@@ -7593,8 +7607,11 @@
         showToast("This quiz only has multiple-choice questions (100% auto-graded).", "info");
         return;
       }
+      resetGrader();
       state.speedGraderQuizId = quizId;
-      state.speedGraderQIdx = shortQs[0].idx;
+      // Start on the first question that still needs a grade
+      const gd = graderData(q);
+      state.speedGraderQIdx = (shortQs.find(({ idx }) => gd.rowsFor(idx).some(needsGrade)) || shortQs[0]).idx;
       const forceAnon = Boolean(taEntry()?.hideNames);
       document.getElementById("sgAnonToggle").checked = state.speedGraderAnon || forceAnon;
       document.getElementById("sgAnonToggle").disabled = forceAnon;
@@ -7656,32 +7673,36 @@
       return state.allQuizSubmissions.filter((s) => s.quizId === quizId && s.completed && focusFlagText(s)).length;
     }
 
-    async function saveManualGrade(subDocId, qIdx, pointsVal) {
-      const pts = Math.max(0, Number(pointsVal) || 0);
+    // Resolves only after Firebase has accepted the grade, so "Saved" on screen means it is stored.
+    async function saveManualGrade(subDocId, qIdx, pts) {
       const by = state.user.uid;
       const patch = { [`manualGrades.${qIdx}`]: { points: pts, gradedAt: Date.now(), gradedBy: by } };
       if (state.isTA) patch.lastGrade = { q: String(qIdx), by, at: Date.now() }; // lets the rules check that a TA changed one grade only
-      try {
-        await updateDoc(doc(db, "quiz_submissions", subDocId), patch);
-        showToast(`Saved ${pts} pt(s)!`, "success");
-      } catch (err) {
-        showToast(err.code === "permission-denied" ? "Not saved: this grade isn't assigned to you, or someone else has already graded it." : "Not saved: " + err.message, "error");
-      }
+      await updateDoc(doc(db, "quiz_submissions", subDocId), patch);
     }
 
-    function renderSpeedGrader() {
-      const q = state.allQuizzes.find((x) => x.id === state.speedGraderQuizId);
-      if (!q) {
-        document.getElementById("speedGraderModal").classList.add("hidden");
-        return;
-      }
+    // Typed but unsaved scores, and the result of the last save, per answer. Kept outside the DOM so a
+    // live update from Firebase can't wipe what the grader is typing.
+    const grader = { drafts: {}, status: {}, subId: null, view: "one" };
+    const gradeKey = (subId, idx) => `${subId}#${idx}`;
+
+    function resetGrader() {
+      grader.drafts = {};
+      grader.status = {};
+      grader.subId = null;
+    }
+
+    function closeSpeedGrader() {
+      const n = Object.keys(grader.drafts).length;
+      if (n && !confirm(`${n} score${n === 1 ? " is" : "s are"} typed but not saved. Close without saving?`)) return;
+      resetGrader();
+      document.getElementById("speedGraderModal").classList.add("hidden");
+      state.speedGraderQuizId = null;
+    }
+
+    // Everything the grading screen needs for one quiz, limited to what this person may grade.
+    function graderData(q) {
       const scope = gradingScope(q.id);
-      if (!scope.allowed) {
-        document.getElementById("speedGraderModal").classList.add("hidden");
-        state.speedGraderQuizId = null;
-        return;
-      }
-      const hideNames = state.speedGraderAnon || Boolean(taEntry()?.hideNames);
       const keyDoc = state.quizKeys[q.id] || { answers: {}, points: {} };
       const subs = state.allQuizSubmissions
         .filter((s) => s.quizId === q.id && (!scope.s || scope.s.has(s.studentId)))
@@ -7689,160 +7710,339 @@
       const shortQs = (q.questions || [])
         .map((qu, idx) => ({ qu, idx }))
         .filter(({ qu, idx }) => (qu.type || "mcq") !== "mcq" && qu.type !== "hotspot" && (!scope.q || scope.q.has(String(idx))));
+      const rowsFor = (idx) => {
+        const qu = (q.questions || [])[idx];
+        const max = isUngradedType(qu?.type) ? 0 : Number(keyDoc.points?.[String(idx)] ?? qu?.points ?? 2);
+        const key = keyDoc.answers?.[String(idx)] || "";
+        return subs.map((s, sIdx) => {
+          const raw = String(s.answers?.[String(idx)] ?? "");
+          const manG = s.manualGrades?.[String(idx)] || null;
+          const own = state.isTA && Boolean(state.ta?.studentId) && normalizeStudentId(s.studentId) === state.ta.studentId;
+          return {
+            s, sIdx, raw, manG, own, max, idx,
+            locked: own || Boolean(state.isTA && manG && manG.gradedBy !== state.user.uid),
+            ev: evaluateQuestionResponse(qu, key, max, raw, manG)
+          };
+        });
+      };
+      return { scope, keyDoc, subs, shortQs, rowsFor };
+    }
 
-      document.getElementById("sgQuizTitle").textContent = q.title;
-      if (!shortQs.some((x) => x.idx === state.speedGraderQIdx)) {
-        state.speedGraderQIdx = shortQs[0]?.idx ?? 0;
+    function needsGrade(r) { return r.ev.isPendingManual; }
+
+    function gradeStatusHtml(r) {
+      const st = grader.status[gradeKey(r.s.id, r.idx)];
+      if (st?.busy) return `<span class="text-slate-600">Saving...</span>`;
+      if (st?.error) return `<span class="text-red-700 font-bold">${escapeHtml(st.error)}</span>`;
+      if (r.own) return `<span class="text-amber-900 font-semibold">This has your own T-number, so only the instructor can grade it.</span>`;
+      if (grader.drafts[gradeKey(r.s.id, r.idx)] !== undefined) return `<span class="text-amber-800 font-bold">Not saved yet</span>`;
+      if (r.manG) return `<span class="text-emerald-800 font-bold">✓ Saved: ${r.manG.points} of ${r.max}</span> <span class="text-slate-500">${escapeHtml(gradedByLabel(r.manG))}${r.locked ? ". Only the instructor can change it." : ""}</span>`;
+      if (r.ev.isPendingManual) return `<span class="text-amber-800 font-semibold">Needs a grade</span>`;
+      return r.raw.trim() ? `<span class="text-slate-600">Graded by the app. Change it only if the app got it wrong.</span>` : `<span class="text-slate-500">No answer, so it counts as 0.</span>`;
+    }
+
+    function gradeCardHtml(r, hideNames, ungraded) {
+      const k = gradeKey(r.s.id, r.idx);
+      const who = hideNames ? `Anonymous Student #${r.sIdx + 1}` : `${r.s.name || "Student"} (${r.s.studentId || ""})`;
+      const val = grader.drafts[k] ?? (r.ev.isPendingManual ? "" : r.ev.accPts);
+      const half = Math.round((r.max / 2) * 100) / 100;
+      const quick = (pts, label, cls) => `<button type="button" data-g-fill="${escapeHtml(k)}" data-pts="${pts}" class="px-3 py-2 rounded-lg text-xs font-bold ${cls}">${label}</button>`;
+      return `
+        <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3 shadow-sm" data-g-card="${escapeHtml(k)}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-bold text-slate-800">${escapeHtml(who)}${focusFlagText(r.s) ? ` <span class="ml-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">⚠️ ${escapeHtml(focusFlagText(r.s))}</span>` : ""}</span>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-900 whitespace-pre-wrap">${r.raw.trim() ? escapeHtml(r.raw) : '<span class="italic text-slate-400">No response submitted</span>'}</div>
+          ${ungraded ? `<div class="text-xs text-slate-500">💬 Ungraded reflection. Nothing to score.</div>` : `
+            ${r.locked ? "" : `
+              <div class="flex flex-wrap items-end justify-between gap-3">
+                <div class="flex flex-wrap gap-1.5">
+                  ${quick(r.max, `Full (${r.max})`, "bg-emerald-100 hover:bg-emerald-200 text-emerald-950")}
+                  ${quick(half, `Half (${half})`, "bg-amber-100 hover:bg-amber-200 text-amber-950")}
+                  ${quick(0, "Zero", "bg-slate-200 hover:bg-slate-300 text-slate-800")}
+                </div>
+                <label class="flex items-center gap-1.5 text-sm font-semibold text-slate-800">Score
+                  <input type="number" step="any" min="0" inputmode="decimal" value="${escapeHtml(String(val))}" data-g-input="${escapeHtml(k)}" class="w-20 rounded-lg border-2 border-slate-300 px-2 py-1.5 text-base font-mono text-center focus:border-soil-600 outline-none" />
+                  <span class="text-slate-500 font-normal">of ${r.max}</span>
+                </label>
+              </div>`}
+            <div data-g-status="${escapeHtml(k)}" aria-live="polite" class="text-xs">${gradeStatusHtml(r)}</div>`}
+        </div>`;
+    }
+
+    // Saves one typed score. Returns true only once Firebase has accepted it.
+    async function commitGrade(q, r) {
+      const k = gradeKey(r.s.id, r.idx);
+      const raw = String(grader.drafts[k] ?? document.querySelector(`[data-g-input="${CSS.escape(k)}"]`)?.value ?? "").trim();
+      const pts = Number(raw);
+      if (raw === "" || !Number.isFinite(pts) || pts < 0) {
+        grader.status[k] = { error: "Enter a score first." };
+        renderSpeedGrader();
+        return false;
       }
-
-      // Render Question Tabs
-      const tabsEl = document.getElementById("sgQuestionTabs");
-      tabsEl.innerHTML = shortQs
-        .map(({ qu, idx }) => {
-          const pts = Number(keyDoc.points?.[String(idx)] ?? qu.points ?? 2);
-          let needReview = 0;
-          subs.forEach((s) => {
-            const ev = evaluateQuestionResponse(qu, keyDoc.answers?.[String(idx)], pts, s.answers?.[String(idx)], s.manualGrades?.[String(idx)]);
-            if (ev.isPendingManual || ev.isNearMiss) needReview++;
-          });
-          const active = idx === state.speedGraderQIdx;
-          return `
-            <button type="button" data-sg-qidx="${idx}" class="sg-qtab-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
-              active ? "bg-soil-800 text-white border-soil-800" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-            }">
-              <span>Q${idx + 1} (${escapeHtml(QTYPE_LABELS[qu.type] || "Short")})</span>
-              ${needReview > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold ${active ? "bg-amber-400 text-slate-900" : "bg-amber-100 text-amber-900"}">${needReview}</span>` : ""}
-            </button>
-          `;
-        })
-        .join("");
-
-      tabsEl.querySelectorAll(".sg-qtab-btn").forEach((b) => {
-        b.onclick = () => {
-          state.speedGraderQIdx = Number(b.dataset.sgQidx);
-          renderSpeedGrader();
+      if (pts > r.max && !confirm(`${pts} is above the maximum of ${r.max}. Save it anyway?`)) return false;
+      grader.status[k] = { busy: true };
+      renderSpeedGrader();
+      try {
+        await saveManualGrade(r.s.id, r.idx, pts);
+        delete grader.drafts[k];
+        delete grader.status[k];
+        const local = state.allQuizSubmissions.find((x) => x.id === r.s.id);
+        if (local) local.manualGrades = { ...(local.manualGrades || {}), [String(r.idx)]: { points: pts, gradedAt: Date.now(), gradedBy: state.user.uid } };
+        return true;
+      } catch (err) {
+        console.error("Grade not saved:", err);
+        grader.status[k] = {
+          error: err.code === "permission-denied"
+            ? "NOT saved. Firebase refused it: this answer isn't assigned to you, someone else graded it, or you are on this class roster."
+            : `NOT saved: ${err.message}`
         };
+        return false;
+      } finally {
+        renderSpeedGrader();
+      }
+    }
+
+    // After the last student, move to the next question that still has answers to grade.
+    function nextGradingSpot(data, rows, pos) {
+      if (pos + 1 < rows.length) return { idx: state.speedGraderQIdx, subId: rows[pos + 1].s.id };
+      const order = data.shortQs.map((x) => x.idx);
+      const at = order.indexOf(state.speedGraderQIdx);
+      for (const idx of [...order.slice(at + 1), ...order.slice(0, at + 1)]) {
+        const r = data.rowsFor(idx).find(needsGrade);
+        if (r) return { idx, subId: r.s.id };
+      }
+      return null;
+    }
+
+    function renderSpeedGrader() {
+      const modal = document.getElementById("speedGraderModal");
+      const q = state.allQuizzes.find((x) => x.id === state.speedGraderQuizId);
+      if (!q || !gradingScope(q.id).allowed) {
+        modal.classList.add("hidden");
+        state.speedGraderQuizId = null;
+        return;
+      }
+      const data = graderData(q);
+      const { keyDoc, subs, shortQs } = data;
+      const hideNames = state.speedGraderAnon || Boolean(taEntry()?.hideNames);
+      document.getElementById("sgQuizTitle").textContent = q.title;
+      if (!shortQs.some((x) => x.idx === state.speedGraderQIdx)) state.speedGraderQIdx = shortQs[0]?.idx ?? 0;
+
+      const tabsEl = document.getElementById("sgQuestionTabs");
+      tabsEl.innerHTML = shortQs.map(({ qu, idx }) => {
+        const todo = data.rowsFor(idx).filter((r) => needsGrade(r) || r.ev.isNearMiss).length;
+        const active = idx === state.speedGraderQIdx;
+        return `<button type="button" data-sg-qidx="${idx}" class="sg-qtab-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${active ? "bg-soil-800 text-white border-soil-800" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"}">
+          <span>Q${idx + 1} (${escapeHtml(QTYPE_LABELS[qu.type] || "Short")})</span>
+          ${todo ? `<span class="px-1.5 rounded-full text-[10px] font-bold ${active ? "bg-amber-400 text-slate-900" : "bg-amber-100 text-amber-900"}">${todo}</span>` : `<span aria-label="done">✓</span>`}
+        </button>`;
+      }).join("") + `
+        <button type="button" id="sgViewBtn" class="ml-auto px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">${grader.view === "one" ? "Show all students" : "One student at a time"}</button>`;
+      tabsEl.querySelectorAll(".sg-qtab-btn").forEach((b) => {
+        b.onclick = () => { state.speedGraderQIdx = Number(b.dataset.sgQidx); grader.subId = null; renderSpeedGrader(); };
       });
+      document.getElementById("sgViewBtn").onclick = () => { grader.view = grader.view === "one" ? "all" : "one"; renderSpeedGrader(); };
 
-      const currQ = (q.questions || [])[state.speedGraderQIdx];
-      const qType = currQ?.type || "manual";
-      const maxPts = qType === "open" ? 0 : Number(keyDoc.points?.[String(state.speedGraderQIdx)] ?? currQ?.points ?? 2);
-      const halfPts = Math.round((maxPts / 2) * 100) / 100;
-      const keyVal = keyDoc.answers?.[String(state.speedGraderQIdx)] || "";
+      const qIdx = state.speedGraderQIdx;
+      const qu = (q.questions || [])[qIdx];
+      const ungraded = isUngradedType(qu?.type);
+      const all = data.rowsFor(qIdx);
+      // Keep the answer on screen after it is saved, even when only pending ones are listed.
+      let rows = state.speedGraderOnlyPending ? all.filter((r) => needsGrade(r) || r.ev.isNearMiss || r.s.id === grader.subId) : all;
+      let pos = rows.findIndex((r) => r.s.id === grader.subId);
+      if (pos < 0) {
+        pos = Math.max(0, rows.findIndex((r) => needsGrade(r) && !r.locked));
+        grader.subId = rows[pos]?.s.id || null;
+      }
+      const cur = rows[pos];
 
-      const rows = subs.map((s, sIdx) => {
-        const rawAns = s.answers?.[String(state.speedGraderQIdx)] || "";
-        const manG = s.manualGrades?.[String(state.speedGraderQIdx)] || null;
-        const ev = evaluateQuestionResponse(currQ, keyVal, maxPts, rawAns, manG);
-        return { s, sIdx, rawAns, manG, ev };
-      });
-
-      const filteredRows = state.speedGraderOnlyPending
-        ? rows.filter((r) => r.ev.isPendingManual || r.ev.isNearMiss)
-        : rows;
-
+      const active = document.activeElement;
+      const typing = active?.dataset?.gInput || null;
       const bodyEl = document.getElementById("sgBody");
       bodyEl.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span class="font-bold text-soil-800 uppercase tracking-wide">Question ${state.speedGraderQIdx + 1} • ${escapeHtml(QTYPE_LABELS[qType] || "Short Answer")}</span>
-            <span class="font-semibold text-slate-600">${qType === "open" ? "Ungraded Discussion (0 pts)" : `Max Score: ${maxPts} pts`}</span>
+            <span class="font-bold text-soil-800">Question ${qIdx + 1} • ${escapeHtml(QTYPE_LABELS[qu?.type] || "Short Answer")}</span>
+            <span class="font-semibold text-slate-600">${ungraded ? "Not graded" : `Maximum ${all[0]?.max ?? Number(keyDoc.points?.[String(qIdx)] ?? qu?.points ?? 2)} points`}</span>
           </div>
-          <div class="text-sm font-bold text-slate-900">${escapeHtml(currQ?.text || "")}</div>
-          <div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5">
-            <strong>Key / Rubric:</strong> ${escapeHtml(formatKeyDisplay(qType, keyVal, currQ))}
-          </div>
+          <div class="text-sm font-bold text-slate-900">${escapeHtml(qu?.text || "")}</div>
+          <div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5"><strong>Key / Rubric:</strong> ${escapeHtml(formatKeyDisplay(qu?.type, keyDoc.answers?.[String(qIdx)] || "", qu))}</div>
         </div>
+        ${!rows.length
+          ? `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">${subs.length ? "Every answer to this question is graded." : "No student submissions for this quiz yet."}</div>`
+          : grader.view === "one"
+          ? `<div class="flex items-center justify-between gap-2 text-sm">
+              <button type="button" id="gPrev" ${pos === 0 ? "disabled" : ""} class="px-3 py-2 rounded-xl border border-slate-300 bg-white disabled:opacity-40 font-semibold text-slate-700">← Previous</button>
+              <span class="font-semibold text-slate-700">Student ${pos + 1} of ${rows.length}</span>
+              <button type="button" id="gSkip" ${pos >= rows.length - 1 ? "disabled" : ""} class="px-3 py-2 rounded-xl border border-slate-300 bg-white disabled:opacity-40 font-semibold text-slate-700">Skip →</button>
+            </div>
+            ${gradeCardHtml(cur, hideNames, ungraded)}
+            ${cur.locked || ungraded ? "" : `<div class="flex flex-wrap justify-end gap-2">
+              <button type="button" id="gSave" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-800">Save</button>
+              <button type="button" id="gSaveNext" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-soil-800 hover:bg-soil-900 text-white">Save &amp; next student →</button>
+            </div>`}`
+          : `<div class="space-y-3">${rows.map((r) => gradeCardHtml(r, hideNames, ungraded) + (r.locked || ungraded ? "" : `<div class="flex justify-end -mt-1"><button type="button" data-g-save="${escapeHtml(r.s.id)}" class="px-4 py-2 rounded-xl text-sm font-semibold bg-soil-800 hover:bg-soil-900 text-white">Save</button></div>`)).join("")}</div>`}
+        <div id="gDone"></div>`;
 
-        ${
-          !filteredRows.length
-            ? `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-                ${subs.length ? "🎉 All responses for this question are graded or auto-matched!" : "No student submissions for this quiz yet."}
-              </div>`
-            : `<div class="space-y-3">
-                ${filteredRows
-                  .map(({ s, sIdx, rawAns, manG, ev }) => {
-                    const ownWork = state.isTA && Boolean(state.ta?.studentId) && normalizeStudentId(s.studentId) === state.ta.studentId;
-                    const locked = ownWork || (state.isTA && manG && manG.gradedBy !== state.user.uid);
-                    const who = hideNames
-                      ? `Anonymous Student #${sIdx + 1}`
-                      : `${s.name || "Student"} (${s.studentId || ""})`;
-                    const statusBadgeCls = ev.isPendingManual
-                      ? "bg-amber-100 text-amber-900"
-                      : ev.isNearMiss
-                      ? "bg-orange-100 text-orange-900"
-                      : ev.isCorrect || qType === "open"
-                      ? "bg-emerald-100 text-emerald-800"
-                      : ev.isManuallyGraded && ev.accPts > 0
-                      ? "bg-sky-100 text-sky-800"
-                      : "bg-red-100 text-red-800";
-
-                    return `
-                      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3 shadow-sm">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                          <span class="text-xs font-bold text-slate-800">${escapeHtml(who)}${focusFlagText(s) ? ` <span class="ml-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">⚠️ ${escapeHtml(focusFlagText(s))}</span>` : ""}</span>
-                          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusBadgeCls}">
-                            ${escapeHtml(ev.statusLabel)}${ev.isManuallyGraded ? " (Manual)" : ""}
-                          </span>
-                        </div>
-                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-900 whitespace-pre-wrap">
-                          ${rawAns ? escapeHtml(rawAns) : '<span class="italic text-slate-400">No response submitted</span>'}
-                        </div>
-                        ${
-                          ownWork ? `<div class="text-xs font-semibold text-amber-900">This has your own T-number, so only the instructor can grade it.</div>` : manG ? `<div class="text-[11px] text-slate-500">${escapeHtml(gradedByLabel(manG))}${locked ? ". Only the instructor can change it." : ""}</div>` : ""
-                        }
-                        ${
-                          locked
-                            ? ""
-                            : qType !== "open"
-                            ? `<div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex flex-wrap gap-1.5">
-                                  <button type="button" data-sg-sub="${escapeHtml(s.id)}" data-sg-pts="${maxPts}"
-                                    class="sg-quick-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
-                                    ✓ Full (+${maxPts})
-                                  </button>
-                                  <button type="button" data-sg-sub="${escapeHtml(s.id)}" data-sg-pts="${halfPts}"
-                                    class="sg-quick-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition">
-                                    ½ Half (+${halfPts})
-                                  </button>
-                                  <button type="button" data-sg-sub="${escapeHtml(s.id)}" data-sg-pts="0"
-                                    class="sg-quick-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition">
-                                    ✕ Zero (0)
-                                  </button>
-                                </div>
-                                <div class="flex items-center gap-1.5">
-                                  <input type="number" step="0.5" min="0" max="${maxPts * 2}" value="${ev.accPts}" data-sg-custom-inp="${escapeHtml(s.id)}"
-                                    class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono text-center" />
-                                  <button type="button" data-sg-custom-btn="${escapeHtml(s.id)}"
-                                    class="sg-custom-save-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white">
-                                    Set
-                                  </button>
-                                </div>
-                              </div>`
-                            : `<div class="text-xs text-slate-500">💬 Ungraded reflection response (0 pts).</div>`
-                        }
-                      </div>
-                    `;
-                  })
-                  .join("")}
-              </div>`
-        }
-      `;
-
-      bodyEl.querySelectorAll(".sg-quick-btn").forEach((btn) => {
-        btn.onclick = () => saveManualGrade(btn.dataset.sgSub, state.speedGraderQIdx, btn.dataset.sgPts);
-      });
-      bodyEl.querySelectorAll(".sg-custom-save-btn").forEach((btn) => {
-        btn.onclick = () => {
-          const subId = btn.dataset.sgCustomBtn;
-          const inp = bodyEl.querySelector(`[data-sg-custom-inp="${CSS.escape(subId)}"]`);
-          saveManualGrade(subId, state.speedGraderQIdx, inp ? inp.value : 0);
+      const rowOf = (k) => rows.find((r) => gradeKey(r.s.id, r.idx) === k);
+      const setDraft = (k, v) => {
+        grader.drafts[k] = v;
+        delete grader.status[k];
+        const el = bodyEl.querySelector(`[data-g-status="${CSS.escape(k)}"]`);
+        if (el && rowOf(k)) el.innerHTML = gradeStatusHtml(rowOf(k));
+      };
+      bodyEl.querySelectorAll("[data-g-input]").forEach((inp) => {
+        inp.oninput = () => setDraft(inp.dataset.gInput, inp.value);
+        inp.onkeydown = (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          (document.getElementById("gSaveNext") || bodyEl.querySelector(`[data-g-save="${CSS.escape(rowOf(inp.dataset.gInput).s.id)}"]`))?.click();
         };
       });
+      bodyEl.querySelectorAll("[data-g-fill]").forEach((b) => {
+        b.onclick = () => {
+          const inp = bodyEl.querySelector(`[data-g-input="${CSS.escape(b.dataset.gFill)}"]`);
+          inp.value = b.dataset.pts;
+          setDraft(b.dataset.gFill, b.dataset.pts);
+        };
+      });
+      bodyEl.querySelectorAll("[data-g-save]").forEach((b) => { b.onclick = () => commitGrade(q, rows.find((r) => r.s.id === b.dataset.gSave)); });
+      const go = (n) => { grader.subId = rows[n].s.id; renderSpeedGrader(); };
+      const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+      on("gPrev", () => go(pos - 1));
+      on("gSkip", () => go(pos + 1));
+      on("gSave", () => commitGrade(q, cur));
+      on("gSaveNext", async () => {
+        const spot = nextGradingSpot(data, rows, pos);
+        if (!(await commitGrade(q, cur))) return;
+        // Recheck: the answer just saved may have been the only one left.
+        const fresh = spot && spot.idx === cur.idx && spot.subId === cur.s.id ? null : spot;
+        if (fresh) { state.speedGraderQIdx = fresh.idx; grader.subId = fresh.subId; }
+        renderSpeedGrader();
+        if (fresh && !matchMedia("(pointer: coarse)").matches) bodyEl.querySelector("[data-g-input]")?.focus();
+        bodyEl.scrollTop = 0;
+      });
+      if (typing) {
+        const inp = bodyEl.querySelector(`[data-g-input="${CSS.escape(typing)}"]`);
+        if (inp && document.activeElement !== inp) inp.focus();
+      }
 
-      const stats = getQuizGradingStats(q);
-      document.getElementById("sgFooterSummary").textContent =
-        `${subs.length} submission(s) • ${stats.pendingManual} pending written • ${stats.nearMiss} near-miss typo(s)`;
+      // Progress over every written answer this person is responsible for
+      const written = shortQs.flatMap(({ qu: x, idx }) => (x.type === "manual" ? data.rowsFor(idx).filter((r) => r.raw.trim()) : []));
+      const left = written.filter(needsGrade).length;
+      const near = shortQs.reduce((n, { idx }) => n + data.rowsFor(idx).filter((r) => r.ev.isNearMiss).length, 0);
+      const drafts = Object.keys(grader.drafts).length;
+      document.getElementById("sgFooterSummary").innerHTML =
+        `<strong class="text-slate-900">${written.length - left} of ${written.length} written answers graded and saved</strong>` +
+        `${drafts ? ` • <span class="text-amber-800 font-bold">${drafts} not saved</span>` : ""}${near ? ` • ${near} close answer${near === 1 ? "" : "s"} worth a look` : ""}`;
+      if (written.length && !left && !drafts) {
+        document.getElementById("gDone").innerHTML = `
+          <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 space-y-2">
+            <div class="font-bold">✓ All ${written.length} written answers${state.isTA ? " assigned to you" : ""} are graded and saved.</div>
+            <div>${state.isTA ? "Your instructor sees them in ClassHorizon and will review and release them. You can still go back and change your own grades." : "Review them here, then release the grades below when you're ready."}</div>
+            ${state.isTA ? `<button type="button" id="gEmail" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white hover:bg-emerald-100 border border-emerald-400">✉️ Email the instructor</button>` : ""}
+          </div>`;
+        on("gEmail", () => {
+          const subject = `Grading finished: ${q.title}`;
+          const text = `Hello,\n\nI have finished grading ${q.title} for ${getCourseShortLabel(getCourse())}. All ${written.length} written answers assigned to me are saved and ready for your review.\n\n${buildDirectCourseUrl(getCourse().id)}`;
+          window.location.href = `mailto:${INSTRUCTOR_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+        });
+      }
+    }
+
+    // ---- Instructor: which quizzes are fully graded and waiting for release ----
+    function isFullyReleased(q) {
+      const rev = q.revealedAnswers || {};
+      const graded = (q.questions || []).map((qu, i) => ({ qu, i })).filter(({ qu }) => isQuestionGraded(qu));
+      return graded.length > 0 && graded.every(({ i }) => Object.prototype.hasOwnProperty.call(rev, String(i)));
+    }
+
+    function writtenProgress(q) {
+      let total = 0, left = 0;
+      const by = new Set();
+      state.allQuizSubmissions.filter((s) => s.quizId === q.id).forEach((s) => (q.questions || []).forEach((qu, i) => {
+        if (qu.type !== "manual" || !String(s.answers?.[String(i)] ?? "").trim()) return;
+        total++;
+        const g = s.manualGrades?.[String(i)];
+        if (!g) left++;
+        else if (g.gradedBy) by.add(g.gradedBy);
+      }));
+      return { total, left, by: [...by] };
+    }
+
+    function quizzesReadyForReview() {
+      const now = Date.now();
+      return state.allQuizzes.filter((q) => {
+        const over = q.status === "closed" || (q.mode === "timed" && q.status === "open" && q.closesAt && now >= q.closesAt);
+        if (!over || isFullyReleased(q) || !state.hub?.courses?.[docCourseId(q)]) return false;
+        const w = writtenProgress(q);
+        return w.total > 0 && w.left === 0;
+      });
+    }
+
+    function renderReviewBanner() {
+      const box = document.getElementById("reviewBanner");
+      if (!box) return;
+      const list = state.isInstructor ? quizzesReadyForReview() : [];
+      box.classList.toggle("hidden", !list.length);
+      if (!list.length) { box.innerHTML = ""; return; }
+      box.innerHTML = list.map((q) => {
+        const w = writtenProgress(q);
+        const names = w.by.map((u) => staffNameForUid(u)).filter(Boolean);
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="text-sm text-emerald-950"><strong>Ready for your review: ${escapeHtml(q.title)}</strong>
+              <span class="block text-xs">${escapeHtml(getCourseShortLabel(state.hub.courses[docCourseId(q)]))} • all ${w.total} written answer${w.total === 1 ? "" : "s"} graded${names.length ? ` by ${escapeHtml(names.join(", "))}` : ""} • students can't see grades yet</span></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-review-open="${escapeHtml(q.id)}" class="text-xs font-semibold bg-white hover:bg-emerald-100 border border-emerald-400 text-emerald-950 px-3.5 py-2 rounded-xl">Review grades</button>
+              <button type="button" data-review-release="${escapeHtml(q.id)}" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-xl">Release to students</button>
+            </div>
+          </div>`;
+      }).join("");
+      const find = (id) => state.allQuizzes.find((q) => q.id === id);
+      box.querySelectorAll("[data-review-open]").forEach((b) => {
+        b.onclick = () => {
+          const q = find(b.dataset.reviewOpen);
+          if (docCourseId(q) !== getCourse().id) selectCourse(docCourseId(q));
+          openSpeedGrader(q.id);
+        };
+      });
+      box.querySelectorAll("[data-review-release]").forEach((b) => {
+        b.onclick = async () => {
+          const q = find(b.dataset.reviewRelease);
+          if (!confirm(`Release grades and the answer key for "${q.title}" to students?`)) return;
+          await releaseQuiz(q);
+        };
+      });
+      announceReviews(list);
+    }
+
+    // One alert per quiz on this device: a message in the app, plus a browser alert if allowed.
+    function announceReviews(list) {
+      let seen = [];
+      try { seen = JSON.parse(localStorage.getItem("agsc_review_alerted") || "[]"); } catch {}
+      const fresh = list.filter((q) => !seen.includes(q.id));
+      if (!fresh.length) return;
+      try { localStorage.setItem("agsc_review_alerted", JSON.stringify([...seen, ...fresh.map((q) => q.id)].slice(-200))); } catch {}
+      fresh.forEach((q) => {
+        showToast(`Grading is finished for ${q.title}. It's ready for your review.`, "success");
+        if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+          try { new Notification("Grading finished", { body: `${q.title} is ready for your review.` }); } catch {}
+        }
+      });
+    }
+
+    function syncReviewAlertButton() {
+      const b = document.getElementById("reviewAlertsBtn");
+      if (b) b.classList.toggle("hidden", typeof Notification === "undefined" || Notification.permission !== "default");
+    }
+
+    async function releaseQuiz(q) {
+      const keyDoc = state.quizKeys[q.id];
+      if (!keyDoc) { showToast("The answer key is still loading. Try again in a moment.", "warn"); return; }
+      await updateDoc(doc(db, "quizzes", q.id), { status: "closed", revealedAnswers: keyDoc.answers || {} });
+      showToast("Grades and answer key released to students.", "success");
     }
 
     function shortDateTime(ms) {
@@ -8622,6 +8822,11 @@
       const matrixCard = document.getElementById("perQuizMatrixCard");
       const allSessionKeys = [...new Set(attendance.map((a) => a.sessionKey))];
       const totalSessions = allSessionKeys.length;
+      const onRoster = new Set(roster.map((r) => normalizeStudentId(r.studentId)));
+      const off = [...new Set(getCurrentQuizSubmissions().map((x) => normalizeStudentId(x.studentId)).filter((id) => id && !onRoster.has(id)))];
+      const offEl = document.getElementById("offRosterNote");
+      offEl.classList.toggle("hidden", !off.length);
+      offEl.textContent = off.length ? `Not shown in the gradebook: ${off.join(", ")}. ${off.length === 1 ? "This student has" : "These students have"} quiz answers but ${off.length === 1 ? "is" : "are"} not on the roster. They can register again with the same T-number to appear.` : "";
 
       if (!roster.length) {
         tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">No students registered in this course yet.</td></tr>`;
@@ -9988,10 +10193,13 @@
       };
 
       // Speed Grader Modal Controls
-      document.getElementById("closeSpeedGraderBtn").onclick = () => {
-        document.getElementById("speedGraderModal").classList.add("hidden");
-        state.speedGraderQuizId = null;
+      document.getElementById("closeSpeedGraderBtn").onclick = closeSpeedGrader;
+      document.getElementById("reviewAlertsBtn").onclick = async () => {
+        const r = await Notification.requestPermission();
+        syncReviewAlertButton();
+        showToast(r === "granted" ? "You'll get an alert when grading is finished, while ClassHorizon is open in this browser." : "Alerts are blocked in this browser. You'll still see the green box here.", r === "granted" ? "success" : "info");
       };
+      syncReviewAlertButton();
       document.getElementById("sgAnonToggle").onchange = (e) => {
         state.speedGraderAnon = e.target.checked;
         renderSpeedGrader();
@@ -10004,12 +10212,7 @@
         const q = state.allQuizzes.find((x) => x.id === state.speedGraderQuizId);
         if (!q) return;
         if (!okToRelease(q)) return;
-        const keyDoc = state.quizKeys[q.id] || { answers: {} };
-        await updateDoc(doc(db, "quizzes", q.id), {
-          status: "closed",
-          revealedAnswers: keyDoc.answers || {}
-        });
-        showToast("Released grades & answer key to students!", "success");
+        await releaseQuiz(q);
       };
       document.getElementById("sgExportCsvBtn").onclick = () => {
         if (state.speedGraderQuizId) exportSingleQuizCsv(state.speedGraderQuizId);
