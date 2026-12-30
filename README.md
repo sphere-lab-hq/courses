@@ -18,6 +18,7 @@ Classroom attendance, geofenced check-in, live polling, word clouds, and timed q
 - **Quiz Focus Report:** Timed quizzes record when a student leaves the quiz screen and when text is pasted into an answer, shown to the instructor as a review flag.
 - **Student "My Record":** Each student sees their own attendance history and quiz scores, with missed quizzes shown as 0%, so their standing matches the instructor gradebook.
 - **LMS Gradebook Import:** One-click CSV for D2L Brightspace (eLearn), with optional drop-lowest absences and quizzes and a Late-credit setting. Canvas, Blackboard and Moodle formats are in beta until tested in those systems.
+- **Teaching Assistants:** Each TA has their own login and only the duties the instructor assigns, per course, including grading set by quiz, question or student. Each manual grade records who entered it and when. TAs who are also enrolled cannot see answer keys, scores or responses.
 - **Installable PWA:** Works on iOS, Android, and desktop browsers with offline shell caching and `.ics` calendar reminders.
 
 ## Copyright and Use

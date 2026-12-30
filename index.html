@@ -55,6 +55,7 @@
       --theme-900: 39 53 31;
       --theme-950: 25 36 19;
     }
+    .staff-hidden { display: none !important; }
     body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -289,19 +290,19 @@
         <div class="flex items-center gap-3 mb-4">
           <div class="w-11 h-11 rounded-xl bg-soil-100 text-soil-800 flex items-center justify-center text-xl">🔐</div>
           <div>
-            <h2 class="text-lg font-bold text-slate-900">Instructor Portal Login</h2>
-            <p class="text-xs text-slate-500">Sign in with your Firebase instructor email &amp; password</p>
+            <h2 class="text-lg font-bold text-slate-900">Instructor &amp; TA Sign-In</h2>
+            <p class="text-xs text-slate-500">Sign in with your instructor or TA email &amp; password</p>
           </div>
         </div>
         <form id="instructorLoginForm" class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Instructor Email</label>
-            <input id="instEmail" type="email" required value="fogunmok@tnstate.edu"
+            <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+            <input id="instEmail" type="email" required autocomplete="username"
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-soil-500 outline-none" />
           </div>
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
-            <input id="instPassword" type="password" required placeholder="Enter instructor password"
+            <input id="instPassword" type="password" required autocomplete="current-password" placeholder="Enter your password"
               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-soil-500 outline-none" />
           </div>
           <div id="instLoginError" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
@@ -309,6 +310,8 @@
             class="w-full bg-soil-800 hover:bg-soil-900 text-white font-semibold py-2.5 rounded-xl transition">
             Sign In to Instructor Portal
           </button>
+          <button type="button" id="forgotPasswordBtn" class="w-full text-xs font-medium text-soil-700 hover:underline">Forgot or need to set your password?</button>
+          <p class="text-[11px] text-slate-500 text-center">TAs: if you also check in to a class as a student, use a different browser or device for TA work.</p>
         </form>
       </div>
     </section>
@@ -330,7 +333,7 @@
           </span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="openNewCourseModalBtn" class="text-xs font-semibold bg-soil-800 hover:bg-soil-900 text-white px-3.5 py-2 rounded-xl shadow-sm transition">
+          <button id="openNewCourseModalBtn" data-staff="owner" class="text-xs font-semibold bg-soil-800 hover:bg-soil-900 text-white px-3.5 py-2 rounded-xl shadow-sm transition">
             + New Course / Semester
           </button>
           <button id="instLogoutBtn" class="text-xs font-semibold text-red-700 bg-white hover:bg-red-50 border border-red-200 px-3 py-2 rounded-xl transition">
@@ -339,19 +342,21 @@
         </div>
       </div>
 
+      <div id="taBanner" class="hidden bg-sky-50 border border-sky-200 text-sky-900 text-xs rounded-xl px-4 py-2.5 no-print"></div>
+
       <!-- Instructor Tabs Bar -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-3 no-print">
         <div class="flex flex-wrap items-center gap-2">
-          <button data-tab="live" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-soil-800 text-white transition">
+          <button data-tab="live" data-staff="attendance" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold bg-soil-800 text-white transition">
             📡 Live &amp; Override
           </button>
-          <button data-tab="quizzes" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <button data-tab="quizzes" data-staff="run|grade|quizzes" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             📝 Quizzes &amp; Live Polls
           </button>
-          <button data-tab="logs" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <button data-tab="logs" data-staff="scores|attendance" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             📊 Roster &amp; Gradebook
           </button>
-          <button data-tab="settings" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <button data-tab="settings" data-staff="owner" class="inst-tab-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
             ⚙️ Schedule, Settings &amp; QR
           </button>
         </div>
@@ -371,7 +376,7 @@
             <div class="text-3xl font-bold mt-1 text-soil-800"><span id="instCheckedInCount">0</span> <span class="text-base font-normal text-slate-400">/ <span id="instRosterCount">0</span></span></div>
             <div id="instActiveSessionKeyLabel" class="text-xs text-slate-500 mt-1">No active session</div>
           </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div data-staff="owner" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <div class="text-xs uppercase font-semibold text-slate-500">Geo-Wall &amp; Test Mode</div>
             <div class="mt-2 flex items-center justify-between gap-2">
               <span class="text-sm font-medium text-slate-700">Simulate Inside Geofence</span>
@@ -386,7 +391,7 @@
 
         <!-- Manual Override & Room Code Controls -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div data-staff="owner" class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="font-bold text-slate-900">Manual Attendance Override</h3>
               <p class="text-xs text-slate-500">Force-open a session anytime for makeup classes, field days, or testing.</p>
@@ -396,7 +401,7 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+          <div data-staff="owner" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">Session Type</label>
               <select id="overrideType" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
@@ -434,7 +439,7 @@
           <!-- Verification Mode, Rotating Room Code & Quick Reminder Bar -->
           <div class="pt-4 border-t border-slate-100 space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-              <div class="md:col-span-5">
+              <div data-staff="owner" class="md:col-span-5">
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Attendance Verification Mode</label>
                 <select id="checkInModeSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-800">
                   <option value="gps_or_code">📍 GPS + Code Fallback (Best for Phones &amp; Laptops)</option>
@@ -443,7 +448,7 @@
                   <option value="code_only">🔑 Rotating Code Only (Zero GPS Friction)</option>
                 </select>
               </div>
-              <div class="md:col-span-3">
+              <div data-staff="owner" class="md:col-span-3">
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Auto-Rotate Speed (Anti-Texting)</label>
                 <select id="rotateIntervalSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white">
                   <option value="0">Manual (Static until changed)</option>
@@ -464,7 +469,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span id="checkInModeHint" class="text-slate-500">Phones pass with GPS; laptops that fail GPS can enter the live rotating code (flagged in feed below with distance).</span>
               <div class="flex flex-wrap items-center gap-2">
-                <button id="emailClassReminderBtn" type="button" class="text-xs font-semibold text-sky-800 hover:text-sky-950 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1.5 rounded-lg">
+                <button id="emailClassReminderBtn" data-staff="owner" type="button" class="text-xs font-semibold text-sky-800 hover:text-sky-950 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1.5 rounded-lg">
                   ✉️ Email Class Reminder
                 </button>
                 <button id="regenRoomCodeBtn" type="button" class="text-xs font-semibold text-soil-700 hover:text-soil-900 bg-soil-50 hover:bg-soil-100 border border-soil-200 px-3 py-1.5 rounded-lg">
@@ -521,7 +526,7 @@
               <h3 id="ctrlQuizTitle" class="text-xl font-bold mt-2">--</h3>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button id="openProjectorBtn" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
+              <button id="openProjectorBtn" data-staff="live" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
                 🖥️ Projector View
               </button>
               <button id="stopActiveQuizBtn" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">
@@ -534,7 +539,7 @@
         </div>
 
         <!-- Instant Live Word Cloud (Wordle-style) Launcher -->
-        <div class="bg-gradient-to-r from-soil-900 via-soil-800 to-slate-900 text-white rounded-2xl p-5 shadow-sm border border-soil-700/60 space-y-3">
+        <div data-staff="launch-new" class="bg-gradient-to-r from-soil-900 via-soil-800 to-slate-900 text-white rounded-2xl p-5 shadow-sm border border-soil-700/60 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="flex items-center gap-2">
@@ -577,7 +582,7 @@
         </div>
 
         <!-- Instant Clickable Diagram / Image Pin Poll Launcher -->
-        <div class="bg-gradient-to-r from-slate-900 via-sky-950 to-soil-950 text-white rounded-2xl p-5 shadow-sm border border-sky-800/50 space-y-3">
+        <div data-staff="launch-new" class="bg-gradient-to-r from-slate-900 via-sky-950 to-soil-950 text-white rounded-2xl p-5 shadow-sm border border-sky-800/50 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div class="flex items-center gap-2">
@@ -633,7 +638,7 @@
         </div>
 
         <!-- Create / Upload Quiz Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div data-staff="quizzes" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <!-- Upload CSV Quiz -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <div class="space-y-2">
@@ -877,7 +882,7 @@
           </div>
 
           <!-- Reusable Quiz Bank (Copy from other courses / semesters) -->
-          <div id="reuseQuizBankWrap" class="hidden pt-4 border-t border-slate-200 space-y-2.5">
+          <div id="reuseQuizBankWrap" data-staff="owner" class="hidden pt-4 border-t border-slate-200 space-y-2.5">
             <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Reuse Quiz From Another Semester or Course</div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="reuseQuizSelect" class="flex-1 min-w-[220px] rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50"></select>
@@ -892,7 +897,7 @@
       <!-- TAB 3: ROSTER, ATTENDANCE MATRIX & GRADEBOOK -->
       <div id="tab-logs" class="inst-tab-panel hidden space-y-5">
         <!-- Export Bar -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div data-staff="owner" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-slate-900">Exports &amp; Gradebook — <span id="logsCourseLabel" class="text-soil-700">AGSC 2200</span></h3>
             <p class="text-xs text-slate-500">Download spreadsheets ready for D2L Brightspace (eLearn), Canvas, Blackboard, Moodle, or Excel.</p>
@@ -911,7 +916,7 @@
         </div>
 
         <!-- Universal LMS Gradebook Import (Brightspace / Canvas / Blackboard / Moodle) -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div data-staff="owner" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 class="font-bold text-slate-900">Universal LMS Gradebook Import &amp; Grading Policy</h3>
@@ -961,7 +966,7 @@
         </div>
 
         <!-- Add Manual / Excused Entry -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div data-staff="attendance" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
           <h3 class="font-bold text-slate-900 text-sm">Add Manual / Excused Attendance Entry</h3>
           <form id="manualAttForm" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
             <select id="manAttStudent" required class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white sm:col-span-2">
@@ -985,10 +990,10 @@
         </div>
 
         <!-- Combined Student Summary Table -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div data-staff="scores" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 class="font-bold text-slate-900">Student Roster, Attendance % &amp; Quiz Scores</h3>
-            <button id="clearDeviceLocksBtn" class="text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-lg">
+            <button id="clearDeviceLocksBtn" data-staff="owner" class="text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-lg">
               Reset Course Device Locks
             </button>
           </div>
@@ -1014,7 +1019,7 @@
         </div>
 
         <!-- Per-Quiz Points & Percentage Breakdown Matrix -->
-        <div id="perQuizMatrixCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div id="perQuizMatrixCard" data-staff="scores" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="font-bold text-slate-900">Per-Quiz Breakdown (Points &amp; %)</h3>
@@ -1187,6 +1192,19 @@
             </div>
           </div>
         </div>
+
+        <!-- Teaching Assistants -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-lg">Teaching Assistants</h3>
+              <p class="text-xs text-slate-500 mt-1">Each TA signs in with their own email and can do only what you tick, in this course only.</p>
+            </div>
+            <button id="addTaBtn" type="button" class="bg-soil-800 hover:bg-soil-900 disabled:bg-slate-300 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ Add a TA</button>
+          </div>
+          <div id="taRulesWarning" class="hidden text-xs text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2">Publish Firestore Rules v7 in Firebase, then refresh this page to add TAs.</div>
+          <div id="taList" class="space-y-2.5"></div>
+        </div>
       </div>
 
     </section>
@@ -1250,6 +1268,65 @@
     </div>
   </div>
 
+  <!-- ======================= TA EDITOR MODAL ======================= -->
+  <div id="taModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <form id="taForm" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-xl w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="taModalTitle" class="text-lg font-bold text-slate-900">Add a TA</h3>
+          <p id="taModalCourse" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" id="taCloseBtn" aria-label="Close" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="taName" class="block text-xs font-medium text-slate-600 mb-1">Name</label>
+          <input id="taName" type="text" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="taEmail" class="block text-xs font-medium text-slate-600 mb-1">Email</label>
+          <input id="taEmail" type="email" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 disabled:text-slate-500" />
+        </div>
+        <div>
+          <label for="taStudentId" class="block text-xs font-medium text-slate-600 mb-1">T-number (used to check enrollment)</label>
+          <input id="taStudentId" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
+        </div>
+        <div class="flex items-end pb-2">
+          <label class="inline-flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
+            <input id="taEnrolled" type="checkbox" class="w-4 h-4 rounded text-soil-700" /> Also a student in this course
+          </label>
+        </div>
+      </div>
+      <p id="taEnrolledNote" class="text-xs text-amber-800 empty:hidden"></p>
+      <fieldset class="rounded-xl border border-slate-200 p-3.5">
+        <legend class="px-1 text-xs font-bold text-slate-700">This TA can</legend>
+        <div id="taDuties" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </fieldset>
+      <fieldset id="taGradingWrap" class="rounded-xl border border-slate-200 p-3.5 space-y-3">
+        <legend class="px-1 text-xs font-bold text-slate-700">Grading</legend>
+        <div class="flex flex-wrap items-center gap-3">
+          <select id="taGradeMode" aria-label="What this TA grades" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="all">Every quiz in this course</option>
+            <option value="assigned">Only what I assign</option>
+          </select>
+          <label class="inline-flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
+            <input id="taHideNames" type="checkbox" class="w-4 h-4 rounded text-soil-700" /> Hide student names while grading
+          </label>
+        </div>
+        <div id="taAssignBox" class="space-y-2"></div>
+      </fieldset>
+      <div id="taModalError" role="alert" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+      <div id="taUidWrap" class="hidden">
+        <label for="taUid" class="block text-xs font-medium text-slate-600 mb-1">User UID from Firebase</label>
+        <input id="taUid" type="text" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="taCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+        <button type="submit" id="taSaveBtn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-soil-800 hover:bg-soil-900 disabled:bg-slate-400 text-white">Add TA</button>
+      </div>
+    </form>
+  </div>
+
   <!-- ======================= SPEED GRADER MODAL ======================= -->
   <div id="speedGraderModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-3 sm:p-5">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col fade-in overflow-hidden">
@@ -1278,10 +1355,10 @@
       <div class="px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
         <div id="sgFooterSummary" class="text-xs text-slate-600">--</div>
         <div class="flex flex-wrap gap-2">
-          <button id="sgReleaseKeyBtn" type="button" class="text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-xl">
+          <button id="sgReleaseKeyBtn" data-staff="owner" type="button" class="text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-xl">
             ✓ Release Grades &amp; Key to Students
           </button>
-          <button id="sgExportCsvBtn" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl">
+          <button id="sgExportCsvBtn" data-staff="owner" type="button" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl">
             ⬇ Export Quiz Results CSV
           </button>
         </div>
@@ -1393,12 +1470,14 @@
 
   <!-- ======================= FIREBASE APP MODULE ======================= -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
       getAuth,
       onAuthStateChanged,
       signInAnonymously,
       signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
       signOut
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
@@ -1603,6 +1682,10 @@
       configured: !firebaseConfig.apiKey.startsWith("PASTE_YOUR_"),
       user: null,
       isInstructor: false,
+      isTA: false,
+      ta: null, // the signed-in TA's own record
+      allTas: [], // instructor only
+      taRulesMissing: false,
       currentView: "student", // "student" | "instructor"
       hub: createDefaultHub(),
       hubBootstrapped: false,
@@ -2743,7 +2826,7 @@
     }
 
     async function ensurePrivateCourseCode(courseId = getCourse().id, forceNew = false) {
-      if (!state.isInstructor || !db) return;
+      if (!can("attendance", courseId) || !db) return;
       const c = state.hub?.courses?.[courseId] || getCourse();
       const existing = state.courseCodes?.[courseId];
       const oldCode = existing?.code || "";
@@ -2785,7 +2868,7 @@
     }
 
     async function rotateCourseRoomCodeNow(showNotice = false) {
-      if (!state.isInstructor || !db || state.codeRotatingBusy) return;
+      if (!can("attendance") || !db || state.codeRotatingBusy) return;
       state.codeRotatingBusy = true;
       try {
         const c = getCourse();
@@ -4080,7 +4163,9 @@
         const emailLower = (user.email || "").toLowerCase();
         state.isInstructor = Boolean(!user.isAnonymous && emailLower === INSTRUCTOR_EMAIL.toLowerCase());
 
+        stopTaSession();
         subscribeHub();
+        if (!user.isAnonymous && !state.isInstructor) watchTaRecord(user);
 
         if (state.isInstructor) {
           subscribeInstructorData();
@@ -4138,7 +4223,8 @@
           const course = getCourse();
           subscribeActiveQuiz(course.activeQuizId);
           if (state.studentProfile) checkCurrentSessionStatusForStudent();
-          if (state.isInstructor) renderInstructorViews();
+          if (state.isTA) subscribeTaData();
+          if (isStaff()) renderInstructorViews();
         },
         (err) => console.error("Hub listener error:", err)
       );
@@ -4182,7 +4268,8 @@
       subscribeActiveQuiz(c.activeQuizId);
       if (state.studentProfile) checkCurrentSessionStatusForStudent();
       renderStudentView();
-      if (state.isInstructor) {
+      if (state.isTA) subscribeTaData();
+      if (isStaff()) {
         renderInstructorViews();
         renderQrCode();
       }
@@ -4242,6 +4329,17 @@
             .map((d) => ({ id: d.id, ...d.data() }))
             .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
           renderInstructorViews();
+          syncTaEnrollment();
+        }),
+        onSnapshot(collection(db, "tas"), (snap) => {
+          state.taRulesMissing = false;
+          state.allTas = snap.docs.map((d) => ({ ...d.data(), uid: d.id }));
+          renderInstructorViews();
+          syncTaEnrollment();
+        }, (err) => {
+          console.warn("TA list unavailable:", err);
+          state.taRulesMissing = true;
+          renderTaPanel();
         }),
         onSnapshot(collection(db, "attendance"), (snap) => {
           state.allAttendance = snap.docs
@@ -4322,7 +4420,7 @@
     // VIEW SWITCHING & COURSE UI SYNC
     // =========================================================================
     function tickRoomCodeRotationAndProjector() {
-      if (!state.isInstructor) return;
+      if (!can("attendance")) return;
       const c = getCourse();
       const mode = getCourseCheckInMode(c);
       const rotSec = getCourseRotateSeconds(c);
@@ -4330,7 +4428,7 @@
       const usesCode = mode !== "gps_only";
 
       const badge = document.getElementById("roomCodeRotateCountdown");
-      const shouldAutoRotate = usesCode && rotSec > 0 && !state.codeProjPaused && (state.codeProjOpen || sess.open);
+      const shouldAutoRotate = usesCode && rotSec > 0 && !state.codeProjPaused && (state.codeProjOpen || (state.isInstructor && sess.open));
 
       if (shouldAutoRotate) {
         const codeDoc = getInstructorCodeDoc(c.id);
@@ -4429,10 +4527,15 @@
       } else {
         instBtn.className = "px-3 py-1.5 rounded-lg font-medium bg-white text-soil-900 shadow-sm transition";
         stuBtn.className = "px-3 py-1.5 rounded-lg font-medium text-soil-100 hover:text-white transition";
-        if (state.isInstructor) {
+        if (state.isTA && !taEntry()) {
+          const firstCourse = getSortedCourses(true).find((x) => taEntry(x.id));
+          if (firstCourse) selectCourse(firstCourse.id);
+        }
+        if (isStaff()) {
           document.getElementById("instructorPortalView").classList.remove("hidden");
           document.getElementById("instSignedInEmail").textContent = state.user?.email || INSTRUCTOR_EMAIL;
           applyCourseToUi();
+          if (state.isTA) subscribeTaData();
           renderInstructorViews();
           renderQrCode();
         } else {
@@ -4499,7 +4602,7 @@
       }
 
       // Instructor Course Switcher & Pills
-      const allCourses = getSortedCourses(true);
+      const allCourses = getSortedCourses(true).filter((x) => !state.isTA || taEntry(x.id));
       const instSel = document.getElementById("instCourseSelect");
       instSel.innerHTML = allCourses
         .map((x) => {
@@ -5086,7 +5189,7 @@
         await loadStudentSubmissionForActiveQuiz();
         renderStudentView();
       } catch (err) {
-        showToast(err.message || "Registration failed.", "error");
+        showToast(err.code === "permission-denied" ? "That Student ID could not be registered. If you are a TA for this course, ask your instructor to mark you as enrolled first." : (err.message || "Registration failed."), "error");
       } finally {
         btn.disabled = false;
         btn.textContent = "Save My Profile & Continue";
@@ -6089,6 +6192,621 @@
     }
 
     // =========================================================================
+    // TEACHING ASSISTANTS
+    // Each TA has one record, tas/{uid}, that only the instructor can write (Firestore Rules v7).
+    // `courses` holds what the instructor chose; the flat lists are derived from it and are what
+    // the security rules check. Hiding a button here is a convenience, not the protection.
+    // =========================================================================
+    const TA_DUTIES = [
+      ["grade", "Grade written answers", "Sees answer keys and student responses"],
+      ["scores", "View roster, attendance and scores", "Read only"],
+      ["attendance", "Correct attendance and show the room code", "Cannot delete records"],
+      ["live", "Run live polls and timed quizzes", "Sees responses and answer keys"],
+      ["quizzes", "Create quizzes and polls", "Cannot delete them"]
+    ];
+
+    function isStaff() { return state.isInstructor || state.isTA; }
+
+    function taEntry(courseId = getCourse().id) {
+      return state.isTA ? state.ta?.courses?.[courseId] || null : null;
+    }
+
+    // "run" = may start and stop live activities, including a TA who is also enrolled in the course.
+    function can(duty, courseId = getCourse().id) {
+      if (state.isInstructor) return true;
+      if (duty === "owner") return false;
+      const e = taEntry(courseId);
+      if (!e) return false;
+      if (e.enrolled) return duty === "run" && Boolean(e.duties?.live);
+      return Boolean(e.duties?.[duty === "run" ? "live" : duty]);
+    }
+
+    // Which questions and students this person may grade in a quiz. null = no limit.
+    function gradingScope(quizId) {
+      const e = taEntry();
+      if (state.isInstructor || !e || e.gradeMode !== "assigned") return { allowed: can("grade"), q: null, s: null };
+      const a = e.assign?.[quizId];
+      if (!a) return { allowed: false, q: null, s: null };
+      return {
+        allowed: can("grade"),
+        q: a.q?.length ? new Set(a.q.map(String)) : null,
+        s: a.s?.length ? new Set(a.s) : null
+      };
+    }
+
+    function gradedByLabel(manG) {
+      if (!manG) return "";
+      const when = manG.gradedAt
+        ? new Date(manG.gradedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+        : "";
+      let who = "";
+      if (manG.gradedBy) {
+        if (manG.gradedBy === state.user?.uid) who = "you";
+        else if (state.isInstructor) who = state.allTas.find((t) => t.uid === manG.gradedBy)?.name || "another staff login";
+        else who = "another grader";
+      }
+      return `Graded${who ? ` by ${who}` : ""}${when ? ` • ${when}` : ""}`;
+    }
+
+    function staffNameForUid(uid) {
+      if (!uid) return "";
+      if (uid === state.user?.uid) return "you";
+      return state.allTas.find((t) => t.uid === uid)?.name || (state.isInstructor ? "" : "another staff member");
+    }
+
+    function buildTaLists(courses) {
+      const out = {
+        gradeCourses: [], gradeQuizIds: [], gradeScope: {}, staffCourses: [], subCourses: [],
+        rosterCourses: [], attendanceCourses: [], liveCourses: [], runCourses: [], quizCourses: []
+      };
+      const add = (list, cid) => { if (!out[list].includes(cid)) out[list].push(cid); };
+      Object.entries(courses || {}).forEach(([cid, e]) => {
+        const d = e.duties || {};
+        if (d.live) add("runCourses", cid);
+        if (e.enrolled) return; // an enrolled student gets nothing beyond starting and stopping live polls
+        if (d.grade && e.gradeMode === "assigned") {
+          Object.entries(e.assign || {}).forEach(([quizId, a]) => {
+            out.gradeQuizIds.push(quizId);
+            out.gradeScope[quizId] = { q: (a.q || []).map(String), s: a.s || [] };
+          });
+        } else if (d.grade) {
+          ["gradeCourses", "staffCourses", "subCourses"].forEach((l) => add(l, cid));
+        }
+        if (d.scores) ["staffCourses", "subCourses", "rosterCourses"].forEach((l) => add(l, cid));
+        if (d.attendance) ["attendanceCourses", "rosterCourses"].forEach((l) => add(l, cid));
+        if (d.live) ["liveCourses", "staffCourses", "subCourses"].forEach((l) => add(l, cid));
+        if (d.quizzes) ["quizCourses", "staffCourses"].forEach((l) => add(l, cid));
+      });
+      return out;
+    }
+
+    function isOnRoster(courseId, studentId) {
+      if (!studentId) return false;
+      return state.allRoster.some((r) => docCourseId(r) === courseId && normalizeStudentId(r.studentId) === studentId);
+    }
+
+    // Writes the TA record, and holds or frees the TA's T-number so it can't be registered as a student unnoticed.
+    async function saveTaRecord(uid, rec, prev = null) {
+      Object.entries(rec.courses).forEach(([cid, e]) => { if (isOnRoster(cid, rec.studentId)) e.enrolled = true; });
+      await setDoc(doc(db, "tas", uid), {
+        uid,
+        email: rec.email,
+        name: rec.name,
+        studentId: rec.studentId || "",
+        courses: rec.courses,
+        ...buildTaLists(rec.courses),
+        updatedAt: serverTimestamp()
+      });
+      const guardIds = (r) => new Set(r?.studentId
+        ? Object.entries(r.courses || {}).filter(([, e]) => !e.enrolled).map(([cid]) => `${cid}__${r.studentId}`)
+        : []);
+      const want = guardIds(rec);
+      const had = guardIds(prev);
+      for (const id of want) await setDoc(doc(db, "ta_guard", id), { taUid: uid });
+      for (const id of had) if (!want.has(id)) await deleteDoc(doc(db, "ta_guard", id));
+    }
+
+    // If a TA's T-number turns up on a roster, cut their access to the enrolled-student level straight away.
+    let taSyncBusy = false;
+    async function syncTaEnrollment() {
+      if (!state.isInstructor || taSyncBusy || !state.allTas.length) return;
+      taSyncBusy = true;
+      try {
+        for (const t of state.allTas) {
+          const hits = Object.entries(t.courses || {}).filter(([cid, e]) => !e.enrolled && isOnRoster(cid, t.studentId));
+          if (!hits.length) continue;
+          const next = JSON.parse(JSON.stringify({ email: t.email, name: t.name, studentId: t.studentId, courses: t.courses }));
+          hits.forEach(([cid]) => { next.courses[cid].enrolled = true; });
+          await saveTaRecord(t.uid, next, t);
+          showToast(`${t.name} is now on the class roster, so their TA access was limited.`, "warn");
+        }
+      } catch (e) {
+        console.error("TA enrollment check failed:", e);
+      } finally {
+        taSyncBusy = false;
+      }
+    }
+
+    // ---- TA SIDE: watch own record, load only what the duties allow ----
+    let taRecordUnsub = null;
+    let taSubSig = null;
+
+    function stopTaSession() {
+      if (taRecordUnsub) { taRecordUnsub(); taRecordUnsub = null; }
+      const was = state.isTA;
+      state.isTA = false;
+      state.ta = null;
+      if (was) clearStaffData();
+    }
+
+    function clearStaffData() {
+      unsubscribeInstructorData();
+      taSubSig = null;
+      state.allRoster = [];
+      state.allAttendance = [];
+      state.allQuizzes = [];
+      state.quizKeys = {};
+      state.courseCodes = {};
+      state.allQuizSubmissions = [];
+    }
+
+    function showLoginNote(text) {
+      const box = document.getElementById("instLoginError");
+      box.textContent = text;
+      box.classList.remove("hidden");
+    }
+
+    function watchTaRecord(user) {
+      taRecordUnsub = onSnapshot(
+        doc(db, "tas", user.uid),
+        (snap) => {
+          const rec = snap.exists() ? snap.data() : null;
+          if (!rec || !Object.keys(rec.courses || {}).length) {
+            stopTaSession();
+            showView(state.currentView);
+            showLoginNote("This login has no teaching access. Ask your instructor to add you to the course.");
+            signOut(auth).catch(() => {});
+            return;
+          }
+          state.ta = rec;
+          state.isTA = true;
+          document.getElementById("instLoginError").classList.add("hidden");
+          if (state.currentView === "instructor") showView("instructor");
+          else subscribeTaData();
+        },
+        (err) => {
+          console.error("TA record error:", err);
+          stopTaSession();
+          showView(state.currentView);
+          showLoginNote("Your teaching access could not be checked. Ask your instructor to confirm that the latest security rules are published.");
+          signOut(auth).catch(() => {});
+        }
+      );
+    }
+
+    function subscribeTaData() {
+      if (!state.isTA) return;
+      const cid = getCourse().id;
+      const e = taEntry(cid);
+      const sig = JSON.stringify([cid, e?.enrolled, e?.duties, e?.gradeMode, e?.assign]);
+      if (sig === taSubSig) return;
+      clearStaffData();
+      taSubSig = sig;
+      if (!e) return;
+
+      const live = () => taSubSig === sig;
+      const fail = (what) => (err) => {
+        console.error(`TA ${what} error:`, err);
+        if (live()) showToast(`Could not load ${what}. Refresh the page, or ask your instructor to check your access.`, "error");
+      };
+      const mine = (col, ...extra) => query(collection(db, col), where("courseId", "==", cid), ...extra);
+      const rows = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+      if (can("scores") || can("attendance")) {
+        state.instructorUnsubs.push(
+          onSnapshot(mine("roster"), (snap) => {
+            state.allRoster = rows(snap).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+            renderInstructorViews();
+          }, fail("roster")),
+          onSnapshot(mine("attendance"), (snap) => {
+            state.allAttendance = rows(snap).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            renderInstructorViews();
+          }, fail("attendance"))
+        );
+      }
+
+      const quizParts = {};
+      const putQuizzes = (part, list) => {
+        quizParts[part] = list;
+        const byId = {};
+        Object.values(quizParts).flat().forEach((q) => { byId[q.id] = q; });
+        state.allQuizzes = Object.values(byId).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        renderInstructorViews();
+        if (!e.enrolled) loadTaKeys(live);
+      };
+      const subParts = {};
+      const putSubs = (part, list) => {
+        subParts[part] = list;
+        const byId = {};
+        Object.values(subParts).flat().forEach((s) => { byId[s.id] = s; });
+        state.allQuizSubmissions = Object.values(byId);
+        renderInstructorViews();
+      };
+
+      const gradesAll = can("grade") && e.gradeMode !== "assigned";
+      const seesSubs = gradesAll || can("scores") || can("live");
+      const assignedIds = can("grade") && !gradesAll ? Object.keys(e.assign || {}) : [];
+
+      if (seesSubs || can("quizzes")) {
+        state.instructorUnsubs.push(onSnapshot(mine("quizzes"), (snap) => putQuizzes("all", rows(snap)), fail("quizzes")));
+      } else if (can("run")) {
+        state.instructorUnsubs.push(onSnapshot(mine("quizzes", where("mode", "==", "live")), (snap) => putQuizzes("all", rows(snap)), fail("live polls")));
+      }
+      if (seesSubs) {
+        state.instructorUnsubs.push(onSnapshot(mine("quiz_submissions"), (snap) => putSubs("all", rows(snap)), fail("responses")));
+      }
+      assignedIds.forEach((qid) => {
+        state.instructorUnsubs.push(
+          onSnapshot(doc(db, "quizzes", qid), (snap) => putQuizzes(qid, snap.exists() ? [{ id: snap.id, ...snap.data() }] : []), fail("assigned quiz"))
+        );
+        if (!seesSubs) {
+          state.instructorUnsubs.push(
+            onSnapshot(query(collection(db, "quiz_submissions"), where("quizId", "==", qid)), (snap) => putSubs(qid, rows(snap)), fail("assigned responses"))
+          );
+        }
+      });
+
+      if (can("attendance")) {
+        state.instructorUnsubs.push(
+          onSnapshot(doc(db, "codes", cid), (snap) => {
+            state.courseCodes = snap.exists() ? { [cid]: snap.data() } : {};
+            document.getElementById("currentRoomCodeDisplay").textContent = getInstructorCodeDoc(cid)?.code || "----";
+            if (state.codeProjOpen) renderCodeProjectorHeader();
+          }, fail("room code"))
+        );
+      }
+    }
+
+    // Keys are read one quiz at a time; the rules never let a TA list them all.
+    async function loadTaKeys(live) {
+      const todo = getCurrentQuizzes().filter((q) => state.quizKeys[q.id] === undefined);
+      if (!todo.length) return;
+      const got = await Promise.all(todo.map((q) =>
+        getDoc(doc(db, "quiz_keys", q.id)).then((s) => [q.id, s.exists() ? s.data() : undefined]).catch(() => [q.id, undefined])
+      ));
+      if (!live()) return;
+      got.forEach(([id, key]) => { if (key) state.quizKeys[id] = key; });
+      if (got.some(([, key]) => key)) renderInstructorViews();
+    }
+
+    // A TA may change one hub field, activeQuizId, and signs the change.
+    async function setActiveQuizId(quizId) {
+      const c = getCourse();
+      if (state.isInstructor) { await patchCurrentCourse({ activeQuizId: quizId || null }); return; }
+      await updateDoc(doc(db, "config", "hub"), {
+        [`courses.${c.id}.activeQuizId`]: quizId,
+        taAction: { courseId: c.id, by: state.user.uid, at: Date.now() }
+      });
+    }
+
+    // Show each marked block only to people who hold one of the duties named in data-staff.
+    function applyStaffVisibility() {
+      if (!isStaff()) return;
+      document.querySelectorAll("[data-staff]").forEach((el) => {
+        const ok = el.dataset.staff.split("|").some((d) => (d === "launch-new" ? can("quizzes") && can("live") : can(d)));
+        el.classList.toggle("staff-hidden", !ok);
+      });
+      const tabs = [...document.querySelectorAll(".inst-tab-btn")];
+      const active = tabs.find((b) => b.classList.contains("text-white"));
+      if (active?.classList.contains("staff-hidden")) tabs.find((b) => !b.classList.contains("staff-hidden"))?.click();
+
+      const note = document.getElementById("taBanner");
+      const e = taEntry();
+      note.classList.toggle("hidden", !state.isTA);
+      if (e) {
+        const duties = TA_DUTIES.filter(([k]) => e.duties?.[k]).map(([, label]) => label.toLowerCase());
+        note.textContent = e.enrolled
+          ? "TA access, limited because you are also enrolled in this course. " + (e.duties?.live ? "You can start and stop live polls. Answer keys, responses and grading stay with the instructor." : "There is nothing assigned to you here.")
+          : `TA access: ${duties.length ? duties.join("; ") : "nothing assigned yet"}.`;
+      }
+    }
+
+    // ---- INSTRUCTOR SIDE: manage TAs ----
+    function renderTaPanel() {
+      const box = document.getElementById("taList");
+      if (!box || !state.isInstructor) return;
+      const cid = getCourse().id;
+      document.getElementById("taRulesWarning").classList.toggle("hidden", !state.taRulesMissing);
+      document.getElementById("addTaBtn").disabled = state.taRulesMissing;
+      const list = state.allTas.filter((t) => t.courses?.[cid]).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      if (!list.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400 text-center py-3">No TAs in this course yet.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((t) => {
+        const e = t.courses[cid];
+        const chips = TA_DUTIES.filter(([k]) => e.duties?.[k]).map(([k, label]) => {
+          const off = e.enrolled && k !== "live";
+          const extra = k === "grade" && e.gradeMode === "assigned" ? ` (${Object.keys(e.assign || {}).length} assigned quiz${Object.keys(e.assign || {}).length === 1 ? "" : "zes"})` : "";
+          return `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${off ? "bg-slate-50 border-slate-200 text-slate-400 line-through" : "bg-soil-50 border-soil-200 text-soil-800"}">${escapeHtml(label + extra)}</span>`;
+        }).join("");
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-sm text-slate-900">${escapeHtml(t.name)}</span>
+                <span class="text-xs text-slate-500 break-all">${escapeHtml(t.email)}</span>
+                ${e.enrolled ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">Also enrolled: limited access</span>` : ""}
+                ${!t.studentId ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">No T-number: enrollment not checked</span>` : ""}
+              </div>
+              <div class="flex flex-wrap gap-1.5">${chips || `<span class="text-xs text-slate-400">Nothing assigned</span>`}</div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-ta-edit="${escapeHtml(t.uid)}" class="text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">Edit duties</button>
+              <button type="button" data-ta-copy="${escapeHtml(t.uid)}" class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">Copy instructions</button>
+              <button type="button" data-ta-reset="${escapeHtml(t.uid)}" class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">Send password email</button>
+              <button type="button" data-ta-remove="${escapeHtml(t.uid)}" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg">Remove</button>
+            </div>
+          </div>`;
+      }).join("");
+
+      const find = (uid) => state.allTas.find((t) => t.uid === uid);
+      box.querySelectorAll("[data-ta-edit]").forEach((b) => { b.onclick = () => openTaEditor(find(b.dataset.taEdit)); });
+      box.querySelectorAll("[data-ta-copy]").forEach((b) => {
+        b.onclick = async () => {
+          const c = getCourse();
+          const text =
+            `Hi ${find(b.dataset.taCopy).name},\n\nYou have been added as a teaching assistant for ${getCourseShortLabel(c)} on ClassHorizon.\n\n` +
+            `1. Open the "Reset your password" email from Firebase (check your spam folder) and choose a password.\n` +
+            `2. Go to ${buildDirectCourseUrl(c.id)}\n` +
+            `3. Click Instructor Portal at the top and sign in with ${find(b.dataset.taCopy).email}.\n\n` +
+            `If you also check in to a class with ClassHorizon as a student, use a different browser or device for your TA work.`;
+          try { await navigator.clipboard.writeText(text); showToast("Instructions copied. Paste them into an email to your TA.", "success"); }
+          catch { showToast("Your browser blocked copying.", "error"); }
+        };
+      });
+      box.querySelectorAll("[data-ta-reset]").forEach((b) => {
+        b.onclick = () => sendTaPasswordEmail(find(b.dataset.taReset).email);
+      });
+      box.querySelectorAll("[data-ta-remove]").forEach((b) => {
+        b.onclick = async () => {
+          const t = find(b.dataset.taRemove);
+          if (!confirm(`Remove ${t.name} as a TA for ${getCourseShortLabel(getCourse())}? Grades they entered are kept.`)) return;
+          const next = JSON.parse(JSON.stringify({ email: t.email, name: t.name, studentId: t.studentId, courses: t.courses }));
+          delete next.courses[cid];
+          try {
+            await saveTaRecord(t.uid, next, t); // the record itself is kept so past grades still show who entered them
+            showToast(`${t.name} no longer has access to this course.`, "success");
+          } catch (err) { showToast("Could not remove TA: " + err.message, "error"); }
+        };
+      });
+    }
+
+    async function sendTaPasswordEmail(email) {
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showToast(`Password email sent to ${email}. It may land in spam.`, "success");
+        return true;
+      } catch (err) {
+        showToast("Password email failed: " + err.message, "error");
+        return false;
+      }
+    }
+
+    // Creates the login in a separate, temporary Firebase session so the instructor stays signed in.
+    async function createTaLogin(email) {
+      const tmp = initializeApp(firebaseConfig, "ta-invite-" + Date.now());
+      try {
+        const tmpAuth = getAuth(tmp);
+        const bytes = crypto.getRandomValues(new Uint8Array(24));
+        const cred = await createUserWithEmailAndPassword(tmpAuth, email, Array.from(bytes, (x) => x.toString(16).padStart(2, "0")).join(""));
+        await signOut(tmpAuth).catch(() => {});
+        return cred.user.uid;
+      } finally {
+        await deleteApp(tmp).catch(() => {});
+      }
+    }
+
+    let taDraft = null;
+
+    function openTaEditor(existing = null) {
+      const cid = getCourse().id;
+      const e = existing?.courses?.[cid];
+      taDraft = {
+        uid: existing?.uid || null,
+        prev: existing,
+        name: existing?.name || "",
+        email: existing?.email || "",
+        studentId: existing?.studentId || "",
+        needUid: false,
+        entry: e ? JSON.parse(JSON.stringify(e)) : {
+          duties: { grade: true, scores: true, attendance: false, live: false, quizzes: false },
+          enrolled: false, gradeMode: "all", hideNames: false, assign: {}
+        }
+      };
+      taDraft.entry.assign ||= {};
+      document.getElementById("taModalTitle").textContent = existing ? `Edit ${existing.name}` : "Add a TA";
+      document.getElementById("taModalCourse").textContent = getCourseShortLabel(getCourse());
+      document.getElementById("taName").value = taDraft.name;
+      document.getElementById("taEmail").value = taDraft.email;
+      document.getElementById("taEmail").disabled = Boolean(existing);
+      document.getElementById("taStudentId").value = taDraft.studentId;
+      document.getElementById("taUid").value = "";
+      document.getElementById("taUidWrap").classList.add("hidden");
+      document.getElementById("taEnrolled").checked = Boolean(taDraft.entry.enrolled);
+      document.getElementById("taGradeMode").value = taDraft.entry.gradeMode || "all";
+      document.getElementById("taHideNames").checked = Boolean(taDraft.entry.hideNames);
+      document.getElementById("taModalError").classList.add("hidden");
+      document.getElementById("taSaveBtn").textContent = existing ? "Save changes" : "Add TA";
+      document.getElementById("taDuties").innerHTML = TA_DUTIES.map(([k, label, sub]) => `
+        <label class="flex items-start gap-2 text-sm text-slate-800 cursor-pointer">
+          <input type="checkbox" data-ta-duty="${k}" ${taDraft.entry.duties?.[k] ? "checked" : ""} class="mt-0.5 w-4 h-4 rounded text-soil-700" />
+          <span>${label}<span class="block text-[11px] text-slate-500">${sub}</span></span>
+        </label>`).join("");
+      document.querySelectorAll("[data-ta-duty]").forEach((c) => {
+        c.onchange = () => { taDraft.entry.duties[c.dataset.taDuty] = c.checked; renderTaAssignments(); };
+      });
+      renderTaAssignments();
+      document.getElementById("taModal").classList.remove("hidden");
+    }
+
+    function renderTaAssignments() {
+      const cid = getCourse().id;
+      const sid = normalizeStudentId(document.getElementById("taStudentId").value);
+      const onRoster = isOnRoster(cid, sid);
+      const enrolledBox = document.getElementById("taEnrolled");
+      if (onRoster) enrolledBox.checked = true;
+      enrolledBox.disabled = onRoster;
+      const enrolled = enrolledBox.checked;
+      document.getElementById("taEnrolledNote").textContent = onRoster
+        ? "This T-number is on the class roster, so access is limited automatically."
+        : enrolled
+        ? "Access is limited to starting and stopping live polls. No answer keys, responses, scores or grading."
+        : "";
+      document.querySelectorAll("[data-ta-duty]").forEach((c) => { c.disabled = enrolled && c.dataset.taDuty !== "live"; });
+
+      const grading = Boolean(taDraft.entry.duties.grade) && !enrolled;
+      document.getElementById("taGradingWrap").classList.toggle("hidden", !grading);
+      const box = document.getElementById("taAssignBox");
+      const assigned = grading && document.getElementById("taGradeMode").value === "assigned";
+      box.classList.toggle("hidden", !assigned);
+      if (!assigned) return;
+
+      const quizzes = getCurrentQuizzes()
+        .map((q) => ({ q, qs: (q.questions || []).map((qu, idx) => ({ qu, idx })).filter(({ qu }) => isHandGradable(qu)) }))
+        .filter((x) => x.qs.length);
+      if (!quizzes.length) {
+        box.innerHTML = `<div class="text-xs text-slate-500">This course has no quizzes with written or short answers yet. Create one first, then come back to assign it.</div>`;
+        return;
+      }
+      const roster = getCurrentRoster();
+      const openIds = new Set([...box.querySelectorAll("details[open]")].map((d) => d.dataset.k));
+      box.innerHTML = quizzes.map(({ q, qs }) => {
+        const a = taDraft.entry.assign[q.id];
+        const list = (kind, items) => `
+          <details data-k="${escapeHtml(q.id + kind)}" ${openIds.has(q.id + kind) ? "open" : ""} class="text-xs">
+            <summary class="cursor-pointer font-semibold text-slate-700">${kind === "q" ? "Questions" : "Students"}: ${a[kind]?.length ? `${a[kind].length} chosen` : "all"}</summary>
+            <div class="mt-1.5 pl-3 space-y-1 max-h-40 overflow-y-auto">${items || `<span class="text-slate-400">No students registered yet.</span>`}</div>
+          </details>`;
+        const row = (kind, val, label) => `
+          <label class="flex items-start gap-1.5 cursor-pointer"><input type="checkbox" data-ta-pick="${kind}" data-qid="${escapeHtml(q.id)}" value="${escapeHtml(val)}" ${(a[kind] || []).includes(val) ? "checked" : ""} class="mt-0.5 w-3.5 h-3.5 rounded" /><span>${escapeHtml(label)}</span></label>`;
+        return `
+          <div class="rounded-lg border ${a ? "border-soil-300 bg-soil-50/60" : "border-slate-200 bg-white"} p-2.5 space-y-1.5">
+            <label class="flex items-center gap-2 text-sm font-semibold text-slate-900 cursor-pointer">
+              <input type="checkbox" data-ta-quiz="${escapeHtml(q.id)}" ${a ? "checked" : ""} class="w-4 h-4 rounded text-soil-700" />${escapeHtml(q.title)}
+            </label>
+            ${a ? list("q", qs.map(({ qu, idx }) => row("q", String(idx), `Q${idx + 1}: ${(qu.text || "").slice(0, 80)}`)).join("")) +
+                  list("s", roster.map((r) => row("s", normalizeStudentId(r.studentId), `${r.name} (${r.studentId})`)).join("")) : ""}
+          </div>`;
+      }).join("");
+      box.querySelectorAll("[data-ta-quiz]").forEach((c) => {
+        c.onchange = () => {
+          if (c.checked) taDraft.entry.assign[c.dataset.taQuiz] = { q: [], s: [] };
+          else delete taDraft.entry.assign[c.dataset.taQuiz];
+          renderTaAssignments();
+        };
+      });
+      box.querySelectorAll("[data-ta-pick]").forEach((c) => {
+        c.onchange = () => {
+          const a = taDraft.entry.assign[c.dataset.qid];
+          const set = new Set(a[c.dataset.taPick] || []);
+          if (c.checked) set.add(c.value); else set.delete(c.value);
+          a[c.dataset.taPick] = [...set];
+          renderTaAssignments();
+        };
+      });
+    }
+
+    function isHandGradable(qu) {
+      return (qu.type || "mcq") !== "mcq" && !["hotspot", "wordcloud", "open"].includes(qu.type);
+    }
+
+    async function saveTaFromEditor(ev) {
+      ev.preventDefault();
+      const errBox = document.getElementById("taModalError");
+      const fail = (m) => { errBox.textContent = m; errBox.classList.remove("hidden"); };
+      errBox.classList.add("hidden");
+      const btn = document.getElementById("taSaveBtn");
+      if (btn.disabled) return;
+
+      const cid = getCourse().id;
+      const name = document.getElementById("taName").value.trim();
+      const email = document.getElementById("taEmail").value.trim().toLowerCase();
+      const studentId = normalizeStudentId(document.getElementById("taStudentId").value);
+      const entry = taDraft.entry;
+      entry.enrolled = document.getElementById("taEnrolled").checked;
+      entry.gradeMode = document.getElementById("taGradeMode").value;
+      entry.hideNames = document.getElementById("taHideNames").checked;
+      if (!name || !email) return fail("Enter the TA's name and email.");
+      if (email === INSTRUCTOR_EMAIL.toLowerCase()) return fail("That is your own instructor login.");
+      if (!Object.values(entry.duties).some(Boolean)) return fail("Tick at least one duty.");
+      if (entry.duties.grade && !entry.enrolled && entry.gradeMode === "assigned" && !Object.keys(entry.assign).length) {
+        return fail("Choose at least one quiz to assign, or let the TA grade every quiz.");
+      }
+      if (!taDraft.uid && state.allTas.some((t) => t.email === email && t.courses?.[cid])) return fail("That TA is already in this course. Use Edit duties instead.");
+
+      btn.disabled = true;
+      const label = btn.textContent;
+      btn.textContent = "Saving...";
+      let created = false;
+      try {
+        let prev = taDraft.prev || state.allTas.find((t) => t.email === email) || null;
+        let uid = taDraft.uid || prev?.uid || null;
+        if (!uid && taDraft.needUid) {
+          uid = document.getElementById("taUid").value.trim();
+          if (!/^[A-Za-z0-9]{20,128}$/.test(uid)) { fail("Paste the User UID from Firebase. It is a long string of letters and numbers."); return; }
+          if (uid === state.user.uid) { fail("That is your own User UID."); return; }
+        }
+        if (!uid) {
+          try {
+            uid = await createTaLogin(email);
+            created = true;
+          } catch (err) {
+            const why = {
+              "auth/email-already-in-use": "This email already has a login.",
+              "auth/admin-restricted-operation": "New sign-ups are turned off in Firebase, so the login can't be created here. Add it under Authentication > Users > Add user.",
+              "auth/operation-not-allowed": "Email and password sign-in is turned off in Firebase."
+            }[err.code];
+            if (!why) throw err;
+            taDraft.needUid = true;
+            document.getElementById("taUidWrap").classList.remove("hidden");
+            fail(`${why} Copy the User UID from Firebase (Authentication > Users) and paste it below.`);
+            return;
+          }
+          taDraft.uid = uid; // if saving fails after this, a retry reuses the login instead of creating a second one
+        }
+        const courses = { ...(prev?.courses || {}), [cid]: entry };
+        await saveTaRecord(uid, { email, name, studentId, courses }, prev);
+        document.getElementById("taModal").classList.add("hidden");
+        showToast(taDraft.prev ? `Saved ${name}'s duties.` : `${name} added as a TA.`, "success");
+        if (created || taDraft.needUid) await sendTaPasswordEmail(email);
+      } catch (err) {
+        fail(err.code === "permission-denied"
+          ? "Firebase refused the change. Publish Firestore Rules v7, then try again."
+          : (err.message || "Could not save."));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
+    }
+
+    function bindTaEvents() {
+      document.getElementById("addTaBtn").onclick = () => openTaEditor(null);
+      document.getElementById("taForm").onsubmit = saveTaFromEditor;
+      ["taCancelBtn", "taCloseBtn"].forEach((id) => {
+        document.getElementById(id).onclick = () => document.getElementById("taModal").classList.add("hidden");
+      });
+      document.getElementById("taStudentId").oninput = renderTaAssignments;
+      document.getElementById("taEnrolled").onchange = renderTaAssignments;
+      document.getElementById("taGradeMode").onchange = renderTaAssignments;
+      document.getElementById("forgotPasswordBtn").onclick = async () => {
+        const email = document.getElementById("instEmail").value.trim();
+        if (!email) { showLoginNote("Type your email above first."); return; }
+        await sendTaPasswordEmail(email);
+      };
+    }
+
+    // =========================================================================
     // INSTRUCTOR AUTHENTICATION
     // =========================================================================
     async function handleInstructorLogin(e) {
@@ -6105,7 +6823,7 @@
       try {
         await signInWithEmailAndPassword(auth, email, password);
         document.getElementById("instPassword").value = "";
-        showToast("Signed in to Instructor Portal", "success");
+        showToast("Signed in", "success");
       } catch (err) {
         errBox.textContent = err.message || "Invalid email or password.";
         errBox.classList.remove("hidden");
@@ -6129,7 +6847,9 @@
     // INSTRUCTOR RENDERING: LIVE, QUIZZES, ROSTER, SETTINGS
     // =========================================================================
     function renderInstructorViews() {
-      if (!state.isInstructor) return;
+      if (!isStaff()) return;
+      applyStaffVisibility();
+      renderTaPanel();
       renderInstructorLiveHeader();
       renderLiveFeed();
       renderQuizLibrary();
@@ -6141,7 +6861,7 @@
     }
 
     function renderInstructorLiveHeader() {
-      if (!state.isInstructor) return;
+      if (!isStaff()) return;
       const sess = state.activeSession || computeActiveSession();
       const roster = getCurrentRoster();
       const attendance = getCurrentAttendance();
@@ -6204,7 +6924,8 @@
               </td>
               <td class="py-2.5 px-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${statusColor}">${escapeHtml(r.status || "Present")}</span></td>
               <td class="py-2.5 px-3 text-right">
-                <button data-del-att="${escapeHtml(r.id)}" class="del-att-btn text-xs text-red-600 hover:underline">Delete</button>
+                ${r.enteredBy && staffNameForUid(r.enteredBy) ? `<span class="text-[10px] text-slate-500 mr-1.5">by ${escapeHtml(staffNameForUid(r.enteredBy))}</span>` : ""}
+                ${can("owner") ? `<button data-del-att="${escapeHtml(r.id)}" class="del-att-btn text-xs text-red-600 hover:underline">Delete</button>` : ""}
               </td>
             </tr>
           `;
@@ -6265,11 +6986,13 @@
     }
 
     function getQuizGradingStats(quiz) {
-      const subs = state.allQuizSubmissions.filter((s) => s.quizId === quiz.id);
+      const scope = gradingScope(quiz.id);
+      const subs = state.allQuizSubmissions.filter((s) => s.quizId === quiz.id && (!scope.s || scope.s.has(s.studentId)));
       const keyDoc = state.quizKeys[quiz.id] || { answers: {}, points: {} };
       const shortAnswerIndices = (quiz.questions || [])
         .map((qu, idx) => ({ qu, idx }))
-        .filter(({ qu }) => (qu.type || "mcq") !== "mcq" && (qu.type || "mcq") !== "wordcloud" && (qu.type || "mcq") !== "hotspot");
+        .filter(({ qu }) => (qu.type || "mcq") !== "mcq" && (qu.type || "mcq") !== "wordcloud" && (qu.type || "mcq") !== "hotspot")
+        .filter(({ idx }) => !scope.q || scope.q.has(String(idx)));
 
       let pendingManual = 0;
       let nearMiss = 0;
@@ -6328,16 +7051,16 @@
                       maxTot += Number(qu.type === "hotspot" ? (kDoc.points?.[String(i)] ?? qu.points ?? 0) : (kDoc.points?.[String(i)] ?? qu.points ?? 2));
                     });
                     return `<div class="text-xs text-slate-500 mt-1">
-                      ${qList.length} questions${gStats.shortCount ? ` (${gStats.shortCount} short-answer)` : ""} • <strong>${maxTot} pts max</strong> • ${subs.length} submissions • ${q.requireGeofence ? "Geo-walled" : "Open GPS"}
+                      ${qList.length} questions${gStats.shortCount ? ` (${gStats.shortCount} short-answer)` : ""} • <strong>${maxTot} pts max</strong> ${can("scores") || can("live") || gradingScope(q.id).allowed ? `• ${subs.length} submissions ` : ""}• ${q.requireGeofence ? "Geo-walled" : "Open GPS"}
                     </div>`;
                   })()}
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <button data-launch-quiz="${escapeHtml(q.id)}" class="launch-quiz-btn text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
+                  ${can("live") || (can("run") && q.mode === "live") ? `<button data-launch-quiz="${escapeHtml(q.id)}" class="launch-quiz-btn text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
                     ${isActive ? "Focus Live Controls" : "▶ Launch"}
-                  </button>
+                  </button>` : ""}
                   ${
-                    gStats.hasShortAnswers
+                    gStats.hasShortAnswers && gradingScope(q.id).allowed
                       ? `<button data-grade-quiz="${escapeHtml(q.id)}" class="grade-quiz-btn text-xs font-semibold px-3 py-1.5 rounded-lg border ${
                           attentionCount > 0
                             ? "bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300"
@@ -6348,25 +7071,25 @@
                       : ""
                   }
                   ${
-                    q.mode === "timed"
+                    q.mode === "timed" && can("quizzes")
                       ? `<button data-toggle-shuffle="${escapeHtml(q.id)}" class="toggle-shuffle-btn text-xs font-semibold bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-lg">
                           🔀 ${shufQ ? "Shuffle: ON" : "Shuffle: OFF"}
                         </button>`
                       : ""
                   }
                   ${
-                    q.mode === "timed"
+                    q.mode === "timed" && (can("scores") || can("live"))
                       ? `<button data-focus-quiz="${escapeHtml(q.id)}" class="focus-quiz-btn text-xs font-semibold px-3 py-1.5 rounded-lg border ${
                           countFocusFlags(q.id) ? "bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300" : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
                         }">👁 Focus${countFocusFlags(q.id) ? ` (${countFocusFlags(q.id)} flagged)` : ""}</button>`
                       : ""
                   }
-                  <button data-export-one-quiz="${escapeHtml(q.id)}" class="export-one-quiz-btn text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">
+                  ${can("owner") ? `<button data-export-one-quiz="${escapeHtml(q.id)}" class="export-one-quiz-btn text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">
                     ⬇ Results CSV
                   </button>
                   <button data-del-quiz="${escapeHtml(q.id)}" class="del-quiz-btn text-xs font-semibold text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg">
                     Delete
-                  </button>
+                  </button>` : ""}
                 </div>
               </div>
             `;
@@ -6439,14 +7162,18 @@
     function openSpeedGrader(quizId) {
       const q = state.allQuizzes.find((x) => x.id === quizId);
       if (!q) return;
-      const shortQs = (q.questions || []).map((qu, idx) => ({ qu, idx })).filter(({ qu }) => (qu.type || "mcq") !== "mcq" && qu.type !== "hotspot");
+      const scope = gradingScope(quizId);
+      if (!scope.allowed) return;
+      const shortQs = (q.questions || []).map((qu, idx) => ({ qu, idx })).filter(({ qu, idx }) => (qu.type || "mcq") !== "mcq" && qu.type !== "hotspot" && (!scope.q || scope.q.has(String(idx))));
       if (!shortQs.length) {
         showToast("This quiz only has multiple-choice questions (100% auto-graded).", "info");
         return;
       }
       state.speedGraderQuizId = quizId;
       state.speedGraderQIdx = shortQs[0].idx;
-      document.getElementById("sgAnonToggle").checked = state.speedGraderAnon;
+      const forceAnon = Boolean(taEntry()?.hideNames);
+      document.getElementById("sgAnonToggle").checked = state.speedGraderAnon || forceAnon;
+      document.getElementById("sgAnonToggle").disabled = forceAnon;
       document.getElementById("sgOnlyPendingToggle").checked = state.speedGraderOnlyPending;
       document.getElementById("speedGraderModal").classList.remove("hidden");
       renderSpeedGrader();
@@ -6507,10 +7234,15 @@
 
     async function saveManualGrade(subDocId, qIdx, pointsVal) {
       const pts = Math.max(0, Number(pointsVal) || 0);
-      await updateDoc(doc(db, "quiz_submissions", subDocId), {
-        [`manualGrades.${qIdx}`]: { points: pts, gradedAt: Date.now() }
-      });
-      showToast(`Saved ${pts} pt(s)!`, "success");
+      const by = state.user.uid;
+      const patch = { [`manualGrades.${qIdx}`]: { points: pts, gradedAt: Date.now(), gradedBy: by } };
+      if (state.isTA) patch.lastGrade = { q: String(qIdx), by, at: Date.now() }; // lets the rules check that a TA changed one grade only
+      try {
+        await updateDoc(doc(db, "quiz_submissions", subDocId), patch);
+        showToast(`Saved ${pts} pt(s)!`, "success");
+      } catch (err) {
+        showToast(err.code === "permission-denied" ? "Not saved: this grade isn't assigned to you, or someone else has already graded it." : "Not saved: " + err.message, "error");
+      }
     }
 
     function renderSpeedGrader() {
@@ -6519,13 +7251,20 @@
         document.getElementById("speedGraderModal").classList.add("hidden");
         return;
       }
+      const scope = gradingScope(q.id);
+      if (!scope.allowed) {
+        document.getElementById("speedGraderModal").classList.add("hidden");
+        state.speedGraderQuizId = null;
+        return;
+      }
+      const hideNames = state.speedGraderAnon || Boolean(taEntry()?.hideNames);
       const keyDoc = state.quizKeys[q.id] || { answers: {}, points: {} };
       const subs = state.allQuizSubmissions
-        .filter((s) => s.quizId === q.id)
+        .filter((s) => s.quizId === q.id && (!scope.s || scope.s.has(s.studentId)))
         .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
       const shortQs = (q.questions || [])
         .map((qu, idx) => ({ qu, idx }))
-        .filter(({ qu }) => (qu.type || "mcq") !== "mcq" && qu.type !== "hotspot");
+        .filter(({ qu, idx }) => (qu.type || "mcq") !== "mcq" && qu.type !== "hotspot" && (!scope.q || scope.q.has(String(idx))));
 
       document.getElementById("sgQuizTitle").textContent = q.title;
       if (!shortQs.some((x) => x.idx === state.speedGraderQIdx)) {
@@ -6598,8 +7337,9 @@
               </div>`
             : `<div class="space-y-3">
                 ${filteredRows
-                  .map(({ s, sIdx, rawAns, ev }) => {
-                    const who = state.speedGraderAnon
+                  .map(({ s, sIdx, rawAns, manG, ev }) => {
+                    const locked = state.isTA && manG && manG.gradedBy !== state.user.uid;
+                    const who = hideNames
                       ? `Anonymous Student #${sIdx + 1}`
                       : `${s.name || "Student"} (${s.studentId || ""})`;
                     const statusBadgeCls = ev.isPendingManual
@@ -6624,7 +7364,12 @@
                           ${rawAns ? escapeHtml(rawAns) : '<span class="italic text-slate-400">No response submitted</span>'}
                         </div>
                         ${
-                          qType !== "open"
+                          manG ? `<div class="text-[11px] text-slate-500">${escapeHtml(gradedByLabel(manG))}${locked ? ". Only the instructor can change it." : ""}</div>` : ""
+                        }
+                        ${
+                          locked
+                            ? ""
+                            : qType !== "open"
                             ? `<div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap gap-1.5">
                                   <button type="button" data-sg-sub="${escapeHtml(s.id)}" data-sg-pts="${maxPts}"
@@ -6689,7 +7434,7 @@
       }
 
       await updateDoc(doc(db, "quizzes", quizId), patch);
-      await patchCurrentCourse({ activeQuizId: quizId });
+      await setActiveQuizId(quizId);
       showToast(`Launched "${q.title}" for ${getCourseShortLabel(getCourse())}!`, "success");
     }
 
@@ -6697,7 +7442,7 @@
       const c = getCourse();
       const card = document.getElementById("activeQuizControlCard");
       const q = state.activeQuiz;
-      if (!state.isInstructor || !q) {
+      if (!q || !(can("live") || (can("run") && q.mode === "live"))) {
         card.classList.add("hidden");
         document.getElementById("projectorOverlay").classList.add("hidden");
         return;
@@ -6903,7 +7648,7 @@
               <span class="font-bold text-emerald-300">Question ${qIdx + 1} of ${totalQ} (${escapeHtml(QTYPE_LABELS[qType] || "MCQ")}) • ${isOpen ? "ACCEPTING ANSWERS" : isRevealed ? "ANSWER REVEALED" : "POLL CLOSED"}</span>
               <div class="flex items-center gap-3">
                 <span class="font-mono text-amber-300" id="ctrlTimerDisplay">${q.timerEndsAt && isOpen ? "⏱ " + formatCountdown(q.timerEndsAt - Date.now()) : ""}</span>
-                <span class="bg-slate-700 px-2.5 py-1 rounded-lg font-semibold text-white">${responded} / ${rosterCount || responded} responded</span>
+                ${can("live") ? `<span class="bg-slate-700 px-2.5 py-1 rounded-lg font-semibold text-white">${responded}${rosterCount ? ` / ${rosterCount}` : ""} responded</span>` : `<span class="text-slate-400">Responses are visible to the instructor only</span>`}
               </div>
             </div>
             <div class="text-lg font-bold text-white">${escapeHtml(qu.text)}</div>
@@ -6914,9 +7659,9 @@
             <button id="pollPrevBtn" ${qIdx === 0 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">← Prev</button>
             <button id="pollTimer60Btn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">⏱ Start 60s Timer</button>
             <button id="pollToggleOpenBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${isOpen ? "⏸ Close Poll" : "▶ Reopen Poll"}</button>
-            <button id="pollToggleBarsBtn" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">${qType === "wordcloud" ? (state.wcHideLive ? "☁️ Show Live Cloud" : "🙈 Hide Live Cloud") : (state.showLiveBars ? "🙈 Hide Live Results" : "📊 Show Live Results")}</button>
-            ${qType !== "wordcloud" && (qType !== "hotspot" || parseHotspotTarget(correctKey)) ? `<button id="pollRevealBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${qType === "hotspot" ? "✓ Reveal Target Zone" : "✓ Reveal Answer"}</button>` : ""}
-            ${gStats.hasShortAnswers ? `<button id="ctrlOpenSgBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-xl">✍️ Speed Grader</button>` : ""}
+            <button id="pollToggleBarsBtn" ${can("live") ? "" : "hidden"} class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">${qType === "wordcloud" ? (state.wcHideLive ? "☁️ Show Live Cloud" : "🙈 Hide Live Cloud") : (state.showLiveBars ? "🙈 Hide Live Results" : "📊 Show Live Results")}</button>
+            ${can("live") && qType !== "wordcloud" && (qType !== "hotspot" || parseHotspotTarget(correctKey)) ? `<button id="pollRevealBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${qType === "hotspot" ? "✓ Reveal Target Zone" : "✓ Reveal Answer"}</button>` : ""}
+            ${gStats.hasShortAnswers && gradingScope(q.id).allowed ? `<button id="ctrlOpenSgBtn" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-2 rounded-xl">✍️ Speed Grader</button>` : ""}
             <button id="pollNextBtn" ${qIdx >= totalQ - 1 ? "disabled" : ""} class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-semibold px-3 py-2 rounded-xl">Next →</button>
           </div>
         `;
@@ -6935,6 +7680,7 @@
         const revBtn = document.getElementById("pollRevealBtn");
         if (revBtn) {
           revBtn.onclick = async () => {
+            if (state.isTA && !state.quizKeys[q.id]) { showToast("The answer key is still loading. Try again in a moment.", "warn"); return; }
             const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: correctKey };
             await updateDoc(doc(db, "quizzes", q.id), { questionState: "revealed", timerEndsAt: null, revealedAnswers: rev });
             showToast("Revealed answer key to students!", "success");
@@ -7010,7 +7756,7 @@
               <button id="timedExtendBtn" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">+5 Min</button>
               <button id="timedCloseBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">${isOpen ? "Close Now" : "Reopen (10m)"}</button>
               ${
-                gStats.hasShortAnswers
+                gStats.hasShortAnswers && gradingScope(q.id).allowed
                   ? `<button id="ctrlOpenSgBtn" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold px-3 py-2 rounded-xl">
                       ✍️ Speed Grader${attentionCount ? ` (${attentionCount})` : ""}
                     </button>`
@@ -7019,7 +7765,7 @@
               <button id="timedFocusBtn" class="${countFocusFlags(q.id) ? "bg-amber-400 hover:bg-amber-300 text-slate-950" : "bg-slate-700 hover:bg-slate-600 text-white"} text-xs font-bold px-3 py-2 rounded-xl">
                 👁 Focus${countFocusFlags(q.id) ? ` (${countFocusFlags(q.id)} flagged)` : ""}
               </button>
-              <button id="timedReleaseBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">
+              <button id="timedReleaseBtn" ${can("owner") ? "" : "hidden"} class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">
                 ${hasReleased ? "Answers Released ✓" : "Release Answer Key"}
               </button>
             </div>
@@ -7384,7 +8130,7 @@
               </td>
               <td class="py-2.5 px-3 font-bold text-xs ${qPctCls}">${qAgg.maxTotal ? `${qAgg.overallPct.toFixed(1)}%` : "—"}</td>
               <td class="py-2.5 px-3 text-right">
-                <button data-del-roster-ids="${escapeHtml(delIds)}" class="del-roster-btn text-xs text-red-600 hover:underline">Remove</button>
+                ${can("owner") ? `<button data-del-roster-ids="${escapeHtml(delIds)}" class="del-roster-btn text-xs text-red-600 hover:underline">Remove</button>` : ""}
               </td>
             </tr>
           `;
@@ -7932,6 +8678,7 @@
 
       await setDoc(doc(db, "quizzes", newQuizId), {
         courseId: targetCourseId,
+        createdBy: state.user.uid,
         title: srcQ.title,
         quizFormat: srcQ.quizFormat || "mixed",
         mode: srcQ.mode || "timed",
@@ -8007,6 +8754,7 @@
       // Instructor Auth
       document.getElementById("instructorLoginForm").onsubmit = handleInstructorLogin;
       document.getElementById("instLogoutBtn").onclick = handleInstructorLogout;
+      bindTaEvents();
 
       // Instructor Tabs
       document.querySelectorAll(".inst-tab-btn").forEach((btn) => {
@@ -8163,6 +8911,7 @@
 
         await setDoc(doc(db, "quizzes", quizId), {
           courseId: c.id,
+          createdBy: state.user.uid,
           title: `Word Cloud: ${shortTitle}`,
           quizFormat: "wordcloud",
           mode: "live",
@@ -8191,7 +8940,7 @@
         });
         await setDoc(doc(db, "quiz_keys", quizId), { answers: { "0": "WORDCLOUD" }, points: { "0": 0 }, updatedAt: Date.now() });
         state.wcHideLive = false;
-        await patchCurrentCourse({ activeQuizId: quizId });
+        await setActiveQuizId(quizId);
         document.getElementById("wcPromptInput").value = "";
         showToast("☁️ Live Word Cloud is open! Student answers will appear in real time.", "success");
         if (openProjectorImmediately) {
@@ -8287,6 +9036,7 @@
 
         await setDoc(doc(db, "quizzes", quizId), {
           courseId: c.id,
+          createdBy: state.user.uid,
           title: `Diagram Poll: ${shortTitle}`,
           quizFormat: "mixed",
           mode: "live",
@@ -8319,7 +9069,7 @@
         });
         hotspotImageCache[hotspotKey(quizId, 0)] = state.hsInstantImage.dataUrl;
         state.showLiveBars = true;
-        await patchCurrentCourse({ activeQuizId: quizId });
+        await setActiveQuizId(quizId);
         document.getElementById("hsPromptInput").value = "";
         showToast("📍 Clickable Diagram Poll is live! Student pins will appear in real time.", "success");
         if (openProjectorImmediately) {
@@ -8471,6 +9221,7 @@
         const quizId = "quiz_" + Date.now();
         await setDoc(doc(db, "quizzes", quizId), {
           courseId: c.id,
+          createdBy: state.user.uid,
           title,
           quizFormat: document.getElementById("csvQuizFormat").value || "mixed",
           mode: document.getElementById("csvQuizMode").value,
@@ -8674,6 +9425,7 @@
 
         await setDoc(doc(db, "quizzes", quizId), {
           courseId: c.id,
+          createdBy: state.user.uid,
           title,
           quizFormat: document.getElementById("manQuizFormat").value || "mixed",
           mode: document.getElementById("manQuizMode").value,
@@ -8746,7 +9498,7 @@
         if (state.activeQuiz) {
           await updateDoc(doc(db, "quizzes", state.activeQuiz.id), { status: "closed", questionState: "closed" });
         }
-        await patchCurrentCourse({ activeQuizId: null });
+        await setActiveQuizId(null);
         document.getElementById("projectorOverlay").classList.add("hidden");
         showToast("Quiz / Poll ended.", "info");
       };
