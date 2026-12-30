@@ -59,7 +59,7 @@
       --theme-900: 39 53 31;
       --theme-950: 25 36 19;
     }
-    .staff-hidden { display: none !important; }
+    [data-staff-off] { display: none !important; }
     body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -6540,11 +6540,11 @@
       if (!isStaff()) return;
       document.querySelectorAll("[data-staff]").forEach((el) => {
         const ok = el.dataset.staff.split("|").some((d) => (d === "launch-new" ? can("quizzes") && can("live") : can(d)));
-        el.classList.toggle("staff-hidden", !ok);
+        el.toggleAttribute("data-staff-off", !ok); // an attribute, because other code rewrites class names
       });
       const tabs = [...document.querySelectorAll(".inst-tab-btn")];
       const active = tabs.find((b) => b.classList.contains("text-white"));
-      if (active?.classList.contains("staff-hidden")) tabs.find((b) => !b.classList.contains("staff-hidden"))?.click();
+      if (active?.hasAttribute("data-staff-off")) tabs.find((b) => !b.hasAttribute("data-staff-off"))?.click();
 
       const note = document.getElementById("taBanner");
       const e = taEntry();
@@ -7266,7 +7266,7 @@
       const container = document.getElementById("quizLibraryList");
 
       if (!quizzes.length) {
-        container.innerHTML = state.isTA ? `<div class="text-sm text-slate-400 py-4 text-center">No quizzes are assigned to you yet.</div>` : `<div class="text-sm text-slate-400 py-4 text-center">No quizzes saved for ${escapeHtml(getCourseShortLabel(c))} yet. Upload a CSV, build one above, or copy from another semester below.</div>`;
+        container.innerHTML = state.isTA ? `<div class="text-sm text-slate-400 py-4 text-center">${taEntry()?.enrolled ? "There are no live polls to run yet." : "No quizzes are assigned to you yet."}</div>` : `<div class="text-sm text-slate-400 py-4 text-center">No quizzes saved for ${escapeHtml(getCourseShortLabel(c))} yet. Upload a CSV, build one above, or copy from another semester below.</div>`;
       } else {
         container.innerHTML = quizzes
           .map((q) => {
