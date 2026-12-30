@@ -863,8 +863,10 @@
               </div>
 
               <div id="manManualFields" class="hidden space-y-1">
-                <label class="block text-[10px] text-slate-500">Model Answer / Rubric Hint (shown in Speed Grader &amp; after key release)</label>
+                <label class="block text-[10px] text-slate-500">Rubric (only you and your TAs see this)</label>
                 <input id="manRubric" type="text" placeholder="e.g., Macropores bypass the hydrophobic soil matrix via preferential flow paths" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                <label class="block text-[10px] text-slate-500 pt-1">Model answer for students (optional, shown if you release answers)</label>
+                <input id="manModel" type="text" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -1409,6 +1411,23 @@
     </div>
   </div>
 
+  <!-- ======================= RELEASE GRADES ======================= -->
+  <div id="releaseModal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4">
+    <div role="dialog" aria-labelledby="relTitle" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
+      <div><h3 id="relTitle" class="text-lg font-bold text-slate-900">Release grades</h3><p id="relQuiz" class="text-sm text-slate-600"></p></div>
+      <p id="relPending" class="hidden text-sm text-amber-950 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2"></p>
+      <button type="button" id="relScoresBtn" class="w-full text-left rounded-xl bg-soil-800 hover:bg-soil-900 disabled:bg-slate-400 text-white p-3.5">
+        <span class="block text-sm font-bold">Scores and comments</span>
+        <span class="block text-xs opacity-90">Correct answers stay private. Best if you'll reuse the questions.</span></button>
+      <button type="button" id="relAnswersBtn" class="w-full text-left rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 p-3.5">
+        <span class="block text-sm font-bold">Scores, comments and correct answers</span>
+        <span class="block text-xs text-slate-600">Best for learning. Students can keep a copy of the answers.</span></button>
+      <p id="relModelNote" class="hidden text-xs text-slate-500">A written question here has no model answer, so students won't see one. Your rubric is never shown. To add a model answer, cancel and use Edit on the quiz.</p>
+      <p class="text-xs text-slate-500">After release, only you can change grades. TAs can't.</p>
+      <div class="text-right"><button type="button" id="relCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button></div>
+    </div>
+  </div>
+
   <!-- ======================= GIVE A QUIZ AGAIN ======================= -->
   <div id="relaunchModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div role="dialog" aria-labelledby="relaunchTitle" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
@@ -1423,7 +1442,7 @@
         <span class="block text-sm font-bold">Reopen the original</span>
         <span class="block text-xs text-slate-600">For students who missed it. Scores go in the same column.</span>
       </button>
-      <p id="relaunchReleasedNote" class="hidden text-xs text-slate-500">The original can't be reopened because its answers have been released.</p>
+      <p id="relaunchReleasedNote" class="hidden text-xs text-slate-500">The original can't be reopened because its grades have been released.</p>
       <div class="text-right"><button type="button" id="relaunchCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button></div>
     </div>
   </div>
@@ -1477,7 +1496,7 @@
         <div id="sgFooterSummary" class="text-xs text-slate-600">--</div>
         <div class="flex flex-wrap gap-2">
           <button id="sgReleaseKeyBtn" data-staff="owner" type="button" class="text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-xl">
-            ✓ Release Grades &amp; Key to Students
+            ✓ Release grades to students
           </button>
           <button id="sgSheetDownBtn" data-staff="owner" type="button" class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3.5 py-2 rounded-xl">
             ⬇ Download Grading Sheet
@@ -2634,6 +2653,11 @@
               });
               countsInAvg = max > 0 && !pending; // an ungraded answer is not a zero
               stateTag = pending ? "pending" : "graded";
+            } else if (qd.released === "scores" && s.result) {
+              earned = s.result.earned;
+              pending = s.result.pending;
+              countsInAvg = max > 0 && !pending;
+              stateTag = pending ? "pending" : "graded";
             } else {
               stateTag = "unreleased";
             }
@@ -2654,6 +2678,7 @@
           }
 
           quizRows.push({
+            view: (stateTag === "graded" || stateTag === "pending") ? qd.id : null,
             title: qd.excludeFromGrade ? `${qd.title} (doesn't count)` : qd.title,
             mode: qd.mode,
             when: (s && s.submittedAt) || qd.closesAt || qd.createdAtMs || 0,
@@ -2740,6 +2765,7 @@
                         <div class="flex items-center justify-between gap-2 px-3 py-2 ${r.missed ? "bg-red-50/40" : "bg-white"}">
                           <div class="min-w-0">
                             <div class="font-semibold text-slate-800 text-sm truncate">${escapeHtml(r.title || "Quiz")}</div>
+                            ${r.view ? `<button type="button" data-view-result="${escapeHtml(r.view)}" class="text-xs font-semibold text-soil-700 underline">See answers and comments</button>` : ""}
                             <div class="text-[11px] text-slate-500">${r.mode === "live" ? "Live poll" : "Timed quiz"}${r.when ? " • " + escapeHtml(shortDateTime(r.when)) : ""}</div>
                           </div>
                           <span class="shrink-0 text-xs font-bold ${
@@ -2776,6 +2802,21 @@
             }
             <p class="text-[11px] text-slate-500">Shows your actual scores with no drops applied so you always know your exact standing.${!quizSnap ? " (Publish Firestore Rules v6 to include skipped quizzes automatically.)" : ""}</p>
           </section>`;
+        bodyEl.querySelectorAll("[data-view-result]").forEach((b) => {
+          b.onclick = () => {
+            const qd = quizMap[b.dataset.viewResult], sub = subByQuizId[b.dataset.viewResult];
+            const view = releasedResult(qd, sub);
+            if (!view) return;
+            const back = [...bodyEl.childNodes];
+            bodyEl.innerHTML = `
+              <button type="button" id="resultBack" class="text-sm font-semibold text-soil-700 underline">← Back to my record</button>
+              <div><div class="font-bold text-slate-900 text-base">${escapeHtml(qd.title)}</div>
+              <div class="text-sm text-slate-700">${view.pending ? `Not final yet. Points so far: ${view.earned} of ${view.max}.` : `Score: <strong>${view.earned} of ${view.max} points</strong>`}</div></div>
+              <div class="space-y-3">${resultCardsHtml(qd, sub, view)}</div>`;
+            bodyEl.scrollTop = 0;
+            bodyEl.querySelector("#resultBack").onclick = () => bodyEl.replaceChildren(...back);
+          };
+        });
       } catch (err) {
         console.error(err);
         bodyEl.innerHTML = `<div class="text-sm text-red-700">Could not load your record (${escapeHtml(err.code || err.message || "error")}). Try again in a moment.</div>`;
@@ -5781,6 +5822,74 @@
       }
     }
 
+    // ---- What a student sees once grades are out ----
+    // "answers": the key is on the quiz, so the page can work out each score.
+    // "scores": the key stays private and the instructor's page has written the scores on the result.
+    function releasedResult(q, sub) {
+      if (!sub) return null;
+      const rev = q.revealedAnswers || {};
+      const has = (i) => Object.prototype.hasOwnProperty.call(rev, String(i));
+      if (q.released === "scores") {
+        if (!sub.result) return null;
+        const r = sub.result;
+        return { earned: r.earned, max: r.max, pending: r.pending, item: (i) => r.per?.[String(i)] || { p: 0, m: 0 }, key: (i) => (q.mode === "live" && has(i) ? rev[String(i)] : null) };
+      }
+      if (!Object.keys(rev).length) return null;
+      const items = (q.questions || []).map((qu, i) => {
+        const ev = evaluateQuestionResponse(qu, rev[String(i)], qu.points, sub.answers?.[String(i)], sub.manualGrades?.[String(i)]);
+        return { p: ev.accPts, m: ev.maxAccPts, w: ev.isPendingManual };
+      });
+      return {
+        earned: round2(items.reduce((n, x) => n + x.p, 0)), max: round2(items.reduce((n, x) => n + x.m, 0)), pending: items.filter((x) => x.w).length,
+        item: (i) => items[i],
+        // Quizzes released before model answers existed stored the grading rubric here, which students shouldn't see.
+        key: (i) => (!has(i) || (q.questions[i].type === "manual" && q.mode === "timed" && !q.released) ? null : rev[String(i)])
+      };
+    }
+
+    function studentAnswerText(qu, value) {
+      const v = String(value ?? "").trim();
+      if (!v) return "No answer";
+      if ((qu.type || "mcq") === "mcq") return qu.options?.[v] || v; // no letter: choices may have been shuffled on the student's screen
+      return qu.type === "hotspot" ? "Pin placed" : v;
+    }
+
+    function resultCardsHtml(q, sub, view) {
+      return getStudentQuestionOrder(q).map((i, n) => {
+        const qu = q.questions[i];
+        const type = qu.type || "mcq";
+        const { p, m, w } = view.item(i);
+        const scored = m > 0;
+        const key = view.key(i);
+        const full = scored && p >= m;
+        const [box, tone] = !scored ? ["border-slate-200 bg-white", "text-slate-600"]
+          : w ? ["border-sky-300 bg-sky-50/50", "text-sky-900"]
+          : full ? ["border-emerald-300 bg-emerald-50/50", "text-emerald-800"]
+          : p > 0 ? ["border-amber-300 bg-amber-50/50", "text-amber-900"]
+          : ["border-red-300 bg-red-50/50", "text-red-800"];
+        let right = "";
+        if (key !== null && !w && type === "manual") {
+          const model = String(key).replace(/^MANUAL:?\s*/i, "").trim();
+          if (model) right = `<div><span class="text-slate-600">Model answer:</span> <span class="text-slate-900">${escapeHtml(model)}</span></div>`;
+        } else if (key !== null && scored && !full) {
+          const text = type === "mcq" ? studentAnswerText(qu, key) : formatKeyDisplay(type, key, qu);
+          right = `<div><span class="text-slate-600">Correct answer:</span> <strong class="text-emerald-800">${escapeHtml(text)}</strong></div>`;
+        }
+        const comment = String(sub.manualGrades?.[String(i)]?.comment || "").trim();
+        return `
+          <div class="p-3.5 rounded-xl border ${box} text-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-600">Question ${n + 1}</span>
+              <span class="font-bold ${tone}">${!scored ? "Not scored" : w ? "Waiting for grading" : `${full ? "✓ " : ""}${p} of ${m} point${m === 1 ? "" : "s"}`}</span>
+            </div>
+            <div class="font-semibold text-slate-900">${escapeHtml(qu.text)}</div>
+            <div class="whitespace-pre-wrap break-words"><span class="text-slate-600">Your answer:</span> <strong class="text-slate-900">${escapeHtml(studentAnswerText(qu, sub.answers?.[String(i)]))}</strong></div>
+            ${right}
+            ${comment ? `<div class="rounded-lg bg-white border border-slate-300 px-3 py-2 whitespace-pre-wrap text-slate-900"><span class="font-semibold">Comment:</span> ${escapeHtml(comment)}</div>` : ""}
+          </div>`;
+      }).join("");
+    }
+
     // Lists the unanswered questions before submitting, each with a button to go straight to it.
     function openUnansweredReview(quiz, missing) {
       const n = missing.length;
@@ -6118,7 +6227,7 @@
                         : "border-amber-300 bg-amber-50 text-amber-950"
                     }">
                       <div class="font-bold">${evalRes.isCorrect ? "✓ " : evalRes.isPendingManual ? "✍️ " : "• "}${escapeHtml(evalRes.statusLabel)}</div>
-                      <div><strong>Expected / Key:</strong> ${escapeHtml(formatKeyDisplay(qType, revealedKey, question))}</div>
+                      ${isUngradedType(qType) ? "" : `<div><strong>Answer:</strong> ${escapeHtml(formatKeyDisplay(qType, revealedKey, question).replace(/^Rubric: /, ""))}</div>`}
                     </div>`
                   : ""
               }
@@ -6215,7 +6324,7 @@
       const isOpen = q.status === "open" && !timerExpired;
       const timeUpWithWork = Boolean(sub && !sub.completed && !isOpen && Object.values(sub.answers || {}).some((v) => String(v || "").trim()));
       const hasSubmission = Boolean(sub && sub.completed) || timeUpWithWork;
-      const canEditSubmission = Boolean(sub?.completed) && isOpen && !Object.keys(q.revealedAnswers || {}).length && !Object.keys(myManualGrades).length;
+      const canEditSubmission = Boolean(sub?.completed) && isOpen && !q.released && !Object.keys(q.revealedAnswers || {}).length && !Object.keys(myManualGrades).length;
       const editing = canEditSubmission && state.studentTimedEditing;
       const alreadySubmitted = hasSubmission && !editing;
       const revealed = q.revealedAnswers || {};
@@ -6250,17 +6359,8 @@
 
       if (alreadySubmitted) {
         const missingNow = order.map((o, d) => (String(myAnswers[String(o)] ?? "").trim() ? 0 : d + 1)).filter(Boolean);
-        let earnedTotal = 0;
-        let maxTotal = 0;
-        let pendingCount = 0;
-        if (hasRevealed) {
-          (q.questions || []).forEach((qu, idx) => {
-            const ev = evaluateQuestionResponse(qu, revealed[String(idx)], qu.points, myAnswers[String(idx)], myManualGrades[String(idx)]);
-            maxTotal += ev.maxAccPts;
-            earnedTotal += ev.accPts;
-            if (ev.isPendingManual) pendingCount++;
-          });
-        }
+        const view = releasedResult(q, sub);
+        const earnedTotal = view?.earned ?? 0, maxTotal = view?.max ?? 0, pendingCount = view?.pending ?? 0;
 
         body.innerHTML = `
           <div class="text-left space-y-4">
@@ -6268,14 +6368,14 @@
               <div class="font-bold">${timeUpWithWork ? "⏱ Time ran out. Your saved answers were handed in" : "✅ Quiz Submitted"}: ${escapeHtml(q.title)}</div>
               <div class="text-xs mt-1">
                 ${
-                  hasRevealed
+                  view
                     ? (pendingCount > 0
                         ? `<strong>Not final yet.</strong> ${pendingCount} written answer${pendingCount > 1 ? "s are" : " is"} waiting to be graded. Points so far: ${earnedTotal} of ${maxTotal}.`
                         : `Score: <strong>${earnedTotal} / ${maxTotal} pts (${maxTotal ? ((earnedTotal / maxTotal) * 100).toFixed(1) : "0.0"}%)</strong>.`)
-                    : "Your answers are recorded. Your instructor will release grades and the answer key after the quiz closes."
+                    : "Your answers are recorded. Your instructor will release grades after the quiz closes."
                 }
               </div>
-              ${!hasRevealed && missingNow.length ? `<div class="text-xs mt-2 text-amber-900 font-semibold">Not answered: question${missingNow.length === 1 ? "" : "s"} ${missingNow.join(", ")}</div>` : ""}
+              ${!view && missingNow.length ? `<div class="text-xs mt-2 text-amber-900 font-semibold">Not answered: question${missingNow.length === 1 ? "" : "s"} ${missingNow.join(", ")}</div>` : ""}
               ${canEditSubmission ? `
                 <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
                   <button type="button" id="editQuizBtn" class="bg-white hover:bg-emerald-100 border border-emerald-400 text-emerald-950 text-sm font-bold px-4 py-2 rounded-xl">✏️ Change my answers</button>
@@ -6284,38 +6384,8 @@
               ${!isOpen && state.studentTimedEditing ? `<div class="text-xs mt-2">Time ran out before you submitted your changes, so your earlier answers count.</div>` : ""}
             </div>
             ${
-              hasRevealed
-                ? `<div class="space-y-3">
-                    ${order
-                      .map((origIdx, dispIdx) => {
-                        const qu = q.questions[origIdx];
-                        const qType = qu.type || "mcq";
-                        const mine = myAnswers[String(origIdx)] || "";
-                        const corr = revealed[String(origIdx)] || "";
-                        const ev = evaluateQuestionResponse(qu, corr, qu.points, mine, myManualGrades[String(origIdx)]);
-                        const myDisplay = qType === "mcq" && mine ? (qu.options?.[mine] ? `${mine}. ${qu.options[mine]}` : mine) : qType === "hotspot" ? (mine ? "Pin placed" : "No answer") : (mine || "No answer");
-                        const corrDisplay = formatKeyDisplay(qType, corr, qu);
-                        const boxCls = ev.isPendingManual
-                          ? "border-sky-200 bg-sky-50/40"
-                          : ev.isCorrect || qType === "open"
-                          ? "border-emerald-200 bg-emerald-50/40"
-                          : ev.isManuallyGraded && ev.accPts > 0
-                          ? "border-amber-200 bg-amber-50/40"
-                          : "border-red-200 bg-red-50/40";
-                        return `
-                          <div class="p-3 rounded-xl border ${boxCls} text-xs space-y-1">
-                            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                              <span>${dispIdx + 1} of ${totalQ} • ${escapeHtml(QTYPE_LABELS[qType] || "MCQ")}</span>
-                              <span>${escapeHtml(ev.statusLabel)}</span>
-                            </div>
-                            <div class="font-semibold text-slate-900">${escapeHtml(qu.text)}</div>
-                            <div>Your answer: <strong>${escapeHtml(myDisplay)}</strong></div>
-                            <div>Key / Guide: <strong class="text-emerald-700">${escapeHtml(corrDisplay)}</strong></div>
-                          </div>
-                        `;
-                      })
-                      .join("")}
-                  </div>`
+              view
+                ? `<div class="space-y-3">${resultCardsHtml(q, sub, view)}</div>`
                 : ""
             }
           </div>
@@ -7114,6 +7184,7 @@
       try {
         await updateDoc(doc(db, "quiz_submissions", r.s.id), { [`manualGrades.${r.idx}`]: deleteField() });
         delete grader.drafts[k];
+        delete grader.notes[k];
         delete grader.status[k];
         showToast("Score erased.", "success");
       } catch (err) { showToast("Not erased: " + err.message, "error"); }
@@ -7337,7 +7408,7 @@
     }
 
     // ---- Grade outside the app: download a sheet, fill in New points, upload it ----
-    const SHEET_COLS = ["Row ID (do not edit)", "Student ID", "Name", "Question", "Max points", "Key or rubric", "Student answer", "Points now", "New points"];
+    const SHEET_COLS = ["Row ID (do not edit)", "Student ID", "Name", "Question", "Max points", "Key or rubric", "Student answer", "Points now", "New points", "Comment for student"];
 
     function gradingSheetItems(q) {
       const keyDoc = state.quizKeys[q.id] || { answers: {}, points: {} };
@@ -7355,7 +7426,8 @@
             key: formatKeyDisplay(qu.type, keyDoc.answers?.[k] || "", qu),
             answer: String(s.answers?.[k] ?? ""),
             now: ev.isPendingManual ? "" : ev.accPts,
-            manual: Boolean(s.manualGrades?.[k])
+            manual: Boolean(s.manualGrades?.[k]),
+            comment: String(s.manualGrades?.[k]?.comment || "")
           });
         }));
       return items;
@@ -7370,7 +7442,7 @@
       const safe = (v) => (/^[=+\-@\t]/.test(v) && Number.isNaN(Number(v)) ? "'" + v : v);
       const rows = items.map((x) => [
         x.rowId, x.s.studentId, state.speedGraderAnon ? "(hidden)" : safe(x.s.name || ""),
-        `Q${x.idx + 1}: ${x.qu.text || ""}`, x.max, safe(x.key), safe(x.answer), x.now, ""
+        `Q${x.idx + 1}: ${x.qu.text || ""}`, x.max, safe(x.key), safe(x.answer), x.now, "", x.comment
       ]);
       downloadCsvFile(`${filePrefix()}_${q.title.replace(/[^a-z0-9]/gi, "_")}_Grading_Sheet.csv`, ["\uFEFF" + SHEET_COLS[0], ...SHEET_COLS.slice(1)], rows);
     }
@@ -7384,7 +7456,7 @@
       const rows = parseCsv(await file.text());
       const head = (rows.shift() || []).map((h) => h.toLowerCase());
       const col = (name) => head.findIndex((h) => h.startsWith(name));
-      const cId = col("row id"), cNew = col("new points"), cNow = col("points now");
+      const cId = col("row id"), cNew = col("new points"), cNow = col("points now"), cNote = col("comment");
       if (cId < 0 || cNew < 0) { showToast("This isn't a grading sheet. The Row ID and New points columns are needed.", "error"); return; }
 
       const byId = new Map(gradingSheetItems(q).map((x) => [x.rowId, x]));
@@ -7392,10 +7464,12 @@
       const changes = [], problems = [];
       let blank = 0, same = 0, replaced = 0, moved = 0;
       rows.forEach((r, i) => {
-        const raw = (r[cNew] || "").trim();
-        if (!raw) { blank++; return; }
         const at = `Row ${i + 2}`;
         const x = byId.get((r[cId] || "").trim());
+        const note = cNote < 0 ? x?.comment || "" : (r[cNote] || "").trim().replace(/^'(?=[=+\-@])/, "").slice(0, 1000);
+        let raw = (r[cNew] || "").trim();
+        if (!raw && x?.manual && note !== x.comment) raw = String(x.now); // only the comment changed
+        if (!raw) { blank++; if (x && !x.manual && note) problems.push(`${at} (${x.s.studentId}, Q${x.idx + 1}): has a comment but no score, so it wasn't saved.`); return; }
         if (!x) { problems.push(`${at}: this row doesn't belong to this quiz.`); return; }
         const who = `${at} (${x.s.studentId}, Q${x.idx + 1})`;
         if (seen.has(x.rowId)) { problems.push(`${who}: appears twice.`); return; }
@@ -7403,10 +7477,10 @@
         const pts = Number(raw);
         if (!Number.isFinite(pts) || pts < 0) { problems.push(`${who}: "${raw}" is not a valid score.`); return; }
         if (pts > x.max) { problems.push(`${who}: ${raw} is above the maximum of ${x.max}.`); return; }
-        if (x.manual && Number(x.now) === pts) { same++; return; }
+        if (x.manual && Number(x.now) === pts && note === x.comment) { same++; return; }
         if (x.manual) replaced++;
         if (cNow >= 0 && String(x.now) !== (r[cNow] || "").trim() && Number(x.now || NaN) !== Number(r[cNow] || NaN)) moved++;
-        changes.push({ x, pts });
+        changes.push({ x, pts, note });
       });
 
       sheetChanges = { quizId: q.id, changes };
@@ -7432,9 +7506,9 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
       const patches = new Map();
-      sheetChanges.changes.forEach(({ x, pts }) => {
+      sheetChanges.changes.forEach(({ x, pts, note }) => {
         const p = patches.get(x.s.id) || {};
-        p[`manualGrades.${x.k}`] = { points: pts, gradedAt: Date.now(), gradedBy: state.user.uid };
+        p[`manualGrades.${x.k}`] = { points: pts, gradedAt: Date.now(), gradedBy: state.user.uid, ...(note ? { comment: note } : {}) };
         patches.set(x.s.id, p);
       });
       const failed = [];
@@ -7702,7 +7776,7 @@
     // but not added, removed or reordered.
     // =========================================================================
     function editLevel(q) {
-      const released = Object.keys(q.revealedAnswers || {}).length > 0;
+      const released = Boolean(q.released) || Object.keys(q.revealedAnswers || {}).length > 0;
       const subs = state.allQuizSubmissions.some((x) => x.quizId === q.id);
       const open = asStarted(q).status === "open" && (q.mode === "live" || !q.closesAt || Date.now() < q.closesAt);
       if (open) return "running";
@@ -7729,6 +7803,7 @@
         questions: (q.questions || []).map((qu, i) => ({
           q: JSON.parse(JSON.stringify(qu)),
           key: qu.type === "manual" ? String(key?.answers?.[String(i)] ?? "").replace(/^MANUAL:?\s*/i, "") : String(key?.answers?.[String(i)] ?? ""),
+          model: String(key?.model?.[String(i)] ?? ""),
           points: Number(key?.points?.[String(i)] ?? qu.points ?? 2)
         }))
       };
@@ -7758,7 +7833,8 @@
               </div>`).join("")}<p class="text-[11px] text-slate-500">Select the letter of the correct answer.</p></div>`
           : t === "numeric" ? `<label class="block text-xs text-slate-600">Correct number, with an optional ± range, such as 50.9 +- 0.5${f("key", x.key, true)}</label>`
           : t === "keyword" ? `<label class="block text-xs text-slate-600">Accepted answers, separated by |${f("key", x.key, true)}</label>`
-          : t === "manual" ? `<label class="block text-xs text-slate-600">Rubric or model answer<textarea data-qe="${i}" data-f="key" rows="2" class="${inp}">${escapeHtml(x.key)}</textarea></label>`
+          : t === "manual" ? `<label class="block text-xs text-slate-600">Rubric (only you and your TAs see this)<textarea data-qe="${i}" data-f="key" rows="2" class="${inp}">${escapeHtml(x.key)}</textarea></label>
+              <label class="block text-xs text-slate-600">Model answer for students (optional, shown if you release answers)<textarea data-qe="${i}" data-f="model" rows="2" class="${inp}">${escapeHtml(x.model || "")}</textarea></label>`
           : `<p class="text-xs text-slate-500">${t === "hotspot" ? "The image and target area can't be changed here." : "This question isn't scored."}</p>`;
         const scored = !isUngradedType(t) && !(t === "hotspot" && !x.points);
         return `
@@ -7798,6 +7874,7 @@
           const f = el.dataset.f;
           if (f === "text") x.q.text = el.value;
           else if (f === "points") x.points = el.value;
+          else if (f === "model") x.model = el.value;
           else if (f === "key") { if (el.type !== "radio" || el.checked) x.key = el.value; }
           else {
             x.had ||= { ...(x.q.options || {}) }; // emptying a box must not lock it
@@ -7861,15 +7938,16 @@
       const btn = document.getElementById("qeSaveBtn");
       btn.disabled = true;
       try {
-        const answers = {}, points = {};
+        const answers = {}, points = {}, model = {};
         const questions = qe.questions.map((x, i) => {
           const type = x.q.type || "mcq";
           const pts = isUngradedType(type) ? 0 : Number(x.points);
           answers[String(i)] = type === "manual" ? (x.key.trim() ? `MANUAL: ${x.key.trim()}` : "MANUAL") : x.key.trim();
           points[String(i)] = pts;
+          if (type === "manual" && x.model?.trim()) model[String(i)] = x.model.trim();
           return { ...x.q, index: i, type, text: x.q.text.trim(), points: pts };
         });
-        await updateDoc(doc(db, "quiz_keys", qe.id), { answers, points, updatedAt: Date.now() });
+        await updateDoc(doc(db, "quiz_keys", qe.id), { answers, points, model, updatedAt: Date.now() });
         const patch = { title: qe.title.trim(), questions, updatedAt: Date.now() };
         if (qe.level === "full") {
           Object.assign(patch, { durationMinutes: Number(qe.minutes), shuffleQuestions: qe.shuffleQuestions, shuffleOptions: qe.shuffleOptions, oneAtATime: qe.oneAtATime, requireGeofence: qe.requireGeofence });
@@ -8111,6 +8189,7 @@
     }
 
     function renderQuizLibrary() {
+      queueResultSync();
       renderReviewBanner();
       const c = getCourse();
       const quizzes = getCurrentQuizzes();
@@ -8159,7 +8238,7 @@
                       ${qList.length} questions${gStats.shortCount ? ` (${gStats.shortCount} short-answer)` : ""} • <strong>${maxTot} pts max</strong> ${can("scores") || can("live") || gradingScope(q.id).allowed ? `• ${subs.length} submissions ` : ""}• ${q.requireGeofence ? "Geo-walled" : "Open GPS"} • ${q.launchedAt ? `<strong>Given ${escapeHtml(shortDateTime(q.launchedAt))}</strong>` : `Created ${escapeHtml(shortDateTime(q.createdAtMs || 0))}`}${(() => {
                         if (!can("owner")) return "";
                         const w = writtenProgress(q);
-                        return !w.total ? "" : isFullyReleased(q) ? " • Released" : ` • <strong class="${w.left ? "text-amber-800" : "text-emerald-800"}">${w.total - w.left} of ${w.total} written answers graded</strong>`;
+                        return q.released === "scores" ? " • Scores released" : isReleased(q) ? " • Released" : !w.total ? "" : ` • <strong class="${w.left ? "text-amber-800" : "text-emerald-800"}">${w.total - w.left} of ${w.total} written answers graded</strong>`;
                       })()}
                     </div>`;
                   })()}
@@ -8356,27 +8435,29 @@
     }
 
     // Resolves only after Firebase has accepted the grade, so "Saved" on screen means it is stored.
-    async function saveManualGrade(subDocId, qIdx, pts) {
+    async function saveManualGrade(subDocId, qIdx, pts, comment = "") {
       const by = state.user.uid;
-      const patch = { [`manualGrades.${qIdx}`]: { points: pts, gradedAt: Date.now(), gradedBy: by } };
+      const patch = { [`manualGrades.${qIdx}`]: { points: pts, gradedAt: Date.now(), gradedBy: by, ...(comment ? { comment } : {}) } };
       if (state.isTA) patch.lastGrade = { q: String(qIdx), by, at: Date.now() }; // lets the rules check that a TA changed one grade only
       await updateDoc(doc(db, "quiz_submissions", subDocId), patch);
     }
 
     // Typed but unsaved scores, and the result of the last save, per answer. Kept outside the DOM so a
     // live update from Firebase can't wipe what the grader is typing.
-    const grader = { drafts: {}, status: {}, subId: null, view: "one" };
+    const grader = { drafts: {}, notes: {}, status: {}, subId: null, view: "one" };
+    const unsavedCount = () => new Set([...Object.keys(grader.drafts), ...Object.keys(grader.notes)]).size;
     const gradeKey = (subId, idx) => `${subId}#${idx}`;
 
     function resetGrader() {
       grader.drafts = {};
+      grader.notes = {};
       grader.status = {};
       grader.subId = null;
     }
 
     function closeSpeedGrader() {
-      const n = Object.keys(grader.drafts).length;
-      if (n && !confirm(`${n} score${n === 1 ? " is" : "s are"} typed but not saved. Close without saving?`)) return;
+      const n = unsavedCount();
+      if (n && !confirm(`${n} grade${n === 1 ? " is" : "s are"} typed but not saved. Close without saving?`)) return;
       resetGrader();
       document.getElementById("speedGraderModal").classList.add("hidden");
       state.speedGraderQuizId = null;
@@ -8402,7 +8483,8 @@
           const own = state.isTA && Boolean(state.ta?.studentId) && normalizeStudentId(s.studentId) === state.ta.studentId;
           return {
             s, sIdx, raw, manG, own, max, idx,
-            locked: own || Boolean(state.isTA && manG && manG.gradedBy !== state.user.uid),
+            closed: state.isTA && (Boolean(q.released) || (q.mode === "timed" && Object.keys(q.revealedAnswers || {}).length > 0)),
+            locked: own || Boolean(state.isTA && (q.released || (q.mode === "timed" && Object.keys(q.revealedAnswers || {}).length > 0) || (manG && manG.gradedBy !== state.user.uid))),
             ev: evaluateQuestionResponse(qu, key, max, raw, manG)
           };
         });
@@ -8417,8 +8499,9 @@
       if (st?.busy) return `<span class="text-slate-600">Saving...</span>`;
       if (st?.error) return `<span class="text-red-700 font-bold">${escapeHtml(st.error)}</span>`;
       if (r.own) return `<span class="text-amber-900 font-semibold">This has your own T-number, so only the instructor can grade it.</span>`;
-      if (grader.drafts[gradeKey(r.s.id, r.idx)] !== undefined) return `<span class="text-amber-800 font-bold">Not saved yet</span>`;
-      if (r.manG) return `<span class="text-emerald-800 font-bold">✓ Saved: ${r.manG.points} of ${r.max}</span> <span class="text-slate-500">${escapeHtml(gradedByLabel(r.manG))}${r.locked ? ". Only the instructor can change it." : ""}</span>`;
+      if (grader.drafts[gradeKey(r.s.id, r.idx)] !== undefined || grader.notes[gradeKey(r.s.id, r.idx)] !== undefined) return `<span class="text-amber-800 font-bold">Not saved yet</span>`;
+      if (r.manG) return `<span class="text-emerald-800 font-bold">✓ Saved: ${r.manG.points} of ${r.max}</span> <span class="text-slate-500">${escapeHtml(gradedByLabel(r.manG))}${r.closed ? ". Grades are released, so only the instructor can change it." : r.locked ? ". Only the instructor can change it." : ""}</span>`;
+      if (r.closed) return `<span class="text-slate-600">Grades are released, so only the instructor can grade this now.</span>`;
       if (r.ev.isPendingManual) return `<span class="text-amber-800 font-semibold">Needs a grade</span>`;
       return r.raw.trim() ? `<span class="text-slate-600">Graded by the app. Change it only if the app got it wrong.</span>` : `<span class="text-slate-500">No answer, so it counts as 0.</span>`;
     }
@@ -8448,6 +8531,9 @@
                   <span class="text-slate-500 font-normal">of ${r.max}</span>
                 </label>
               </div>`}
+            ${r.locked ? (r.manG?.comment ? `<div class="text-sm text-slate-800"><strong>Comment:</strong> ${escapeHtml(r.manG.comment)}</div>` : "") : `
+              <label class="block text-xs text-slate-600">Comment for the student (optional)
+                <textarea rows="2" maxlength="1000" data-g-note="${escapeHtml(k)}" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm text-slate-900">${escapeHtml(grader.notes[k] ?? r.manG?.comment ?? "")}</textarea></label>`}
             <div data-g-status="${escapeHtml(k)}" aria-live="polite" class="text-xs">${gradeStatusHtml(r)}</div>
             ${state.isInstructor && r.manG ? `<button type="button" data-g-clear="${escapeHtml(k)}" class="text-xs font-semibold text-red-700 underline">Erase this score</button>` : ""}`}
         </div>`;
@@ -8463,15 +8549,17 @@
         renderSpeedGrader();
         return false;
       }
+      const comment = String(grader.notes[k] ?? r.manG?.comment ?? "").trim();
       if (pts > r.max && !confirm(`${pts} is above the maximum of ${r.max}. Save it anyway?`)) return false;
       grader.status[k] = { busy: true };
       renderSpeedGrader();
       try {
-        await saveManualGrade(r.s.id, r.idx, pts);
+        await saveManualGrade(r.s.id, r.idx, pts, comment);
         delete grader.drafts[k];
+        delete grader.notes[k];
         delete grader.status[k];
         const local = state.allQuizSubmissions.find((x) => x.id === r.s.id);
-        if (local) local.manualGrades = { ...(local.manualGrades || {}), [String(r.idx)]: { points: pts, gradedAt: Date.now(), gradedBy: state.user.uid } };
+        if (local) local.manualGrades = { ...(local.manualGrades || {}), [String(r.idx)]: { points: pts, gradedAt: Date.now(), gradedBy: state.user.uid, ...(comment ? { comment } : {}) } };
         return true;
       } catch (err) {
         console.error("Grade not saved:", err);
@@ -8542,6 +8630,7 @@
 
       const active = document.activeElement;
       const typing = active?.dataset?.gInput || null;
+      const noting = active?.dataset?.gNote ? { k: active.dataset.gNote, at: active.selectionStart } : null;
       const bodyEl = document.getElementById("sgBody");
       bodyEl.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-1.5">
@@ -8583,6 +8672,15 @@
           (document.getElementById("gSaveNext") || bodyEl.querySelector(`[data-g-save="${CSS.escape(rowOf(inp.dataset.gInput).s.id)}"]`))?.click();
         };
       });
+      bodyEl.querySelectorAll("[data-g-note]").forEach((ta) => {
+        ta.oninput = () => {
+          const k = ta.dataset.gNote;
+          grader.notes[k] = ta.value;
+          delete grader.status[k];
+          const el = bodyEl.querySelector(`[data-g-status="${CSS.escape(k)}"]`);
+          if (el && rowOf(k)) el.innerHTML = gradeStatusHtml(rowOf(k));
+        };
+      });
       bodyEl.querySelectorAll("[data-g-fill]").forEach((b) => {
         b.onclick = () => {
           const inp = bodyEl.querySelector(`[data-g-input="${CSS.escape(b.dataset.gFill)}"]`);
@@ -8611,12 +8709,16 @@
         const inp = bodyEl.querySelector(`[data-g-input="${CSS.escape(typing)}"]`);
         if (inp && document.activeElement !== inp) inp.focus();
       }
+      if (noting) {
+        const ta = bodyEl.querySelector(`[data-g-note="${CSS.escape(noting.k)}"]`);
+        if (ta && document.activeElement !== ta) { ta.focus(); ta.setSelectionRange(noting.at, noting.at); }
+      }
 
       // Progress over every written answer this person is responsible for
       const written = shortQs.flatMap(({ qu: x, idx }) => (x.type === "manual" ? data.rowsFor(idx).filter((r) => r.raw.trim()) : []));
       const left = written.filter(needsGrade).length;
       const near = shortQs.reduce((n, { idx }) => n + data.rowsFor(idx).filter((r) => r.ev.isNearMiss).length, 0);
-      const drafts = Object.keys(grader.drafts).length;
+      const drafts = unsavedCount();
       document.getElementById("sgFooterSummary").innerHTML =
         `<strong class="text-slate-900">${written.length - left} of ${written.length} written answers graded and saved</strong>` +
         `${drafts ? ` • <span class="text-amber-800 font-bold">${drafts} not saved</span>` : ""}${near ? ` • ${near} close answer${near === 1 ? "" : "s"} worth a look` : ""}`;
@@ -8624,7 +8726,7 @@
         document.getElementById("gDone").innerHTML = `
           <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 space-y-2">
             <div class="font-bold">✓ All ${written.length} written answers${state.isTA ? " assigned to you" : ""} are graded and saved.</div>
-            <div>${state.isTA ? "Your instructor sees them in ClassHorizon and will review and release them. You can still go back and change your own grades." : "Review them here, then release the grades below when you're ready."}</div>
+            <div>${state.isTA ? "Your instructor sees them in ClassHorizon and will review and release them. You can change your own grades until they are released." : "Review them here, then release the grades below when you're ready."}</div>
             ${state.isTA ? `<button type="button" id="gEmail" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white hover:bg-emerald-100 border border-emerald-400">✉️ Email the instructor</button>` : ""}
           </div>`;
         on("gEmail", () => {
@@ -8659,7 +8761,7 @@
       const now = Date.now();
       return state.allQuizzes.filter((q) => {
         const over = q.status === "closed" || (q.mode === "timed" && q.status === "open" && q.closesAt && now >= q.closesAt);
-        if (!over || isFullyReleased(q) || !state.hub?.courses?.[docCourseId(q)]) return false;
+        if (!over || isReleased(q) || !state.hub?.courses?.[docCourseId(q)]) return false;
         const w = writtenProgress(q);
         return w.total > 0 && w.left === 0;
       });
@@ -8695,8 +8797,7 @@
       box.querySelectorAll("[data-review-release]").forEach((b) => {
         b.onclick = async () => {
           const q = find(b.dataset.reviewRelease);
-          if (!confirm(`Release grades and the answer key for "${q.title}" to students?`)) return;
-          await releaseQuiz(q);
+          openReleaseModal(q);
         };
       });
       announceReviews(list);
@@ -8722,21 +8823,91 @@
       if (b) b.classList.toggle("hidden", typeof Notification === "undefined" || Notification.permission !== "default");
     }
 
-    async function releaseQuiz(q) {
+    // The rubric never leaves the staff side. Students get the model answer, if there is one.
+    function publicKey(q, keyDoc, i) {
+      const k = keyDoc?.answers?.[String(i)] ?? "";
+      if (q.questions?.[i]?.type !== "manual") return k;
+      const m = keyDoc?.model?.[String(i)];
+      return m ? `MANUAL: ${m}` : "MANUAL";
+    }
+
+    function isReleased(q) { return Boolean(q.released) || isFullyReleased(q); }
+
+    function resultFor(q, sub) {
       const keyDoc = state.quizKeys[q.id];
-      if (!keyDoc) { showToast("The answer key is still loading. Try again in a moment.", "warn"); return; }
-      await updateDoc(doc(db, "quizzes", q.id), { status: "closed", revealedAnswers: keyDoc.answers || {} });
-      showToast("Grades and answer key released to students.", "success");
+      const per = {};
+      let earned = 0, max = 0, pending = 0;
+      (q.questions || []).forEach((qu, i) => {
+        const pts = Number(keyDoc?.points?.[String(i)] ?? qu.points ?? (qu.type === "hotspot" ? 0 : 2));
+        const ev = evaluateQuestionResponse(qu, keyDoc?.answers?.[String(i)], pts, sub.answers?.[String(i)], sub.manualGrades?.[String(i)]);
+        per[String(i)] = { p: round2(ev.accPts), m: round2(ev.maxAccPts), w: Boolean(ev.isPendingManual) };
+        earned += ev.accPts;
+        max += ev.maxAccPts;
+        if (ev.isPendingManual) pending++;
+      });
+      return { earned: round2(earned), max: round2(max), pending, per };
+    }
+
+    const resultSig = (r) => (r ? [r.earned, r.max, r.pending, ...Object.keys(r.per || {}).sort().map((k) => `${k}:${r.per[k].p}/${r.per[k].m}/${r.per[k].w ? 1 : 0}`)].join("|") : "");
+
+    async function writeResults(q) {
+      const todo = state.allQuizSubmissions.filter((x) => x.quizId === q.id && !x.excusedOnly).map((x) => ({ x, r: resultFor(q, x) })).filter(({ x, r }) => resultSig(x.result) !== resultSig(r));
+      await Promise.all(todo.map(({ x, r }) => updateDoc(doc(db, "quiz_submissions", x.id), { result: r })));
+    }
+
+    // If the instructor changes a grade after a scores-only release, the student's copy follows.
+    let resultTimer = null;
+    function queueResultSync() {
+      if (!state.isInstructor || resultTimer) return;
+      resultTimer = setTimeout(async () => {
+        resultTimer = null;
+        if (!state.isInstructor) return;
+        for (const q of state.allQuizzes) {
+          if (q.released !== "scores" || !state.quizKeys[q.id]) continue;
+          try { await writeResults(q); } catch (err) { console.warn("Released scores not refreshed:", err); }
+        }
+      }, 800);
+    }
+
+    function openReleaseModal(q) {
+      if (!state.quizKeys[q.id]) { showToast("The answer key is still loading. Try again in a moment.", "warn"); return; }
+      const el = (id) => document.getElementById(id);
+      const n = getQuizGradingStats(q).pendingManual;
+      el("relQuiz").textContent = q.title;
+      el("relPending").textContent = n ? `${plural(n, "written answer")} not graded yet. Students will see "Waiting for grading" for ${n === 1 ? "it" : "them"}.` : "";
+      el("relPending").classList.toggle("hidden", !n);
+      el("relScoresBtn").classList.toggle("hidden", q.released === "scores");
+      const noModel = (q.questions || []).some((qu, i) => qu.type === "manual" && !state.quizKeys[q.id].model?.[String(i)]);
+      el("relModelNote").classList.toggle("hidden", !noModel);
+      const close = () => el("releaseModal").classList.add("hidden");
+      const go = async (withAnswers, btn) => {
+        btn.disabled = true;
+        try { await releaseQuiz(q, withAnswers); close(); }
+        catch (err) { showToast("Not released: " + err.message, "error"); }
+        finally { btn.disabled = false; }
+      };
+      el("relScoresBtn").onclick = (e) => go(false, e.currentTarget);
+      el("relAnswersBtn").onclick = (e) => go(true, e.currentTarget);
+      el("relCancelBtn").onclick = close;
+      el("releaseModal").classList.remove("hidden");
+    }
+
+    async function releaseQuiz(q, withAnswers) {
+      const keyDoc = state.quizKeys[q.id];
+      if (withAnswers) {
+        const revealedAnswers = {};
+        (q.questions || []).forEach((_, i) => { revealedAnswers[String(i)] = publicKey(q, keyDoc, i); });
+        await updateDoc(doc(db, "quizzes", q.id), { status: "closed", released: "answers", revealedAnswers });
+      } else {
+        await updateDoc(doc(db, "quizzes", q.id), { status: "closed" }); // no more changes while scores are written
+        await writeResults(q);
+        await updateDoc(doc(db, "quizzes", q.id), { released: "scores" });
+      }
+      showToast(withAnswers ? "Scores, comments and correct answers released." : "Scores and comments released. Correct answers stay private.", "success");
     }
 
     function shortDateTime(ms) {
       return new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    }
-
-    // Written answers count as 0 until graded, so check before students see their scores.
-    function okToRelease(quiz) {
-      const n = getQuizGradingStats(quiz).pendingManual;
-      return !n || confirm(`${n} written answer${n === 1 ? " is" : "s are"} not graded yet. Students will see "waiting for grading" for ${n === 1 ? "it" : "them"}. Release anyway?`);
     }
 
     function wasGivenBefore(q) {
@@ -8745,7 +8916,7 @@
 
     function openRelaunchModal(q) {
       const n = state.allQuizSubmissions.filter((x) => x.quizId === q.id).length;
-      const released = Object.keys(q.revealedAnswers || {}).length > 0;
+      const released = Boolean(q.released) || Object.keys(q.revealedAnswers || {}).length > 0;
       const when = q.launchedAt ? ` on ${shortDateTime(q.launchedAt)}` : "";
       document.getElementById("relaunchInfo").textContent = `"${q.title}" was given${when}. ${n} student${n === 1 ? " has" : "s have"} submitted it.`;
       const again = document.getElementById("relaunchNewBtn");
@@ -8998,7 +9169,7 @@
               ${
                 isRevealed
                   ? `<div class="rounded-lg p-2.5 border border-emerald-400 bg-emerald-950/60 text-xs text-emerald-200">
-                      <strong>✓ Revealed Key:</strong> ${escapeHtml(formatKeyDisplay(qType, correctKey, qu))}
+                      <strong>✓ Revealed Key:</strong> ${escapeHtml(formatKeyDisplay(qType, q.revealedAnswers[String(qIdx)], qu))}
                       ${(qType === "numeric" || qType === "keyword") ? ` • <strong>${autoCorrectCount}/${responded} (${pctCorr}%) auto-correct</strong>` : ""}
                     </div>`
                   : ""
@@ -9067,7 +9238,7 @@
         if (revBtn) {
           revBtn.onclick = async () => {
             if (state.isTA && !state.quizKeys[q.id]) { showToast("The answer key is still loading. Try again in a moment.", "warn"); return; }
-            const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: correctKey };
+            const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: publicKey(q, state.quizKeys[q.id], qIdx) };
             await updateDoc(doc(db, "quizzes", q.id), { questionState: "revealed", timerEndsAt: null, revealedAnswers: rev });
             showToast("Revealed answer key to students!", "success");
           };
@@ -9127,7 +9298,7 @@
       } else {
         const completedCount = subs.filter((s) => s.completed).length;
         const isOpen = q.status === "open" && (!q.closesAt || Date.now() < q.closesAt);
-        const hasReleased = Object.keys(q.revealedAnswers || {}).length > 0;
+        const hasReleased = isReleased(q);
         const attentionCount = gStats.pendingManual + gStats.nearMiss;
 
         body.innerHTML = `
@@ -9152,7 +9323,7 @@
                 👁 Focus${countFocusFlags(q.id) ? ` (${countFocusFlags(q.id)} flagged)` : ""}
               </button>
               <button id="timedReleaseBtn" ${can("owner") ? "" : "hidden"} class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">
-                ${hasReleased ? "Answers Released ✓" : "Release Answer Key"}
+                ${q.released === "scores" ? "Scores released ✓" : hasReleased ? "Answers released ✓" : "Release grades"}
               </button>
             </div>
           </div>
@@ -9163,9 +9334,7 @@
         document.getElementById("timedCloseBtn").onclick = () =>
           updateDoc(doc(db, "quizzes", q.id), isOpen ? { status: "closed", closesAt: Date.now() } : { status: "open", closesAt: Date.now() + 10 * 60000 });
         document.getElementById("timedReleaseBtn").onclick = async () => {
-          if (!okToRelease(q)) return;
-          await updateDoc(doc(db, "quizzes", q.id), { status: "closed", revealedAnswers: keyDoc.answers || {} });
-          showToast("Answer key & grades released to students!", "success");
+          openReleaseModal(q);
         };
         const sgBtn = document.getElementById("ctrlOpenSgBtn");
         if (sgBtn) sgBtn.onclick = () => openSpeedGrader(q.id);
@@ -9349,7 +9518,7 @@
             ${
               isRevealed
                 ? `<div class="p-6 rounded-2xl border-2 border-emerald-400 bg-emerald-950/60 text-xl sm:text-2xl font-bold text-emerald-200">
-                    ✓ ${escapeHtml(formatKeyDisplay(qType, correctKey, qu))}
+                    ✓ ${escapeHtml(formatKeyDisplay(qType, q.revealedAnswers[String(qIdx)], qu).replace(/^Rubric: /, ""))}
                   </div>`
                 : ""
             }
@@ -9452,7 +9621,7 @@
         const rBtn = document.getElementById("projHsRevealBtn");
         if (rBtn) {
           rBtn.onclick = async () => {
-            const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: correctKey };
+            const rev = { ...(q.revealedAnswers || {}), [String(qIdx)]: publicKey(q, state.quizKeys[q.id], qIdx) };
             await updateDoc(doc(db, "quizzes", q.id), { questionState: "revealed", timerEndsAt: null, revealedAnswers: rev });
           };
         }
@@ -10208,6 +10377,7 @@
         await setDoc(doc(db, "quiz_keys", newQuizId), {
           answers: srcKey.answers || {},
           points: srcKey.points || {},
+          model: srcKey.model || {},
           updatedAt: Date.now()
         });
       }
@@ -10894,7 +11064,7 @@
         }
 
         const maxEntries = type === "wordcloud" ? (Number(document.getElementById("manWcMaxEntries").value) || 3) : undefined;
-        state.manualDraftQuestions.push({ type, text, options, correct, points, unitHint, maxEntries, imageData });
+        state.manualDraftQuestions.push({ type, text, options, correct, points, unitHint, maxEntries, imageData, model: type === "manual" ? document.getElementById("manModel").value.trim() : "" });
         if (type === "hotspot") {
           state.manualHotspotImage = null;
           state.manualHotspotTarget = null;
@@ -10910,6 +11080,7 @@
         document.getElementById("manNumUnit").value = "";
         document.getElementById("manKeyAccepted").value = "";
         document.getElementById("manRubric").value = "";
+        document.getElementById("manModel").value = "";
         renderManualDraftList();
       };
 
@@ -10922,6 +11093,7 @@
         const questions = [];
         const answers = {};
         const points = {};
+        const model = {};
 
         state.manualDraftQuestions.forEach((item, idx) => {
           const qObj = { index: idx, type: item.type || "mcq", text: item.text, options: item.options, points: item.points };
@@ -10930,6 +11102,7 @@
           if (item.imageData) { qObj.hasImage = true; qObj.imgW = item.imageData.width; qObj.imgH = item.imageData.height; }
           questions.push(qObj);
           answers[String(idx)] = item.correct;
+          if (item.model) model[String(idx)] = item.model;
           points[String(idx)] = item.points;
         });
 
@@ -10952,7 +11125,7 @@
           questions,
           createdAtMs: Date.now()
         });
-        await setDoc(doc(db, "quiz_keys", quizId), { answers, points, updatedAt: Date.now() });
+        await setDoc(doc(db, "quiz_keys", quizId), { answers, points, model, updatedAt: Date.now() });
         for (let i = 0; i < state.manualDraftQuestions.length; i++) {
           const item = state.manualDraftQuestions[i];
           if (item.imageData) {
@@ -10987,8 +11160,7 @@
       document.getElementById("sgReleaseKeyBtn").onclick = async () => {
         const q = state.allQuizzes.find((x) => x.id === state.speedGraderQuizId);
         if (!q) return;
-        if (!okToRelease(q)) return;
-        await releaseQuiz(q);
+        openReleaseModal(q);
       };
       document.getElementById("sgExportCsvBtn").onclick = () => {
         if (state.speedGraderQuizId) exportSingleQuizCsv(state.speedGraderQuizId);
