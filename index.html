@@ -164,6 +164,7 @@
       <div id="studentRegCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
         <h3 class="text-lg font-bold text-slate-900">Student Registration — <span id="regCourseLabel">AGSC 2200</span></h3>
         <p class="text-sm text-slate-600 mt-1">Register once for this course. Your phone will remember you for one-tap attendance and live quizzes.</p>
+        <div id="regAgainNote" class="hidden mt-3 text-sm text-amber-950 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2">You're not on the class roster right now. Check your details and save them again so your attendance and quizzes count.</div>
         <form id="studentRegForm" class="mt-4 space-y-4">
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
@@ -2496,8 +2497,23 @@
           if (!schedKeys.has(r.sessionKey)) rows.push({ sessionKey: r.sessionKey, dateStr: r.sessionDate || "", label: r.sessionLabel || "Session", rec: r });
         });
         rows.sort((a, b) => (b.dateStr || "").localeCompare(a.dateStr || "") || (b.sessionKey || "").localeCompare(a.sessionKey || ""));
-        let present = 0, late = 0, excused = 0, missed = 0;
+        // The rules refuse to show a record saved by another browser, and that refusal proves it exists.
+        const savedElsewhere = (col, id) => getDoc(doc(db, col, id)).then(() => false).catch((e) => e?.code === "permission-denied");
+        const quizDocs = quizSnap ? quizSnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((qd) => docCourseId(qd) === c.id) : [];
+        const mineIds = new Set(mySubs.map((x) => x.quizId));
+        const quizElsewhere = new Set();
+        await Promise.all(quizDocs.filter((qd) => !mineIds.has(qd.id)).map(async (qd) => {
+          if (await savedElsewhere("quiz_submissions", `${qd.id}__${prof.studentId}`)) quizElsewhere.add(qd.id);
+        }));
+        if (quizElsewhere.size || state.registeredElsewhere) {
+          await Promise.all(rows.filter((r) => !r.rec).map(async (r) => {
+            r.elsewhere = await savedElsewhere("attendance", `${c.id}__${r.sessionKey}__${prof.studentId}`);
+          }));
+        }
+        const anyElsewhere = quizElsewhere.size > 0 || rows.some((r) => r.elsewhere);
+        let present = 0, late = 0, excused = 0, missed = 0, elsewhere = 0;
         rows.forEach((r) => {
+          if (r.elsewhere) { r.status = "On another device"; elsewhere++; return; }
           const st = r.rec ? (r.rec.status || "Present") : "Missed";
           r.status = st;
           if (st === "Present") present++;
@@ -2506,13 +2522,14 @@
           else missed++;
         });
         const pol = getElearnSettings(c);
-        const counted = rows.length - excused;
+        const counted = rows.length - excused - elsewhere;
         const rawCredit = present + late * (pol.lateWeight ?? 1);
         const rawPct = counted > 0 ? round2(Math.min(1, rawCredit / counted) * 100) : null;
         const pill = (st) =>
           st === "Present" ? "bg-emerald-100 text-emerald-800"
           : st === "Late" ? "bg-amber-100 text-amber-900"
           : st === "Excused" ? "bg-sky-100 text-sky-800"
+          : st === "On another device" ? "bg-slate-200 text-slate-800"
           : "bg-red-100 text-red-800";
 
         // ---- quizzes (all non-draft course quizzes; missed closed graded quizzes count as 0%, no drops applied) ----
@@ -2563,6 +2580,8 @@
             } else {
               stateTag = "unreleased";
             }
+          } else if (quizElsewhere.has(qd.id)) {
+            stateTag = "elsewhere";
           } else if (isClosed) {
             earned = 0;
             missedQuiz = true;
@@ -2601,6 +2620,7 @@
         const missedQuizCount = countedQuizzes.filter((r) => r.missed).length;
 
         bodyEl.innerHTML = `
+          ${anyElsewhere ? `<div class="text-sm text-amber-950 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2.5"><strong>Some of your work was saved from another phone or browser,</strong> so its scores can't be shown here. It isn't lost, and your instructor can see it. To see it here, ask your instructor to click <strong>New phone</strong> next to your name, then register again on this one.</div>` : ""}
           <section class="space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h4 class="font-bold text-slate-900">Attendance (No Drop)</h4>
@@ -2675,6 +2695,8 @@
                               ? `Missed • 0 / ${r.max} pts (0%)`
                               : r.stateTag === "open"
                               ? "Open — not submitted yet"
+                              : r.stateTag === "elsewhere"
+                              ? "Submitted from another device"
                               : r.stateTag === "pending"
                               ? `Waiting for grading • ${r.earned} of ${r.max} pts so far`
                               : r.stateTag === "graded"
@@ -5208,7 +5230,36 @@
       renderStudentQuiz();
     }
 
+    // The browser remembers a student even after the instructor takes them off the roster. Without this
+    // check they could keep submitting work that no gradebook row shows.
+    const registrationChecked = new Set();
+    async function confirmRegistration() {
+      const prof = state.studentProfile;
+      const cid = getCourse().id;
+      if (!db || !prof || !state.user?.isAnonymous) return;
+      const key = `${cid}__${prof.studentId}__${state.user.uid}`;
+      if (registrationChecked.has(key)) return;
+      registrationChecked.add(key);
+      state.registeredElsewhere = false;
+      try {
+        let found = (await getDoc(doc(db, "roster", `${cid}__${prof.studentId}`))).exists();
+        if (!found && cid === LEGACY_COURSE_ID) found = (await getDoc(doc(db, "roster", prof.studentId))).exists();
+        if (found || state.studentProfile !== prof || getCourse().id !== cid) return;
+        document.getElementById("regName").value = prof.name || "";
+        document.getElementById("regStudentId").value = prof.studentId || "";
+        document.getElementById("regEmail").value = prof.email || "";
+        saveLocalProfileForCourse(cid, null);
+        registrationChecked.delete(key);
+        document.getElementById("regAgainNote").classList.remove("hidden");
+        renderStudentView();
+      } catch (err) {
+        if (err?.code === "permission-denied") state.registeredElsewhere = true; // on the roster, from another browser or phone
+        else registrationChecked.delete(key);
+      }
+    }
+
     async function checkCurrentSessionStatusForStudent() {
+      confirmRegistration();
       const c = getCourse();
       if (!db || !state.studentProfile || !state.activeSession?.sessionKey) return;
       const key = state.activeSession.sessionKey;
@@ -5279,7 +5330,8 @@
 
         if (existsOnOtherDevice) {
           saveLocalProfileForCourse(c.id, { studentId, name, email });
-          showToast("Welcome back! Profile linked on this device.", "info");
+          state.registeredElsewhere = true;
+          showToast("You can check in here. Your past record stays on the phone or browser you first used, unless your instructor moves it.", "info");
         } else if (!snap.exists()) {
           await setDoc(ref, {
             courseId: c.id,
@@ -5292,6 +5344,8 @@
             updatedAt: serverTimestamp()
           });
           saveLocalProfileForCourse(c.id, { studentId, name, email });
+          document.getElementById("regAgainNote").classList.add("hidden");
+          state.registeredElsewhere = false;
           showToast(`Enrolled in ${getCourseShortLabel(c)}!`, "success");
         } else {
           const existing = snap.data();
@@ -8823,10 +8877,36 @@
       const allSessionKeys = [...new Set(attendance.map((a) => a.sessionKey))];
       const totalSessions = allSessionKeys.length;
       const onRoster = new Set(roster.map((r) => normalizeStudentId(r.studentId)));
-      const off = [...new Set(getCurrentQuizSubmissions().map((x) => normalizeStudentId(x.studentId)).filter((id) => id && !onRoster.has(id)))];
+      const offMap = new Map();
+      [...getCurrentQuizSubmissions(), ...attendance].forEach((x) => {
+        const id = normalizeStudentId(x.studentId);
+        if (id && !onRoster.has(id) && !offMap.has(id)) offMap.set(id, x);
+      });
       const offEl = document.getElementById("offRosterNote");
-      offEl.classList.toggle("hidden", !off.length);
-      offEl.textContent = off.length ? `Not shown in the gradebook: ${off.join(", ")}. ${off.length === 1 ? "This student has" : "These students have"} quiz answers but ${off.length === 1 ? "is" : "are"} not on the roster. They can register again with the same T-number to appear.` : "";
+      offEl.classList.toggle("hidden", !offMap.size);
+      offEl.innerHTML = !offMap.size ? "" : `
+        <div class="font-bold">Work saved, but not on the roster</div>
+        <p class="text-xs mt-0.5">These students have grades or attendance, but the gradebook lists only people on the roster. They'll be asked to register again next time they open the app, or you can add them now.</p>
+        <div class="mt-2 space-y-1.5">${[...offMap].map(([id, x]) => `
+          <div class="flex flex-wrap items-center justify-between gap-2"><span><strong>${escapeHtml(x.name || "Student")}</strong> <span class="font-mono text-xs">${escapeHtml(id)}</span></span>
+          ${can("owner") ? `<button type="button" data-add-roster="${escapeHtml(id)}" class="text-xs font-semibold bg-white hover:bg-amber-100 border border-amber-400 px-3 py-1.5 rounded-lg">Add to roster</button>` : ""}</div>`).join("")}</div>`;
+      offEl.querySelectorAll("[data-add-roster]").forEach((b) => {
+        b.onclick = async () => {
+          const id = b.dataset.addRoster;
+          const x = offMap.get(id);
+          const cid = getCourse().id;
+          const taMatch = state.allTas.find((t) => t.studentId === id && t.courses?.[cid]);
+          if (taMatch && !confirm(`${id} is the T-number of your TA ${taMatch.name}. Adding it to the roster limits their TA access. Continue?`)) return;
+          b.disabled = true;
+          try {
+            await setDoc(doc(db, "roster", `${cid}__${id}`), {
+              courseId: cid, studentId: id, name: x.name || id, email: x.email || "", uid: x.uid || "",
+              createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+            });
+            showToast(`${x.name || id} added to the roster.`, "success");
+          } catch (err) { b.disabled = false; showToast("Could not add: " + err.message, "error"); }
+        };
+      });
 
       if (!roster.length) {
         tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">No students registered in this course yet.</td></tr>`;
@@ -8834,9 +8914,15 @@
         return;
       }
 
+      // Records saved under the login of a phone or browser the student no longer uses
+      const oldWork = (st) => !st.uid ? [] : [
+        ...getCurrentQuizSubmissions().filter((x) => x.studentId === st.studentId && x.uid !== st.uid).map((x) => ["quiz_submissions", x.id]),
+        ...attendance.filter((x) => x.studentId === st.studentId && x.uid !== st.uid).map((x) => ["attendance", x.id])
+      ];
       tbody.innerHTML = roster
         .map((st) => {
           const stRecs = attendance.filter((a) => a.studentId === st.studentId);
+          const old = can("owner") ? oldWork(st).length : 0;
           const attInfo = computeAttendanceScore(allSessionKeys, stRecs, { ...pol, attPoints: 100 });
           const rawInfo = computeAttendanceScore(allSessionKeys, stRecs, { ...pol, attPoints: 100, attDrop: 0 });
           const presentCount = attInfo.present + attInfo.late + attInfo.excused;
@@ -8847,7 +8933,9 @@
 
           return `
             <tr class="hover:bg-slate-50">
-              <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(st.name)}</td>
+              <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(st.name)}${old ? `
+                <span class="block text-[11px] font-normal text-amber-900 mt-1">${old} record${old === 1 ? "" : "s"} from an earlier device. The student can't see ${old === 1 ? "it" : "them"}.
+                <button type="button" data-link-work="${escapeHtml(st.studentId)}" class="font-bold underline">Move to current device</button></span>` : ""}</td>
               <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(st.studentId)}</td>
               <td class="py-2.5 px-3 text-xs text-slate-600">${escapeHtml(st.email)}</td>
               <td class="py-2.5 px-3 text-xs">${presentCount} / ${totalSessions}${attInfo.excused ? ` <span class="text-sky-700">(${attInfo.excused} exc)</span>` : ""}</td>
@@ -8861,16 +8949,34 @@
               </td>
               <td class="py-2.5 px-3 font-bold text-xs ${qPctCls}">${qAgg.maxTotal ? `${qAgg.overallPct.toFixed(1)}%` : "—"}</td>
               <td class="py-2.5 px-3 text-right">
-                ${can("owner") ? `<button data-del-roster-ids="${escapeHtml(delIds)}" class="del-roster-btn text-xs text-red-600 hover:underline">Remove</button>` : ""}
+                ${can("owner") ? `<button type="button" data-new-phone="${escapeHtml(delIds)}" class="text-xs text-soil-700 hover:underline mr-3">New phone</button><button data-del-roster-ids="${escapeHtml(delIds)}" class="del-roster-btn text-xs text-red-600 hover:underline">Remove</button>` : ""}
               </td>
             </tr>
           `;
         })
         .join("");
 
+      tbody.querySelectorAll("[data-new-phone]").forEach((b) => {
+        b.onclick = async () => {
+          if (!confirm("Let this student register again from a new phone or browser? Their grades and attendance are kept. Until they register, they won't appear in the gradebook.")) return;
+          await Promise.all(b.dataset.newPhone.split("||").filter(Boolean).map((id) => deleteDoc(doc(db, "roster", id))));
+          showToast("Ask the student to open the app and register again. Then click \"Move to current device\" beside their name.", "info");
+        };
+      });
+      tbody.querySelectorAll("[data-link-work]").forEach((b) => {
+        b.onclick = async () => {
+          const st = roster.find((r) => r.studentId === b.dataset.linkWork);
+          const list = oldWork(st);
+          if (!confirm(`Move ${list.length} earlier record${list.length === 1 ? "" : "s"} to the device now registered by ${st.name} (${st.email})? Only do this if you're sure it is the same person, because they will be able to see the grades.`)) return;
+          try {
+            for (const [col, id] of list) await updateDoc(doc(db, col, id), { uid: st.uid });
+            showToast(`${st.name} can now see their full record.`, "success");
+          } catch (err) { showToast("Could not move everything: " + err.message, "error"); }
+        };
+      });
       tbody.querySelectorAll(".del-roster-btn").forEach((b) => {
         b.addEventListener("click", async () => {
-          if (!confirm("Remove this student from this course roster?")) return;
+          if (!confirm("Remove this student from the roster? Their grades and attendance are kept, but they won't appear in the gradebook unless they register again.")) return;
           const ids = (b.dataset.delRosterIds || "").split("||").filter(Boolean);
           await Promise.all(ids.map((docId) => deleteDoc(doc(db, "roster", docId))));
           showToast("Student removed from roster.", "info");
