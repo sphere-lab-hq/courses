@@ -1418,6 +1418,7 @@
         <span class="block text-sm font-bold">Give it again as a new quiz</span>
         <span class="block text-xs opacity-90">Everyone can take it. It gets today's date and time and its own scores.</span>
       </button>
+      <label class="flex items-start gap-2 text-sm text-slate-800"><input id="relaunchReplace" type="checkbox" class="mt-0.5 w-4 h-4 rounded" /><span>Count only the new one<span class="block text-xs text-slate-500">Otherwise both count, and a student who takes only one gets 0 for the other.</span></span></label>
       <button type="button" id="relaunchReopenBtn" class="w-full text-left rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 p-3.5">
         <span class="block text-sm font-bold">Reopen the original</span>
         <span class="block text-xs text-slate-600">For students who missed it. Scores go in the same column.</span>
@@ -2622,6 +2623,8 @@
           let earned = 0, pending = 0, missedQuiz = false, countsInAvg = false, stateTag = "unreleased";
           if (ungradedOnly) {
             stateTag = "ungraded";
+          } else if (s?.excused) {
+            stateTag = "excused";
           } else if (s) {
             if (released) {
               graded.forEach(({ qu, i }) => {
@@ -2645,8 +2648,13 @@
             stateTag = "open";
           }
 
+          if (qd.excludeFromGrade) {
+            countsInAvg = false;
+            if (missedQuiz) { missedQuiz = false; stateTag = "notcounted"; }
+          }
+
           quizRows.push({
-            title: qd.title,
+            title: qd.excludeFromGrade ? `${qd.title} (doesn't count)` : qd.title,
             mode: qd.mode,
             when: (s && s.submittedAt) || qd.closesAt || qd.createdAtMs || 0,
             released,
@@ -2749,6 +2757,10 @@
                               ? `Missed • 0 / ${r.max} pts (0%)`
                               : r.stateTag === "open"
                               ? "Open — not submitted yet"
+                              : r.stateTag === "excused"
+                              ? "Excused"
+                              : r.stateTag === "notcounted"
+                              ? "Not taken"
                               : r.stateTag === "elsewhere"
                               ? "Submitted from another device"
                               : r.stateTag === "pending"
@@ -4288,8 +4300,10 @@
 
     function downloadCsvFile(filename, headers, rows) {
       const esc = (v) => {
-        const s = String(v ?? "");
-        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        let s = String(v ?? "");
+        // A name or answer such as =HYPERLINK(...) would otherwise run when the file is opened in Excel.
+        if (/^[=+\-@\t\r]/.test(s) && Number.isNaN(Number(s))) s = "'" + s;
+        return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
       };
       const lines = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))];
       const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -4503,8 +4517,10 @@
         if (mySubId !== subId || snap.metadata?.hasPendingWrites) return;
         const next = snap.exists() ? { id: snap.id, ...snap.data() } : null;
         const changed = JSON.stringify(next) !== JSON.stringify(state.studentQuizSubmission);
+        const wasDone = Boolean(state.studentQuizSubmission?.completed);
         state.studentQuizSubmission = next;
-        if (changed) renderStudentQuiz();
+        const typing = state.activeQuiz?.mode === "timed" && state.activeQuiz.status === "open" && Date.now() < (state.activeQuiz.closesAt || Infinity);
+        if (changed && (!typing || wasDone || next?.completed)) renderStudentQuiz();
       }, (err) => {
         console.warn("Submission listener:", err);
         if (mySubId === subId) { mySubId = null; mySubUnsub = null; }
@@ -5654,6 +5670,7 @@
       el.textContent = rem > 0 ? `⏱ ${formatCountdown(rem)}` : "⏱ Time Up";
       if (rem <= 0 && !el.dataset.expiredRendered) {
         el.dataset.expiredRendered = "1";
+        if (q.mode === "timed") runAutosave(q).then(renderStudentQuiz);
         renderStudentQuiz();
       }
     }
@@ -5688,6 +5705,80 @@
       const card = document.querySelector(`[data-timed-card="${dIdx}"]`);
       card?.scrollIntoView({ block: "center" });
       card?.querySelector("input, textarea")?.focus({ preventScroll: true });
+    }
+
+    // ---- Save answers as the student works, so running out of time never loses them ----
+    const autosave = { quizId: null, timer: null, busy: null, last: "", geo: null, state: "", geoTriedAt: 0 };
+
+    function setAutosaveNote(text, warn = false) {
+      autosave.state = text;
+      autosave.warn = warn;
+      const el = document.getElementById("autosaveNote");
+      if (el) { el.textContent = text; el.className = `text-xs font-semibold ${warn ? "text-red-700" : "text-slate-600"}`; }
+    }
+
+    // One location check covers the whole quiz, so submitting in the last seconds isn't held up by GPS.
+    async function quizLocationOk(quiz) {
+      if (!quiz.requireGeofence) return { ok: true, distanceMeters: 0 };
+      if (state.studentQuizSubmission?.quizId === quiz.id && state.studentQuizSubmission.geoVerified) return { ok: true, distanceMeters: state.studentQuizSubmission.distanceMeters ?? 0 };
+      if (autosave.geo?.quizId === quiz.id && autosave.geo.ok) return autosave.geo;
+      const g = await verifyGeofence(getActiveLocation(getCourse()));
+      autosave.geo = { ...g, quizId: quiz.id };
+      return autosave.geo;
+    }
+
+    function queueAutosave(quiz, delay) {
+      if (state.studentTimedEditing || state.studentQuizSubmission?.completed) return; // submitted work changes only when they submit again
+      if (autosave.quizId !== quiz.id) Object.assign(autosave, { quizId: quiz.id, last: "", geoTriedAt: 0 });
+      clearTimeout(autosave.timer);
+      autosave.timer = setTimeout(() => runAutosave(quiz), delay);
+    }
+
+    function runAutosave(quiz) {
+      clearTimeout(autosave.timer);
+      autosave.timer = null;
+      const turn = (autosave.busy || Promise.resolve()).then(() => saveProgress(quiz));
+      autosave.busy = turn;
+      return turn;
+    }
+
+    async function saveProgress(quiz) {
+      const prof = state.studentProfile;
+      if (!prof || !state.user || state.studentTimedEditing || state.studentQuizSubmission?.completed) return;
+      if (state.activeQuiz?.id !== quiz.id) return;
+      const answers = { ...state.studentTimedDraft };
+      const sig = JSON.stringify(answers);
+      if (sig === autosave.last || !Object.values(answers).some((v) => String(v || "").trim())) return;
+      try {
+        if (quiz.requireGeofence && autosave.geo?.quizId !== quiz.id) setAutosaveNote("Checking your location...");
+        const geo = await quizLocationOk(quiz);
+        if (!geo.ok) {
+          autosave.geoTriedAt = Date.now();
+          setAutosaveNote("Not saved: your location isn't confirmed in the classroom. Answers stay on this device until you submit.", true);
+          return;
+        }
+        const subId = `${quiz.id}__${prof.studentId}`;
+        const ref = doc(db, "quiz_submissions", subId);
+        const focus = getFocusSummary() || blankFocusSummary();
+        const now = Date.now();
+        const mine = state.studentQuizSubmission?.id === subId ? state.studentQuizSubmission : null;
+        if (mine) {
+          await updateDoc(ref, { answers, focus, updatedAt: now });
+          state.studentQuizSubmission = { ...state.studentQuizSubmission, answers, focus, updatedAt: now };
+        } else {
+          const payload = {
+            courseId: getCourse().id, uid: state.user.uid, quizId: quiz.id, studentId: prof.studentId, name: prof.name, email: prof.email,
+            answers, focus, geoVerified: true, distanceMeters: geo.distanceMeters ?? 0, completed: false, submittedAt: now, updatedAt: now
+          };
+          await setDoc(ref, payload);
+          state.studentQuizSubmission = { id: subId, ...payload };
+        }
+        autosave.last = sig;
+        setAutosaveNote("Answers saved. Remember to submit.");
+      } catch (err) {
+        console.warn("Autosave:", err);
+        setAutosaveNote("Not saved yet. Check your connection. Your answers are still on this device.", true);
+      }
     }
 
     // Lists the unanswered questions before submitting, each with a button to go straight to it.
@@ -6117,10 +6208,14 @@
 
       // ---- MODE 2: TIMED MULTI-QUESTION QUIZ (Shuffled, 1-at-a-time, Mixed MCQ + Short Answer) ----
       hydrateTimedDraft(q.id);
+      if (sub && sub.quizId === q.id && !sub.completed && !Object.keys(state.studentTimedDraft).length && Object.keys(sub.answers || {}).length) {
+        state.studentTimedDraft = { ...sub.answers };
+      }
       const timerExpired = q.closesAt && Date.now() >= q.closesAt;
       const isOpen = q.status === "open" && !timerExpired;
-      const hasSubmission = Boolean(sub && sub.completed);
-      const canEditSubmission = hasSubmission && isOpen && !Object.keys(q.revealedAnswers || {}).length && !Object.keys(myManualGrades).length;
+      const timeUpWithWork = Boolean(sub && !sub.completed && !isOpen && Object.values(sub.answers || {}).some((v) => String(v || "").trim()));
+      const hasSubmission = Boolean(sub && sub.completed) || timeUpWithWork;
+      const canEditSubmission = Boolean(sub?.completed) && isOpen && !Object.keys(q.revealedAnswers || {}).length && !Object.keys(myManualGrades).length;
       const editing = canEditSubmission && state.studentTimedEditing;
       const alreadySubmitted = hasSubmission && !editing;
       const revealed = q.revealedAnswers || {};
@@ -6130,7 +6225,7 @@
       const oneAtATime = q.oneAtATime ?? true;
       const displayLetters = ["A", "B", "C", "D"];
       syncFocusTracking(q, Boolean(isOpen && !alreadySubmitted && state.studentProfile && totalQ));
-      const focusNotice = `<div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">👁 This quiz records when you leave this screen (other apps, tabs or locking your phone) and when you paste text. Stay on this page until you submit.</div>${editing ? `
+      const focusNotice = `<div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">👁 This quiz records when you leave this screen (other apps, tabs or locking your phone) and when you paste text. Stay on this page until you submit.</div>${editing ? "" : `<div id="autosaveNote" aria-live="polite" class="text-xs font-semibold ${autosave.warn ? "text-red-700" : "text-slate-600"}">${escapeHtml(autosave.quizId === q.id ? autosave.state : "")}</div>`}${editing ? `
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-950 bg-sky-50 border border-sky-300 rounded-xl px-3 py-2">
           <span><strong>You are changing a submitted quiz.</strong> Submit again to save. If time runs out first, your earlier answers count.</span>
           <button type="button" id="cancelQuizEditBtn" class="font-semibold text-sky-900 underline">Keep my earlier answers</button>
@@ -6146,6 +6241,12 @@
         : isOpen
         ? (oneAtATime ? `Question ${Math.min(state.studentTimedStep + 1, totalQ)} of ${totalQ}` : "TIMED QUIZ OPEN")
         : "QUIZ CLOSED";
+
+      if (sub?.excusedOnly) {
+        badge.textContent = "Excused";
+        body.innerHTML = `<div class="text-sm text-sky-950 bg-sky-50 border border-sky-200 rounded-xl px-4 py-3 text-center">You're excused from <strong>${escapeHtml(q.title)}</strong>. It doesn't count toward your grade.</div>`;
+        return;
+      }
 
       if (alreadySubmitted) {
         const missingNow = order.map((o, d) => (String(myAnswers[String(o)] ?? "").trim() ? 0 : d + 1)).filter(Boolean);
@@ -6164,7 +6265,7 @@
         body.innerHTML = `
           <div class="text-left space-y-4">
             <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-emerald-900">
-              <div class="font-bold">✅ Quiz Submitted: ${escapeHtml(q.title)}</div>
+              <div class="font-bold">${timeUpWithWork ? "⏱ Time ran out. Your saved answers were handed in" : "✅ Quiz Submitted"}: ${escapeHtml(q.title)}</div>
               <div class="text-xs mt-1">
                 ${
                   hasRevealed
@@ -6312,6 +6413,7 @@
           bindHotspotTap(wrap, (pt) => {
             state.studentTimedDraft[wrap.dataset.qidx] = pt;
             persistTimedDraft(q.id);
+            queueAutosave(q, 600);
             renderStudentQuiz();
           });
         });
@@ -6319,6 +6421,7 @@
           r.addEventListener("change", () => {
             state.studentTimedDraft[r.dataset.qidx] = r.value;
             persistTimedDraft(q.id);
+            queueAutosave(q, 600);
             renderStudentQuiz();
           });
         });
@@ -6326,6 +6429,7 @@
           inp.addEventListener("input", () => {
             state.studentTimedDraft[inp.dataset.qidx] = inp.value;
             persistTimedDraft(q.id);
+            queueAutosave(q, 2500);
             updateTimedProgressInPlace(q, order);
           });
         });
@@ -6383,6 +6487,7 @@
         bindHotspotTap(wrap, (pt) => {
           state.studentTimedDraft[wrap.dataset.qidx] = pt;
           persistTimedDraft(q.id);
+          queueAutosave(q, 600);
           renderStudentQuiz();
         });
       });
@@ -6390,6 +6495,7 @@
         r.addEventListener("change", () => {
           state.studentTimedDraft[r.dataset.qidx] = r.value;
           persistTimedDraft(q.id);
+          queueAutosave(q, 600);
           renderStudentQuiz();
         });
       });
@@ -6397,6 +6503,7 @@
         inp.addEventListener("input", () => {
           state.studentTimedDraft[inp.dataset.qidx] = inp.value;
           persistTimedDraft(q.id);
+          queueAutosave(q, 2500);
           updateTimedProgressInPlace(q, order);
         });
       });
@@ -6475,10 +6582,11 @@
       }
 
       try {
+        clearTimeout(autosave.timer);
+        await (autosave.busy || Promise.resolve());
         let geoInfo = { distanceMeters: 0, ok: true };
         if (quiz.requireGeofence) {
-          const activeLoc = getActiveLocation(c);
-          geoInfo = await verifyGeofence(activeLoc);
+          geoInfo = await quizLocationOk(quiz);
           if (!geoInfo.ok) {
             throw new Error(`Outside geo-wall (${geoInfo.distanceMeters} m from ${geoInfo.targetName}, limit ${geoInfo.targetRadius} m).`);
           }
@@ -6506,7 +6614,7 @@
         if (!snap.exists()) {
           await setDoc(ref, payload);
         } else if (snap.data().uid === state.user.uid) {
-          await updateDoc(ref, { answers: payload.answers, focus: payload.focus, completed: true, updatedAt: Date.now() });
+          await updateDoc(ref, { answers: payload.answers, focus: payload.focus, completed: true, submittedAt: snap.data().completed ? (snap.data().submittedAt || payload.submittedAt) : payload.submittedAt, updatedAt: Date.now() });
         } else {
           throw new Error("A submission already exists for this Student ID from another device.");
         }
@@ -7236,7 +7344,7 @@
       const qs = (q.questions || []).map((qu, idx) => ({ qu, idx })).filter(({ qu }) => isHandGradable(qu));
       const items = [];
       state.allQuizSubmissions
-        .filter((s) => s.quizId === q.id)
+        .filter((s) => s.quizId === q.id && !stillWriting(s, q))
         .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
         .forEach((s) => qs.forEach(({ qu, idx }) => {
           const k = String(idx);
@@ -7974,9 +8082,14 @@
       };
     }
 
+    // While a timed quiz is running, unsubmitted answers are still being written.
+    function stillWriting(sub, quiz) {
+      return !sub.completed && quiz.mode === "timed" && asStarted(quiz).status === "open" && (!quiz.closesAt || Date.now() < quiz.closesAt);
+    }
+
     function getQuizGradingStats(quiz) {
       const scope = gradingScope(quiz.id);
-      const subs = state.allQuizSubmissions.filter((s) => s.quizId === quiz.id && (!scope.s || scope.s.has(s.studentId)));
+      const subs = state.allQuizSubmissions.filter((s) => s.quizId === quiz.id && !stillWriting(s, quiz) && (!scope.s || scope.s.has(s.studentId)));
       const keyDoc = state.quizKeys[quiz.id] || { answers: {}, points: {} };
       const shortAnswerIndices = (quiz.questions || [])
         .map((qu, idx) => ({ qu, idx }))
@@ -8031,6 +8144,7 @@
                     ${shufQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">🔀 Shuffled</span>' : ""}
                     ${oneQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">1-at-a-time</span>' : ""}
                     ${isActive ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">ACTIVE</span>' : ""}
+                    ${q.excludeFromGrade ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">Doesn\'t count</span>' : ""}
                     ${q.scheduledFor ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-600 text-white">Opens ${escapeHtml(centralLabel(q.scheduledFor))}</span>` : ""}
                   </div>
                   ${(() => {
@@ -8273,7 +8387,7 @@
       const scope = gradingScope(q.id);
       const keyDoc = state.quizKeys[q.id] || { answers: {}, points: {} };
       const subs = state.allQuizSubmissions
-        .filter((s) => s.quizId === q.id && (!scope.s || scope.s.has(s.studentId)))
+        .filter((s) => s.quizId === q.id && !stillWriting(s, q) && (!scope.s || scope.s.has(s.studentId)))
         .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
       const shortQs = (q.questions || [])
         .map((qu, idx) => ({ qu, idx }))
@@ -8531,7 +8645,7 @@
     function writtenProgress(q) {
       let total = 0, left = 0;
       const by = new Set();
-      state.allQuizSubmissions.filter((s) => s.quizId === q.id).forEach((s) => (q.questions || []).forEach((qu, i) => {
+      state.allQuizSubmissions.filter((s) => s.quizId === q.id && !stillWriting(s, q)).forEach((s) => (q.questions || []).forEach((qu, i) => {
         if (qu.type !== "manual" || !String(s.answers?.[String(i)] ?? "").trim()) return;
         total++;
         const g = s.manualGrades?.[String(i)];
@@ -8637,6 +8751,8 @@
       const again = document.getElementById("relaunchNewBtn");
       const reopen = document.getElementById("relaunchReopenBtn");
       again.classList.toggle("hidden", !can("quizzes"));
+      document.getElementById("relaunchReplace").checked = false;
+      document.getElementById("relaunchReplace").closest("label").classList.toggle("hidden", !can("owner"));
       reopen.classList.toggle("hidden", released && q.mode === "timed");
       document.getElementById("relaunchReleasedNote").classList.toggle("hidden", !(released && q.mode === "timed"));
       const close = () => document.getElementById("relaunchModal").classList.add("hidden");
@@ -8651,6 +8767,7 @@
           const copy = await cloneSingleQuizToCourse(q.id, getCourse().id, { title: `${base} (${shortDateTime(now)})`, launchedAt: now });
           await copyGraders(q.id, copy.id);
           await startQuiz(copy);
+          if (document.getElementById("relaunchReplace").checked) await updateDoc(doc(db, "quizzes", q.id), { excludeFromGrade: true });
           close();
         } catch (err) {
           showToast("Could not start it again: " + err.message, "error");
@@ -9360,14 +9477,44 @@
       return saved;
     }
 
+    // Two ways to keep a quiz out of the grade: for everyone (on the quiz) or for one student (on their result).
+    function isExcused(quizId, studentId) {
+      return state.allQuizSubmissions.some((x) => x.quizId === quizId && x.studentId === studentId && x.excused);
+    }
+
+    async function setQuizCounts(quizId, counts) {
+      try {
+        await updateDoc(doc(db, "quizzes", quizId), { excludeFromGrade: counts ? deleteField() : true });
+        showToast(counts ? "This quiz counts toward grades again." : "This quiz no longer counts for anyone. Scores are kept.", "success");
+      } catch (err) { showToast("Not changed: " + err.message, "error"); }
+    }
+
+    async function setExcused(quizId, st, excused) {
+      const ref = doc(db, "quiz_submissions", `${quizId}__${st.studentId}`);
+      const sub = state.allQuizSubmissions.find((x) => x.quizId === quizId && x.studentId === st.studentId);
+      try {
+        if (!sub) {
+          await setDoc(ref, {
+            courseId: getCourse().id, quizId, studentId: st.studentId, uid: st.uid || "", name: st.name || "", email: st.email || "",
+            answers: {}, completed: true, excused: true, excusedOnly: true, submittedAt: Date.now(), updatedAt: Date.now()
+          });
+        } else if (!excused && sub.excusedOnly) {
+          await deleteDoc(doc(db, "quiz_submissions", sub.id)); // it only ever held the excuse
+        } else {
+          await updateDoc(doc(db, "quiz_submissions", sub.id), { excused: excused ? true : deleteField() });
+        }
+        showToast(excused ? `${st.name} is excused from this quiz.` : `This quiz counts for ${st.name} again.`, "success");
+      } catch (err) { showToast("Not changed: " + err.message, "error"); }
+    }
+
     function computeStudentQuizAggregates(quizzes, studentId, dropLowestCount = null) {
       const dropN = dropLowestCount !== null ? Math.max(0, Number(dropLowestCount) || 0) : Math.max(0, Number(getActiveGradePolicy().quizDrop || 0));
       const perQuiz = quizzes.map((q) => {
         const g = gradeQuizForStudent(q, studentId);
         const pctNum = g.maxPts > 0 ? (g.totalPts / g.maxPts) * 100 : 0;
-        return { quiz: q, ...g, pct: pctNum, pctStr: g.maxPts > 0 ? pctNum.toFixed(1) : "0.0", dropped: false };
+        return { quiz: q, ...g, pct: pctNum, pctStr: g.maxPts > 0 ? pctNum.toFixed(1) : "0.0", dropped: false, excused: isExcused(q.id, studentId), notCounted: Boolean(q.excludeFromGrade) };
       });
-      const graded = perQuiz.filter((item) => item.maxPts > 0);
+      const graded = perQuiz.filter((item) => item.maxPts > 0 && !item.excused && !item.notCounted);
       if (dropN > 0 && graded.length > dropN) {
         [...graded].sort((a, b) => a.pct - b.pct || a.totalPts - b.totalPts).slice(0, dropN).forEach((item) => (item.dropped = true));
       }
@@ -9376,7 +9523,7 @@
       let pctSum = 0;
       let keptCount = 0;
       perQuiz.forEach((item) => {
-        if (item.maxPts <= 0 || item.dropped) return;
+        if (item.maxPts <= 0 || item.dropped || item.excused || item.notCounted) return;
         earnedTotal += item.totalPts;
         maxTotal += item.maxPts;
         pctSum += item.pct;
@@ -9501,7 +9648,7 @@
           document.getElementById("perQuizMatrixThead").innerHTML = `
             <tr>
               <th class="py-2 px-3">Student</th>
-              ${quizzes.map((q) => `<th class="py-2 px-3">${escapeHtml(q.title)}<span class="block normal-case font-normal text-[10px]">${escapeHtml(shortDateTime(q.launchedAt || q.createdAtMs || 0))}</span></th>`).join("")}
+              ${quizzes.map((q) => `<th class="py-2 px-3">${escapeHtml(q.title)}<span class="block normal-case font-normal text-[10px]">${escapeHtml(shortDateTime(q.launchedAt || q.createdAtMs || 0))}${q.excludeFromGrade ? ` <strong class="text-amber-800">• Doesn't count</strong>` : ""}${can("owner") ? `<button type="button" data-toggle-counts="${escapeHtml(q.id)}" class="block mt-0.5 font-semibold text-soil-700 underline">${q.excludeFromGrade ? "Count it" : "Don't count it"}</button>` : ""}</span></th>`).join("")}
               <th class="py-2 px-3">Total Pts (%)${pol.quizDrop ? ` (Drop ${pol.quizDrop})` : ""}</th>
               <th class="py-2 px-3">Avg Quiz %</th>
             </tr>
@@ -9516,8 +9663,9 @@
                   ${qAgg.perQuiz
                     .map(
                       (item) => `
-                      <td class="py-2 px-3 font-mono whitespace-nowrap ${item.dropped ? "text-slate-400 line-through bg-amber-50/40" : ""}">
-                        ${item.maxPts ? `${item.totalPts}/${item.maxPts} <span class="font-sans font-bold ${item.dropped ? "text-slate-400" : "text-soil-800"}">(${item.pctStr}%)</span>${item.pendingManual ? ` <span class="no-underline inline-block text-[10px] font-sans font-bold px-1.5 rounded bg-amber-100 text-amber-900">${item.pendingManual} to grade</span>` : ""}${item.dropped ? ' <span class="no-underline inline-block text-[9px] font-sans font-bold text-amber-700">drop</span>' : ""}` : "—"}${can("owner") && subOf(item.quiz.id, st.studentId) ? ` <button type="button" data-del-sub="${escapeHtml(subOf(item.quiz.id, st.studentId).id)}" data-name="${escapeHtml(st.name)}" data-title="${escapeHtml(item.quiz.title)}" title="Delete this result" aria-label="Delete ${escapeHtml(st.name)}'s result for ${escapeHtml(item.quiz.title)}" class="ml-1 px-1.5 rounded font-sans text-slate-400 hover:text-red-700 hover:bg-red-50">✕</button>` : ""}
+                      <td class="py-2 px-3 font-mono whitespace-nowrap ${item.notCounted || item.excused ? "text-slate-400" : ""} ${item.dropped ? "text-slate-400 line-through bg-amber-50/40" : ""}">
+                        ${item.excused ? `<span class="font-sans font-bold text-sky-800">Excused</span>` : item.maxPts ? `${item.totalPts}/${item.maxPts} <span class="font-sans font-bold ${item.dropped ? "text-slate-400" : "text-soil-800"}">(${item.pctStr}%)</span>${item.pendingManual ? ` <span class="no-underline inline-block text-[10px] font-sans font-bold px-1.5 rounded bg-amber-100 text-amber-900">${item.pendingManual} to grade</span>` : ""}${item.dropped ? ' <span class="no-underline inline-block text-[9px] font-sans font-bold text-amber-700">drop</span>' : ""}` : "—"}${can("owner") && subOf(item.quiz.id, st.studentId) ? ` <button type="button" data-del-sub="${escapeHtml(subOf(item.quiz.id, st.studentId).id)}" data-name="${escapeHtml(st.name)}" data-title="${escapeHtml(item.quiz.title)}" title="Delete this result" aria-label="Delete ${escapeHtml(st.name)}'s result for ${escapeHtml(item.quiz.title)}" class="ml-1 px-1.5 rounded font-sans text-slate-400 hover:text-red-700 hover:bg-red-50">✕</button>` : ""}
+                        ${can("owner") && item.maxPts && !item.notCounted ? `<button type="button" data-excuse="${escapeHtml(item.quiz.id)}" data-sid="${escapeHtml(st.studentId)}" data-on="${item.excused ? "" : "1"}" class="block font-sans text-[11px] font-semibold text-soil-700 underline">${item.excused ? "Count it" : "Excuse"}</button>` : ""}
                       </td>
                     `
                     )
@@ -9528,6 +9676,12 @@
               `;
             })
             .join("");
+          document.querySelectorAll("#perQuizMatrixTbody [data-excuse]").forEach((b) => {
+            b.onclick = () => { b.disabled = true; setExcused(b.dataset.excuse, roster.find((r) => r.studentId === b.dataset.sid), Boolean(b.dataset.on)); };
+          });
+          document.querySelectorAll("#perQuizMatrixThead [data-toggle-counts]").forEach((b) => {
+            b.onclick = () => { b.disabled = true; setQuizCounts(b.dataset.toggleCounts, Boolean(quizzes.find((q) => q.id === b.dataset.toggleCounts)?.excludeFromGrade)); };
+          });
           document.querySelectorAll("#perQuizMatrixTbody [data-del-sub]").forEach((b) => {
             b.onclick = () => deleteQuizResult(b.dataset.delSub, b.dataset.name, b.dataset.title);
           });
@@ -9588,7 +9742,7 @@
 
     function exportAllQuizzesCsv() {
       const roster = getCurrentRoster();
-      const quizzes = getGivenQuizzes();
+      const quizzes = getGivenQuizzes().filter((q) => !q.excludeFromGrade);
       const headers = ["Student ID", "Full Name", "Email"];
       quizzes.forEach((q) =>
         headers.push(`${q.title} (Pts)`, `${q.title} (Max Pts)`, `${q.title} (%)`)
@@ -9599,7 +9753,7 @@
         const qAgg = computeStudentQuizAggregates(quizzes, st.studentId);
         const row = [st.studentId, st.name, st.email];
         qAgg.perQuiz.forEach((g) => {
-          row.push(g.totalPts, g.maxPts, g.pctStr);
+          if (g.excused) row.push("Excused", "", ""); else row.push(g.totalPts, g.maxPts, g.pctStr);
         });
         row.push(
           qAgg.earnedTotal,
@@ -9646,7 +9800,7 @@
     function exportCombinedGradebookCsv() {
       const roster = getCurrentRoster();
       const attendance = getCurrentAttendance();
-      const quizzes = getGivenQuizzes();
+      const quizzes = getGivenQuizzes().filter((q) => !q.excludeFromGrade);
       const pol = getActiveGradePolicy();
       const sessions = [...new Set(attendance.map((a) => a.sessionKey))].sort();
       const headers = [
@@ -9664,7 +9818,7 @@
         const qAgg = computeStudentQuizAggregates(quizzes, st.studentId, pol.quizDrop);
         const row = [st.studentId, st.name, st.email, attCount, attPct];
         qAgg.perQuiz.forEach((g) => {
-          row.push(g.totalPts, g.maxPts, g.dropped ? `${g.pctStr} (dropped)` : g.pctStr);
+          if (g.excused) row.push("Excused", "", ""); else row.push(g.totalPts, g.maxPts, g.dropped ? `${g.pctStr} (dropped)` : g.pctStr);
         });
         row.push(
           qAgg.earnedTotal,
@@ -9813,16 +9967,16 @@
     }
     function getGradedQuizzesForExport() {
       return getGivenQuizzes()
-        .filter((q) => gradeQuizForStudent(q, "__none__").maxPts > 0)
+        .filter((q) => !q.excludeFromGrade && gradeQuizForStudent(q, "__none__").maxPts > 0)
         .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
     }
 
     function computeCombinedQuizScore(quizzes, studentId, s) {
-      const pcts = quizzes.map((q) => {
+      const pcts = quizzes.filter((q) => !isExcused(q.id, studentId)).map((q) => {
         const g = gradeQuizForStudent(q, studentId);
         return g.maxPts > 0 ? g.totalPts / g.maxPts : 0;
       });
-      if (!pcts.length) return { points: 0, used: 0, dropped: 0 };
+      if (!pcts.length) return { points: quizzes.length ? "" : 0, used: 0, dropped: 0 }; // excused from everything: leave the grade blank
       const sorted = [...pcts].sort((a, b) => a - b);
       const dropN = Math.min(s.quizDrop, Math.max(0, sorted.length - 1));
       const kept = sorted.slice(dropN);
@@ -9864,7 +10018,7 @@
             items.push({
               name: cleanName(q.title, "Quiz"),
               maxPts,
-              getValue: (st) => round2(gradeQuizForStudent(q, st.studentId).totalPts)
+              getValue: (st) => (isExcused(q.id, st.studentId) ? "" : round2(gradeQuizForStudent(q, st.studentId).totalPts)) // blank means no grade in the LMS
             });
           });
         }
