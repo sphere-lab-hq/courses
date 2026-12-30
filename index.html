@@ -1355,6 +1355,44 @@
     </form>
   </div>
 
+  <!-- ======================= SCHEDULE A QUIZ ======================= -->
+  <div id="scheduleModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div role="dialog" aria-labelledby="schTitle" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
+      <div><h3 id="schTitle" class="text-lg font-bold text-slate-900">Schedule this quiz</h3><p id="schQuiz" class="text-sm text-slate-600"></p></div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="text-xs text-slate-600">Date<input id="schDate" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+        <label class="text-xs text-slate-600">Start time (Central)<input id="schTime" type="time" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+        <label class="text-xs text-slate-600">Minutes students get<input id="schMinutes" type="number" min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" /></label>
+      </div>
+      <p id="schSummary" class="text-sm font-semibold text-slate-900"></p>
+      <label class="flex items-start gap-2 text-sm text-slate-800"><input id="schAnnounce" type="checkbox" class="mt-0.5 w-4 h-4 rounded" /><span>Show students the start time<span class="block text-xs text-slate-500">Leave this off for a surprise quiz.</span></span></label>
+      <p class="text-xs text-slate-500">It opens and closes by itself, even if your computer is off. Everyone finishes at the closing time, so a late student gets less time.</p>
+      <p id="schCopyNote" class="hidden text-xs text-sky-950 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2">This quiz was already given, so a new copy will be scheduled with its own scores.</p>
+      <div id="schError" role="alert" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" id="schRemoveBtn" class="hidden mr-auto px-3 py-2 rounded-xl text-sm font-semibold text-red-700 hover:bg-red-50">Remove schedule</button>
+        <button type="button" id="schCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+        <button type="button" id="schSaveBtn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-soil-800 hover:bg-soil-900 disabled:bg-slate-400 text-white">Schedule quiz</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= EDIT A SAVED QUIZ ======================= -->
+  <div id="quizEditModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-5">
+    <div role="dialog" aria-labelledby="qeHead" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-2xl w-full flex flex-col fade-in max-h-[92vh]">
+      <div class="px-5 pt-5 pb-3 space-y-2"><h3 id="qeHead" class="text-lg font-bold text-slate-900">Edit quiz</h3>
+        <p id="qeNote" class="hidden text-xs text-amber-950 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2"></p></div>
+      <div id="qeBody" class="px-5 pb-4 space-y-3.5 overflow-y-auto flex-1"></div>
+      <div class="px-5 py-3 border-t border-slate-200 space-y-2">
+        <div id="qeError" role="alert" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+        <div class="flex justify-end gap-2">
+          <button type="button" id="qeCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="button" id="qeSaveBtn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-soil-800 hover:bg-soil-900 disabled:bg-slate-400 text-white">Save changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================= GIVE A QUIZ AGAIN ======================= -->
   <div id="relaunchModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div role="dialog" aria-labelledby="relaunchTitle" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
@@ -4341,7 +4379,7 @@
           state.studentProfile = loadLocalProfileForCourse(state.selectedCourseId);
           applyCourseToUi();
           const course = getCourse();
-          subscribeActiveQuiz(course.activeQuizId);
+          subscribeActiveQuiz(effectiveActiveQuizId(course));
           if (state.studentProfile) checkCurrentSessionStatusForStudent();
           if (state.isTA) subscribeTaData();
           if (isStaff()) renderInstructorViews();
@@ -4387,7 +4425,7 @@
 
       applyCourseToUi();
       const c = getCourse();
-      subscribeActiveQuiz(c.activeQuizId);
+      subscribeActiveQuiz(effectiveActiveQuizId(c));
       if (state.studentProfile) checkCurrentSessionStatusForStudent();
       renderStudentView();
       if (state.isTA) subscribeTaData();
@@ -4420,13 +4458,20 @@
           if (!snap.exists()) {
             state.activeQuiz = null;
           } else {
-            state.activeQuiz = { id: snap.id, ...snap.data() };
+            state.activeQuiz = asStarted({ id: snap.id, ...snap.data() });
             await loadStudentSubmissionForActiveQuiz();
           }
           renderStudentQuiz();
           renderActiveQuizController();
         },
-        (err) => console.error("Active quiz listener error:", err)
+        (err) => {
+          console.warn("Active quiz listener:", err);
+          // A phone whose clock runs fast asks before Firebase's clock reaches the start time. Try again shortly.
+          if (state.activeQuizIdSubscribed === quizId) {
+            state.activeQuizUnsub = null;
+            state.activeQuizRetryAt = Date.now() + 3000;
+          }
+        }
       );
     }
 
@@ -4537,6 +4582,9 @@
       const tick = () => {
         const ct = getCentralTimeParts();
         document.getElementById("liveCentralClock").textContent = ct.displayTime;
+        const dueId = db && state.user ? effectiveActiveQuizId(getCourse()) : null;
+        if (dueId && (dueId !== state.activeQuizIdSubscribed || !state.activeQuizUnsub) && Date.now() >= (state.activeQuizRetryAt || 0)) subscribeActiveQuiz(dueId);
+        settleScheduledQuizzes();
 
         const prevKey = state.activeSession?.sessionKey;
         const wasOpen = Boolean(state.activeSession?.open);
@@ -5792,7 +5840,8 @@
       if (!q || q.status === "draft") {
         badge.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
         badge.textContent = "No active quiz";
-        body.innerHTML = `<div class="text-sm text-slate-500 py-4 text-center">When your instructor opens a live poll or timed quiz, it will appear here automatically.</div>`;
+        const next = (c.scheduled || []).filter((e) => e.announce && e.opensAt > Date.now()).sort((a, b) => a.opensAt - b.opensAt)[0];
+        body.innerHTML = `${next ? `<div class="text-sm text-soil-900 bg-soil-50 border border-soil-200 rounded-xl px-3 py-2.5 mb-2 text-center"><strong>Next quiz: ${escapeHtml(centralLabel(next.opensAt))}</strong><br>It opens here by itself and closes ${escapeHtml(centralLabel(next.closesAt))}.</div>` : ""}<div class="text-sm text-slate-500 py-4 text-center">When your instructor opens a live poll or timed quiz, it will appear here automatically.</div>`;
         return;
       }
 
@@ -7288,6 +7337,361 @@
     }
 
     // =========================================================================
+    // SCHEDULED QUIZZES
+    // A scheduled quiz stays a draft with a start time. From that moment the security rules (v9) let
+    // students open it, so it starts even if no instructor computer is on. The hub tells student
+    // phones which quiz to open and when; it never holds the title or questions.
+    // =========================================================================
+    function centralToMs(dateStr, timeStr) {
+      const [y, mo, d] = dateStr.split("-").map(Number);
+      const [h, mi] = timeStr.split(":").map(Number);
+      const want = Date.UTC(y, mo - 1, d, h, mi);
+      let ms = want + 6 * 3600000;
+      for (let i = 0; i < 2; i++) { // second pass settles daylight-saving changes
+        const p = getCentralTimeParts(new Date(ms));
+        const [py, pm, pd] = p.dateStr.split("-").map(Number);
+        ms += want - Date.UTC(py, pm - 1, pd, p.hour, p.minute);
+      }
+      return ms;
+    }
+
+    function centralLabel(ms) {
+      return new Date(ms).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " CT";
+    }
+
+    // The quiz students should see now: a scheduled one that has started, otherwise the launched one.
+    function effectiveActiveQuizId(course) {
+      const now = Date.now();
+      const started = (course.scheduled || []).filter((e) => e.opensAt <= now).sort((a, b) => b.opensAt - a.opensAt)[0];
+      if (started && (now < started.closesAt || !course.activeQuizId)) return started.quizId;
+      return course.activeQuizId || null;
+    }
+
+    function asStarted(q) {
+      return q.status === "draft" && q.scheduledFor && q.scheduledFor <= Date.now() + 5000 ? { ...q, status: "open" } : q;
+    }
+
+    async function setSchedule(cid, list, extra = {}) {
+      const patch = { [`courses.${cid}.scheduled`]: list };
+      Object.entries(extra).forEach(([k, v]) => { patch[`courses.${cid}.${k}`] = v; });
+      await updateDoc(doc(db, "config", "hub"), patch);
+      const c = state.hub.courses[cid];
+      if (c) Object.assign(c, { scheduled: list }, extra);
+    }
+
+    // When the instructor's page is open, turn started quizzes into ordinary open (or finished) ones,
+    // so the live controls, gradebook and student records all treat them normally.
+    let schedulerBusy = false;
+    async function settleScheduledQuizzes() {
+      if (!state.isInstructor || schedulerBusy || !state.allQuizzes.length) return;
+      const now = Date.now();
+      for (const [cid, c] of Object.entries(state.hub?.courses || {})) {
+        const due = (c.scheduled || []).filter((e) => e.opensAt <= now);
+        if (!due.length) continue;
+        schedulerBusy = true;
+        try {
+          let active = c.activeQuizId || null;
+          for (const e of due) {
+            const q = state.allQuizzes.find((x) => x.id === e.quizId);
+            if (!q || q.status !== "draft" || !q.scheduledFor || q.scheduledFor > now) continue; // deleted, launched early or moved later
+            const running = now < (q.closesAt || e.closesAt);
+            await updateDoc(doc(db, "quizzes", q.id), { status: running ? "open" : "closed", scheduledFor: deleteField(), launchedAt: q.scheduledFor, updatedAt: now });
+            if (running || !active) active = q.id;
+            showToast(running ? `${q.title} opened as scheduled.` : `${q.title} ran as scheduled and is now closed.`, "success");
+          }
+          await setSchedule(cid, (state.hub.courses[cid].scheduled || []).filter((e) => !due.some((d) => d.quizId === e.quizId && d.opensAt === e.opensAt)), { activeQuizId: active });
+        } catch (err) {
+          console.error("Scheduled quiz could not be settled:", err);
+        } finally {
+          schedulerBusy = false;
+        }
+      }
+    }
+
+    let scheduleQuizId = null;
+    function openScheduleModal(quizId) {
+      const q = state.allQuizzes.find((x) => x.id === quizId);
+      if (!q) return;
+      scheduleQuizId = quizId;
+      const at = q.scheduledFor || Date.now() + 24 * 3600000;
+      const p = getCentralTimeParts(new Date(at));
+      const entry = (getCourse().scheduled || []).find((e) => e.quizId === quizId);
+      document.getElementById("schQuiz").textContent = q.title;
+      document.getElementById("schDate").value = p.dateStr;
+      document.getElementById("schTime").value = `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
+      document.getElementById("schMinutes").value = q.durationMinutes || 10;
+      document.getElementById("schAnnounce").checked = Boolean(entry?.announce);
+      document.getElementById("schCopyNote").classList.toggle("hidden", !wasGivenBefore(q));
+      document.getElementById("schError").classList.add("hidden");
+      document.getElementById("schRemoveBtn").classList.toggle("hidden", !q.scheduledFor);
+      renderScheduleSummary();
+      document.getElementById("scheduleModal").classList.remove("hidden");
+    }
+
+    function readSchedule() {
+      const d = document.getElementById("schDate").value;
+      const t = document.getElementById("schTime").value;
+      const mins = Number(document.getElementById("schMinutes").value);
+      if (!d || !t || !(mins > 0)) return null;
+      const opensAt = centralToMs(d, t);
+      return { opensAt, closesAt: opensAt + mins * 60000, mins };
+    }
+
+    function renderScheduleSummary() {
+      document.getElementById("schError").classList.add("hidden");
+      const s = readSchedule();
+      document.getElementById("schSummary").textContent = s ? `Opens ${centralLabel(s.opensAt)} and closes ${centralLabel(s.closesAt)}.` : "";
+    }
+
+    async function saveSchedule() {
+      const err = document.getElementById("schError");
+      const fail = (m) => { err.textContent = m; err.classList.remove("hidden"); };
+      const s = readSchedule();
+      if (!s) return fail("Choose a date, a start time and how many minutes students get.");
+      if (s.opensAt < Date.now() + 60000) return fail("Choose a start time at least a minute from now.");
+      const c = getCourse();
+      let q = state.allQuizzes.find((x) => x.id === scheduleQuizId);
+      if (!q) return fail("This quiz no longer exists.");
+      const clash = (c.scheduled || []).find((e) => e.quizId !== q.id && s.opensAt < e.closesAt && e.opensAt < s.closesAt);
+      if (clash) return fail(`Another quiz is scheduled for ${centralLabel(clash.opensAt)}. Choose a time that doesn't overlap it.`);
+      const btn = document.getElementById("schSaveBtn");
+      btn.disabled = true;
+      try {
+        if (wasGivenBefore(q)) {
+          const base = q.title.replace(/ \([A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}\s?[AP]M\)$/, "");
+          const copy = await cloneSingleQuizToCourse(q.id, c.id, { title: `${base} (${shortDateTime(s.opensAt)})` });
+          await copyGraders(q.id, copy.id);
+          q = copy;
+        }
+        await updateDoc(doc(db, "quizzes", q.id), { status: "draft", scheduledFor: s.opensAt, closesAt: s.closesAt, durationMinutes: s.mins, updatedAt: Date.now() });
+        await setSchedule(c.id, [...(c.scheduled || []).filter((e) => e.quizId !== q.id), {
+          quizId: q.id, opensAt: s.opensAt, closesAt: s.closesAt, announce: document.getElementById("schAnnounce").checked
+        }]);
+        document.getElementById("scheduleModal").classList.add("hidden");
+        showToast(`${q.title} will open ${centralLabel(s.opensAt)}.`, "success");
+        renderQuizLibrary();
+      } catch (e) {
+        fail("Not scheduled: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function clearSchedule(q) {
+      const cid = docCourseId(q);
+      const list = state.hub.courses[cid]?.scheduled || [];
+      if (list.some((e) => e.quizId === q.id)) await setSchedule(cid, list.filter((e) => e.quizId !== q.id));
+      if (q.scheduledFor) await updateDoc(doc(db, "quizzes", q.id), { scheduledFor: deleteField(), closesAt: null });
+    }
+
+    // =========================================================================
+    // EDIT A SAVED QUIZ
+    // Answers are stored by question number, so once students have started, questions can be corrected
+    // but not added, removed or reordered.
+    // =========================================================================
+    function editLevel(q) {
+      const released = Object.keys(q.revealedAnswers || {}).length > 0;
+      const subs = state.allQuizSubmissions.some((x) => x.quizId === q.id);
+      const open = asStarted(q).status === "open" && (q.mode === "live" || !q.closesAt || Date.now() < q.closesAt);
+      if (open) return "running";
+      if (released && (subs || q.launchedAt)) return "done";
+      return subs ? "finished" : "full";
+    }
+
+    const EDIT_NOTES = {
+      running: "This quiz is open. You can fix wording, answers and points, but not add, remove or reorder questions, because students are answering them.",
+      finished: "This quiz has finished. You can still correct the answer key and points before you release grades. The app rescores automatically graded questions."
+    };
+
+    let qe = null;
+    function openQuizEditor(quizId) {
+      const q = state.allQuizzes.find((x) => x.id === quizId);
+      const key = state.quizKeys[quizId];
+      if (!q) return;
+      const level = editLevel(q);
+      if (level === "done") { showToast("Grades are already released, so this quiz can't be changed. Use Launch to give it again as a new quiz, then edit the new one next time.", "info"); return; }
+      qe = {
+        id: quizId, level, before: JSON.stringify([q.questions, key]),
+        title: q.title, minutes: q.durationMinutes || 10, mode: q.mode,
+        shuffleQuestions: q.shuffleQuestions ?? true, shuffleOptions: q.shuffleOptions ?? true, oneAtATime: q.oneAtATime ?? true, requireGeofence: Boolean(q.requireGeofence),
+        questions: (q.questions || []).map((qu, i) => ({
+          q: JSON.parse(JSON.stringify(qu)),
+          key: qu.type === "manual" ? String(key?.answers?.[String(i)] ?? "").replace(/^MANUAL:?\s*/i, "") : String(key?.answers?.[String(i)] ?? ""),
+          points: Number(key?.points?.[String(i)] ?? qu.points ?? 2)
+        }))
+      };
+      document.getElementById("qeError").classList.add("hidden");
+      renderQuizEditor();
+      document.getElementById("quizEditModal").classList.remove("hidden");
+    }
+
+    function renderQuizEditor() {
+      const { level } = qe;
+      const full = level === "full";
+      const words = level !== "finished";
+      const hasImage = qe.questions.some((x) => x.q.type === "hotspot");
+      const note = document.getElementById("qeNote");
+      note.textContent = EDIT_NOTES[level] || (hasImage ? "Quizzes with a tap-on-image question can't have questions removed or reordered." : "");
+      note.classList.toggle("hidden", !note.textContent);
+      const inp = "w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white disabled:bg-slate-100 disabled:text-slate-500";
+      const flag = (k, label, on) => `<label class="inline-flex items-center gap-1.5 text-sm text-slate-800"><input type="checkbox" data-qe-flag="${k}" ${qe[k] ? "checked" : ""} ${on ? "" : "disabled"} class="w-4 h-4 rounded" /> ${label}</label>`;
+      const cards = qe.questions.map((x, i) => {
+        const t = x.q.type || "mcq";
+        const f = (name, value, on, extra = "") => `<input data-qe="${i}" data-f="${name}" value="${escapeHtml(value)}" ${on ? "" : "disabled"} ${extra} class="${inp}" />`;
+        const keyField = t === "mcq"
+          ? `<div class="space-y-1.5">${["A", "B", "C", "D"].map((L) => `
+              <div class="flex items-center gap-2">
+                <label class="flex items-center gap-1.5 text-sm font-bold shrink-0" title="Correct answer"><input type="radio" name="qeKey${i}" data-qe="${i}" data-f="key" value="${L}" ${x.key === L ? "checked" : ""} class="w-4 h-4" /> ${L}</label>
+                ${f("opt" + L, x.q.options?.[L] || "", words && (full || Boolean(x.had?.[L] ?? x.q.options?.[L])), `aria-label="Option ${L}" placeholder="${L === "C" || L === "D" ? "Optional" : "Option " + L}"`)}
+              </div>`).join("")}<p class="text-[11px] text-slate-500">Select the letter of the correct answer.</p></div>`
+          : t === "numeric" ? `<label class="block text-xs text-slate-600">Correct number, with an optional ± range, such as 50.9 +- 0.5${f("key", x.key, true)}</label>`
+          : t === "keyword" ? `<label class="block text-xs text-slate-600">Accepted answers, separated by |${f("key", x.key, true)}</label>`
+          : t === "manual" ? `<label class="block text-xs text-slate-600">Rubric or model answer<textarea data-qe="${i}" data-f="key" rows="2" class="${inp}">${escapeHtml(x.key)}</textarea></label>`
+          : `<p class="text-xs text-slate-500">${t === "hotspot" ? "The image and target area can't be changed here." : "This question isn't scored."}</p>`;
+        const scored = !isUngradedType(t) && !(t === "hotspot" && !x.points);
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5" data-qe-card="${i}">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-slate-800">Question ${i + 1} • ${escapeHtml(QTYPE_LABELS[t] || t)}</span>
+              ${full && !hasImage ? `<span class="flex gap-1.5">
+                <button type="button" data-qe-move="${i}" data-by="-1" ${i ? "" : "disabled"} aria-label="Move up" class="px-2 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40">↑</button>
+                <button type="button" data-qe-move="${i}" data-by="1" ${i < qe.questions.length - 1 ? "" : "disabled"} aria-label="Move down" class="px-2 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40">↓</button>
+                <button type="button" data-qe-del="${i}" class="px-2 py-1 rounded-lg text-red-700 font-semibold hover:bg-red-50">Remove</button></span>` : ""}
+            </div>
+            <textarea data-qe="${i}" data-f="text" rows="2" aria-label="Question ${i + 1}" ${words ? "" : "disabled"} class="${inp} font-semibold">${escapeHtml(x.q.text || "")}</textarea>
+            ${keyField}
+            ${scored ? `<label class="inline-flex items-center gap-2 text-xs text-slate-600">Points <input type="number" min="0" step="any" data-qe="${i}" data-f="points" value="${x.points}" class="w-20 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" /></label>` : ""}
+          </div>`;
+      }).join("");
+
+      document.getElementById("qeBody").innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label class="sm:col-span-2 text-xs text-slate-600">Quiz title<input id="qeTitle" value="${escapeHtml(qe.title)}" class="${inp}" /></label>
+          ${qe.mode === "timed" ? `<label class="text-xs text-slate-600">Minutes<input id="qeMinutes" type="number" min="1" value="${qe.minutes}" ${full ? "" : "disabled"} class="${inp}" /></label>` : ""}
+        </div>
+        ${full ? `<div class="flex flex-wrap gap-x-4 gap-y-2">
+          ${qe.mode === "timed" ? flag("shuffleQuestions", "Shuffle questions", true) + flag("shuffleOptions", "Shuffle choices", true) + flag("oneAtATime", "One question at a time", true) : ""}
+          ${flag("requireGeofence", "Must be in the classroom", true)}</div>` : ""}
+        ${cards}
+        ${full ? `<div class="flex flex-wrap items-center gap-2">
+          <select id="qeAddType" aria-label="Type of question to add" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+            ${["mcq", "numeric", "keyword", "manual", "open"].map((t) => `<option value="${t}">${escapeHtml(QTYPE_LABELS[t] || t)}</option>`).join("")}</select>
+          <button type="button" id="qeAddBtn" class="text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 rounded-xl">+ Add question</button></div>` : ""}`;
+
+      const body = document.getElementById("qeBody");
+      body.oninput = () => document.getElementById("qeError").classList.add("hidden");
+      body.querySelectorAll("[data-qe]").forEach((el) => {
+        el.oninput = el.onchange = () => {
+          const x = qe.questions[Number(el.dataset.qe)];
+          const f = el.dataset.f;
+          if (f === "text") x.q.text = el.value;
+          else if (f === "points") x.points = el.value;
+          else if (f === "key") { if (el.type !== "radio" || el.checked) x.key = el.value; }
+          else {
+            x.had ||= { ...(x.q.options || {}) }; // emptying a box must not lock it
+            x.q.options = { A: "", B: "", C: "", D: "", ...(x.q.options || {}), [f.slice(3)]: el.value };
+          }
+        };
+      });
+      body.querySelectorAll("[data-qe-flag]").forEach((el) => { el.onchange = () => { qe[el.dataset.qeFlag] = el.checked; }; });
+      document.getElementById("qeTitle").oninput = (e) => { qe.title = e.target.value; };
+      const mins = document.getElementById("qeMinutes");
+      if (mins) mins.oninput = () => { qe.minutes = mins.value; };
+      body.querySelectorAll("[data-qe-move]").forEach((b) => {
+        b.onclick = () => {
+          const i = Number(b.dataset.qeMove), j = i + Number(b.dataset.by);
+          [qe.questions[i], qe.questions[j]] = [qe.questions[j], qe.questions[i]];
+          renderQuizEditor();
+        };
+      });
+      body.querySelectorAll("[data-qe-del]").forEach((b) => { b.onclick = () => { qe.questions.splice(Number(b.dataset.qeDel), 1); renderQuizEditor(); }; });
+      const add = document.getElementById("qeAddBtn");
+      if (add) add.onclick = () => {
+        const type = document.getElementById("qeAddType").value;
+        qe.questions.push({ q: { type, text: "", options: { A: "", B: "", C: "", D: "" }, points: 2 }, key: type === "mcq" ? "A" : type === "open" ? "OPEN" : "", points: type === "open" ? 0 : 2 });
+        renderQuizEditor();
+        body.querySelector(`[data-qe-card="${qe.questions.length - 1}"] textarea`)?.focus();
+      };
+    }
+
+    function checkQuizEdit() {
+      if (!qe.title.trim()) return "Give the quiz a title.";
+      if (qe.mode === "timed" && !(Number(qe.minutes) > 0)) return "Enter how many minutes students get.";
+      if (!qe.questions.length) return "Keep at least one question.";
+      for (let i = 0; i < qe.questions.length; i++) {
+        const { q, key, points } = qe.questions[i];
+        const n = `Question ${i + 1}`;
+        const o = q.options || {};
+        if (!String(q.text || "").trim()) return `${n} has no text.`;
+        if (q.type === "mcq" || !q.type) {
+          if (!o.A?.trim() || !o.B?.trim()) return `${n} needs at least options A and B.`;
+          if (qe.questions[i].had && qe.level === "running" && ["C", "D"].some((L) => qe.questions[i].had[L]?.trim() && !o[L]?.trim())) return `${n}: students may have chosen that option, so it can't be left empty.`;
+          if (!o[key]?.trim()) return `${n}: the correct answer points to an empty option.`;
+        }
+        if (q.type === "numeric" && !parseNumericRule(key)) return `${n}: enter the correct number, such as 50.9 or 50.9 +- 0.5.`;
+        if (q.type === "keyword" && !key.split("|").some((k) => k.trim())) return `${n} needs at least one accepted answer.`;
+        if (!isUngradedType(q.type) && (points === "" || !(Number(points) >= 0))) return `${n} needs a points value.`;
+      }
+      return "";
+    }
+
+    async function saveQuizEdit() {
+      const err = document.getElementById("qeError");
+      const fail = (m) => { err.textContent = m; err.classList.remove("hidden"); err.scrollIntoView({ block: "nearest" }); };
+      err.classList.add("hidden");
+      const q = state.allQuizzes.find((x) => x.id === qe.id);
+      if (!q) return fail("This quiz was deleted.");
+      const nowLevel = editLevel(q);
+      if (nowLevel !== qe.level) return fail("The quiz opened, closed or was released while you were editing. Close this and open Edit again. Nothing was changed.");
+      if (JSON.stringify([q.questions, state.quizKeys[qe.id]]) !== qe.before) return fail("Someone else changed this quiz while you were editing. Close this and open Edit again.");
+      const bad = checkQuizEdit();
+      if (bad) return fail(bad);
+      const btn = document.getElementById("qeSaveBtn");
+      btn.disabled = true;
+      try {
+        const answers = {}, points = {};
+        const questions = qe.questions.map((x, i) => {
+          const type = x.q.type || "mcq";
+          const pts = isUngradedType(type) ? 0 : Number(x.points);
+          answers[String(i)] = type === "manual" ? (x.key.trim() ? `MANUAL: ${x.key.trim()}` : "MANUAL") : x.key.trim();
+          points[String(i)] = pts;
+          return { ...x.q, index: i, type, text: x.q.text.trim(), points: pts };
+        });
+        await updateDoc(doc(db, "quiz_keys", qe.id), { answers, points, updatedAt: Date.now() });
+        const patch = { title: qe.title.trim(), questions, updatedAt: Date.now() };
+        if (qe.level === "full") {
+          Object.assign(patch, { durationMinutes: Number(qe.minutes), shuffleQuestions: qe.shuffleQuestions, shuffleOptions: qe.shuffleOptions, oneAtATime: qe.oneAtATime, requireGeofence: qe.requireGeofence });
+          if (q.scheduledFor) patch.closesAt = q.scheduledFor + Number(qe.minutes) * 60000;
+        }
+        await updateDoc(doc(db, "quizzes", qe.id), patch);
+        if (q.scheduledFor && qe.level === "full") {
+          const cid = docCourseId(q);
+          await setSchedule(cid, (state.hub.courses[cid].scheduled || []).map((e) => (e.quizId === q.id ? { ...e, closesAt: patch.closesAt } : e)));
+        }
+        document.getElementById("quizEditModal").classList.add("hidden");
+        showToast("Quiz updated.", "success");
+      } catch (e) {
+        fail("Not saved: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function bindScheduleAndEdit() {
+      const hide = (id) => () => document.getElementById(id).classList.add("hidden");
+      document.getElementById("schCancelBtn").onclick = hide("scheduleModal");
+      document.getElementById("schSaveBtn").onclick = saveSchedule;
+      ["schDate", "schTime", "schMinutes"].forEach((id) => { document.getElementById(id).oninput = renderScheduleSummary; });
+      document.getElementById("schRemoveBtn").onclick = async () => {
+        const q = state.allQuizzes.find((x) => x.id === scheduleQuizId);
+        try { await clearSchedule(q); hide("scheduleModal")(); showToast("Schedule removed. The quiz stays saved.", "info"); renderQuizLibrary(); }
+        catch (e) { showToast("Could not remove the schedule: " + e.message, "error"); }
+      };
+      document.getElementById("qeCancelBtn").onclick = hide("quizEditModal");
+      document.getElementById("qeSaveBtn").onclick = saveQuizEdit;
+    }
+
+    // =========================================================================
     // INSTRUCTOR AUTHENTICATION
     // =========================================================================
     async function handleInstructorLogin(e) {
@@ -7523,6 +7927,7 @@
                     ${shufQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">🔀 Shuffled</span>' : ""}
                     ${oneQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">1-at-a-time</span>' : ""}
                     ${isActive ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">ACTIVE</span>' : ""}
+                    ${q.scheduledFor ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-600 text-white">Opens ${escapeHtml(centralLabel(q.scheduledFor))}</span>` : ""}
                   </div>
                   ${(() => {
                     const qList = q.questions || [];
@@ -7556,6 +7961,8 @@
                         </button>`
                       : ""
                   }
+                  ${can("owner") && editLevel(q) !== "done" ? `<button type="button" data-edit-quiz="${escapeHtml(q.id)}" class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">✏️ Edit</button>` : ""}
+                  ${can("owner") && q.mode === "timed" && !isActive ? `<button type="button" data-schedule-quiz="${escapeHtml(q.id)}" class="text-xs font-semibold px-3 py-1.5 rounded-lg border ${q.scheduledFor ? "bg-sky-100 hover:bg-sky-200 text-sky-950 border-sky-400" : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"}">⏰ ${q.scheduledFor ? "Change schedule" : "Schedule"}</button>` : ""}
                   ${gStats.hasShortAnswers && can("owner") && (q.questions || []).some(isHandGradable) ? `<button data-assign-quiz="${escapeHtml(q.id)}" class="assign-quiz-btn text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">
                     👥 Assign graders${countGraders(q.id) ? ` (${countGraders(q.id)})` : ""}
                   </button>` : ""}
@@ -7591,6 +7998,8 @@
         container.querySelectorAll(".grade-quiz-btn").forEach((b) => {
           b.addEventListener("click", () => openSpeedGrader(b.dataset.gradeQuiz));
         });
+        container.querySelectorAll("[data-edit-quiz]").forEach((b) => { b.onclick = () => openQuizEditor(b.dataset.editQuiz); });
+        container.querySelectorAll("[data-schedule-quiz]").forEach((b) => { b.onclick = () => openScheduleModal(b.dataset.scheduleQuiz); });
         container.querySelectorAll(".assign-quiz-btn").forEach((b) => {
           b.addEventListener("click", () => openGraderModal(b.dataset.assignQuiz));
         });
@@ -7615,6 +8024,7 @@
             const qid = b.dataset.delQuiz;
             if (getCourse().activeQuizId === qid) await patchCurrentCourse({ activeQuizId: null });
             const delQ = state.allQuizzes.find((x) => x.id === qid);
+            if ((getCourse().scheduled || []).some((e) => e.quizId === qid)) await setSchedule(getCourse().id, getCourse().scheduled.filter((e) => e.quizId !== qid));
             await deleteDoc(doc(db, "quizzes", qid));
             await deleteDoc(doc(db, "quiz_keys", qid)).catch(() => {});
             await Promise.all(
@@ -8182,6 +8592,10 @@
         patch.closesAt = Date.now() + (Number(q.durationMinutes) || 10) * 60 * 1000;
       }
 
+      if (q.scheduledFor) patch.scheduledFor = deleteField();
+      if (state.isInstructor && (getCourse().scheduled || []).some((e) => e.quizId === quizId)) {
+        await setSchedule(getCourse().id, getCourse().scheduled.filter((e) => e.quizId !== quizId));
+      }
       await updateDoc(doc(db, "quizzes", quizId), patch);
       await setActiveQuizId(quizId);
       showToast(`Launched "${q.title}" for ${getCourseShortLabel(getCourse())}!`, "success");
@@ -8870,7 +9284,7 @@
     function renderRosterSummary() {
       const roster = getCurrentRoster();
       const attendance = getCurrentAttendance();
-      const quizzes = getCurrentQuizzes();
+      const quizzes = getGivenQuizzes();
       const pol = getActiveGradePolicy();
       const tbody = document.getElementById("rosterSummaryTbody");
       const matrixCard = document.getElementById("perQuizMatrixCard");
@@ -9075,7 +9489,7 @@
 
     function exportAllQuizzesCsv() {
       const roster = getCurrentRoster();
-      const quizzes = getCurrentQuizzes();
+      const quizzes = getGivenQuizzes();
       const headers = ["Student ID", "Full Name", "Email"];
       quizzes.forEach((q) =>
         headers.push(`${q.title} (Pts)`, `${q.title} (Max Pts)`, `${q.title} (%)`)
@@ -9133,7 +9547,7 @@
     function exportCombinedGradebookCsv() {
       const roster = getCurrentRoster();
       const attendance = getCurrentAttendance();
-      const quizzes = getCurrentQuizzes();
+      const quizzes = getGivenQuizzes();
       const pol = getActiveGradePolicy();
       const sessions = [...new Set(attendance.map((a) => a.sessionKey))].sort();
       const headers = [
@@ -9295,9 +9709,11 @@
     }
 
     // Quizzes that count: graded (max > 0) and launched at least once
+    function getGivenQuizzes() {
+      return getCurrentQuizzes().filter((q) => q.status !== "draft" || state.allQuizSubmissions.some((s) => s.quizId === q.id));
+    }
     function getGradedQuizzesForExport() {
-      return getCurrentQuizzes()
-        .filter((q) => q.status !== "draft" || state.allQuizSubmissions.some((s) => s.quizId === q.id))
+      return getGivenQuizzes()
         .filter((q) => gradeQuizForStudent(q, "__none__").maxPts > 0)
         .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
     }
@@ -9595,6 +10011,7 @@
       document.getElementById("instructorLoginForm").onsubmit = handleInstructorLogin;
       document.getElementById("instLogoutBtn").onclick = handleInstructorLogout;
       bindTaEvents();
+      bindScheduleAndEdit();
 
       // Instructor Tabs
       document.querySelectorAll(".inst-tab-btn").forEach((btn) => {
