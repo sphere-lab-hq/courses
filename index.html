@@ -1393,6 +1393,22 @@
     </div>
   </div>
 
+  <!-- ======================= REMOVE A STUDENT / DELETE WORK ======================= -->
+  <div id="removeModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div role="dialog" aria-labelledby="rmWho" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
+      <div><h3 id="rmWho" class="text-lg font-bold text-slate-900"></h3><p id="rmWhat" class="text-sm text-slate-600"></p></div>
+      <button type="button" id="rmKeepBtn" class="w-full text-left rounded-xl bg-soil-800 hover:bg-soil-900 text-white p-3.5"></button>
+      <div class="rounded-xl border border-red-300 bg-red-50 p-3.5 space-y-2.5">
+        <div class="text-sm font-bold text-red-900">Delete everything permanently</div>
+        <p class="text-xs text-red-900">Erases this student's quiz answers, grades, attendance and roster entry in this course. Download the gradebook first if you may need a record.</p>
+        <label class="flex items-start gap-2 text-sm text-red-950"><input id="rmSure" type="checkbox" class="mt-0.5 w-4 h-4 rounded" /> I understand this can't be undone</label>
+        <button type="button" id="rmDeleteBtn" disabled class="px-4 py-2 rounded-xl text-sm font-bold bg-red-700 hover:bg-red-800 disabled:bg-slate-300 text-white">Delete permanently</button>
+      </div>
+      <div id="rmError" role="alert" class="hidden text-xs text-red-700"></div>
+      <div class="text-right"><button type="button" id="rmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button></div>
+    </div>
+  </div>
+
   <!-- ======================= GIVE A QUIZ AGAIN ======================= -->
   <div id="relaunchModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div role="dialog" aria-labelledby="relaunchTitle" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
@@ -6907,6 +6923,94 @@
       });
     }
 
+    // ---- Removing a student, or erasing their work ----
+    function studentWork(studentId) {
+      const same = (x) => normalizeStudentId(x.studentId) === studentId;
+      return {
+        subs: state.allQuizSubmissions.filter((x) => docCourseId(x) === getCourse().id && same(x)), // includes answers to quizzes since deleted
+        att: getCurrentAttendance().filter(same),
+        rosterIds: (getCurrentRoster().find(same)?._docIds) || []
+      };
+    }
+
+    async function addStudentToRoster(id, x) {
+      const cid = getCourse().id;
+      const taMatch = state.allTas.find((t) => t.studentId === id && t.courses?.[cid]);
+      if (taMatch && !confirm(`${id} is the T-number of your TA ${taMatch.name}. Adding it to the roster limits their TA access. Continue?`)) return false;
+      await setDoc(doc(db, "roster", `${cid}__${id}`), {
+        courseId: cid, studentId: id, name: x.name || id, email: x.email || "", uid: x.uid || "",
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      });
+      showToast(`${x.name || id} added to the roster.`, "success");
+      return true;
+    }
+
+    const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
+    function openStudentRemoval(studentId, name) {
+      const w = studentWork(studentId);
+      const onRoster = w.rosterIds.length > 0;
+      const el = (id) => document.getElementById(id);
+      const close = () => el("removeModal").classList.add("hidden");
+      const fail = (err) => { el("rmError").textContent = "Not finished: " + err.message + " Try again."; el("rmError").classList.remove("hidden"); };
+      el("rmWho").textContent = `${name || "Student"} (${studentId})`;
+      el("rmWhat").textContent = `In ${getCourseShortLabel(getCourse())}: ${plural(w.subs.length, "quiz result")} and ${plural(w.att.length, "attendance record")}.`;
+      el("rmError").classList.add("hidden");
+      el("rmSure").checked = false;
+      el("rmDeleteBtn").disabled = true;
+      el("rmSure").onchange = (e) => { el("rmDeleteBtn").disabled = !e.target.checked; };
+      el("rmCancelBtn").onclick = close;
+
+      const keep = el("rmKeepBtn");
+      keep.innerHTML = onRoster
+        ? `<span class="block text-sm font-bold">Take off the roster, keep the work</span><span class="block text-xs opacity-90">Grades are hidden from the gradebook. You can add the student back later.</span>`
+        : `<span class="block text-sm font-bold">Add to roster</span><span class="block text-xs opacity-90">Keeps the work and shows it in the gradebook.</span>`;
+      keep.onclick = async () => {
+        try {
+          if (onRoster) {
+            await Promise.all(w.rosterIds.map((id) => deleteDoc(doc(db, "roster", id))));
+            showToast("Student removed from roster. Their work is kept.", "info");
+          } else if (!(await addStudentToRoster(studentId, w.subs[0] || w.att[0]))) return;
+          close();
+        } catch (err) { fail(err); }
+      };
+
+      el("rmDeleteBtn").onclick = async () => {
+        if (!el("rmSure").checked) return;
+        el("rmDeleteBtn").disabled = true;
+        try {
+          // Work first, roster last, so a failure part-way leaves the student visible and the button usable.
+          const now = studentWork(studentId);
+          for (const x of now.subs) await deleteDoc(doc(db, "quiz_submissions", x.id));
+          for (const x of now.att) await deleteDoc(doc(db, "attendance", x.id));
+          for (const id of now.rosterIds) await deleteDoc(doc(db, "roster", id));
+          close();
+          showToast(`Deleted all work for ${name || studentId} in this course.`, "success");
+        } catch (err) { fail(err); el("rmDeleteBtn").disabled = false; }
+      };
+      el("removeModal").classList.remove("hidden");
+    }
+
+    async function deleteQuizResult(subId, name, title) {
+      if (!confirm(`Permanently delete ${name || "this student"}'s answers and grade for "${title}"? This can't be undone. If the quiz is over, it will count as missed (0) in the gradebook.`)) return;
+      try {
+        await deleteDoc(doc(db, "quiz_submissions", subId));
+        showToast("Quiz result deleted.", "success");
+      } catch (err) { showToast("Not deleted: " + err.message, "error"); }
+    }
+
+    async function clearManualGrade(r) {
+      const auto = !r.ev.isPendingManual && r.idx !== undefined && ["numeric", "keyword"].includes(r.ev.qType);
+      if (!confirm(auto ? "Erase this score and go back to the app's own grading?" : "Erase this score? The answer stays, and it will need a grade again.")) return;
+      const k = gradeKey(r.s.id, r.idx);
+      try {
+        await updateDoc(doc(db, "quiz_submissions", r.s.id), { [`manualGrades.${r.idx}`]: deleteField() });
+        delete grader.drafts[k];
+        delete grader.status[k];
+        showToast("Score erased.", "success");
+      } catch (err) { showToast("Not erased: " + err.message, "error"); }
+    }
+
     async function sendTaPasswordEmail(email) {
       try {
         await sendPasswordResetEmail(auth, email);
@@ -8230,7 +8334,8 @@
                   <span class="text-slate-500 font-normal">of ${r.max}</span>
                 </label>
               </div>`}
-            <div data-g-status="${escapeHtml(k)}" aria-live="polite" class="text-xs">${gradeStatusHtml(r)}</div>`}
+            <div data-g-status="${escapeHtml(k)}" aria-live="polite" class="text-xs">${gradeStatusHtml(r)}</div>
+            ${state.isInstructor && r.manG ? `<button type="button" data-g-clear="${escapeHtml(k)}" class="text-xs font-semibold text-red-700 underline">Erase this score</button>` : ""}`}
         </div>`;
     }
 
@@ -8371,6 +8476,7 @@
           setDraft(b.dataset.gFill, b.dataset.pts);
         };
       });
+      bodyEl.querySelectorAll("[data-g-clear]").forEach((b) => { b.onclick = () => clearManualGrade(rowOf(b.dataset.gClear)); });
       bodyEl.querySelectorAll("[data-g-save]").forEach((b) => { b.onclick = () => commitGrade(q, rows.find((r) => r.s.id === b.dataset.gSave)); });
       const go = (n) => { grader.subId = rows[n].s.id; renderSpeedGrader(); };
       const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
@@ -9303,23 +9409,17 @@
         <p class="text-xs mt-0.5">These students have grades or attendance, but the gradebook lists only people on the roster. They'll be asked to register again next time they open the app, or you can add them now.</p>
         <div class="mt-2 space-y-1.5">${[...offMap].map(([id, x]) => `
           <div class="flex flex-wrap items-center justify-between gap-2"><span><strong>${escapeHtml(x.name || "Student")}</strong> <span class="font-mono text-xs">${escapeHtml(id)}</span></span>
-          ${can("owner") ? `<button type="button" data-add-roster="${escapeHtml(id)}" class="text-xs font-semibold bg-white hover:bg-amber-100 border border-amber-400 px-3 py-1.5 rounded-lg">Add to roster</button>` : ""}</div>`).join("")}</div>`;
+          ${can("owner") ? `<span class="flex gap-2"><button type="button" data-add-roster="${escapeHtml(id)}" class="text-xs font-semibold bg-white hover:bg-amber-100 border border-amber-400 px-3 py-1.5 rounded-lg">Add to roster</button><button type="button" data-erase-student="${escapeHtml(id)}" class="text-xs font-semibold text-red-700 hover:bg-red-50 px-2.5 py-1.5 rounded-lg">Delete work…</button></span>` : ""}</div>`).join("")}</div>`;
       offEl.querySelectorAll("[data-add-roster]").forEach((b) => {
         b.onclick = async () => {
           const id = b.dataset.addRoster;
-          const x = offMap.get(id);
-          const cid = getCourse().id;
-          const taMatch = state.allTas.find((t) => t.studentId === id && t.courses?.[cid]);
-          if (taMatch && !confirm(`${id} is the T-number of your TA ${taMatch.name}. Adding it to the roster limits their TA access. Continue?`)) return;
           b.disabled = true;
-          try {
-            await setDoc(doc(db, "roster", `${cid}__${id}`), {
-              courseId: cid, studentId: id, name: x.name || id, email: x.email || "", uid: x.uid || "",
-              createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-            });
-            showToast(`${x.name || id} added to the roster.`, "success");
-          } catch (err) { b.disabled = false; showToast("Could not add: " + err.message, "error"); }
+          try { if (!(await addStudentToRoster(id, offMap.get(id)))) b.disabled = false; }
+          catch (err) { b.disabled = false; showToast("Could not add: " + err.message, "error"); }
         };
+      });
+      offEl.querySelectorAll("[data-erase-student]").forEach((b) => {
+        b.onclick = () => openStudentRemoval(b.dataset.eraseStudent, offMap.get(b.dataset.eraseStudent)?.name);
       });
 
       if (!roster.length) {
@@ -9363,7 +9463,7 @@
               </td>
               <td class="py-2.5 px-3 font-bold text-xs ${qPctCls}">${qAgg.maxTotal ? `${qAgg.overallPct.toFixed(1)}%` : "—"}</td>
               <td class="py-2.5 px-3 text-right">
-                ${can("owner") ? `<button type="button" data-new-phone="${escapeHtml(delIds)}" class="text-xs text-soil-700 hover:underline mr-3">New phone</button><button data-del-roster-ids="${escapeHtml(delIds)}" class="del-roster-btn text-xs text-red-600 hover:underline">Remove</button>` : ""}
+                ${can("owner") ? `<button type="button" data-new-phone="${escapeHtml(delIds)}" class="text-xs text-soil-700 hover:underline mr-3">New phone</button><button data-remove-student="${escapeHtml(normalizeStudentId(st.studentId))}" data-name="${escapeHtml(st.name)}" class="del-roster-btn text-xs text-red-600 hover:underline">Remove</button>` : ""}
               </td>
             </tr>
           `;
@@ -9389,12 +9489,7 @@
         };
       });
       tbody.querySelectorAll(".del-roster-btn").forEach((b) => {
-        b.addEventListener("click", async () => {
-          if (!confirm("Remove this student from the roster? Their grades and attendance are kept, but they won't appear in the gradebook unless they register again.")) return;
-          const ids = (b.dataset.delRosterIds || "").split("||").filter(Boolean);
-          await Promise.all(ids.map((docId) => deleteDoc(doc(db, "roster", docId))));
-          showToast("Student removed from roster.", "info");
-        });
+        b.onclick = () => openStudentRemoval(b.dataset.removeStudent, b.dataset.name);
       });
 
       // Render Per-Quiz Points & Percentage Breakdown Matrix
@@ -9411,6 +9506,7 @@
               <th class="py-2 px-3">Avg Quiz %</th>
             </tr>
           `;
+          const subOf = (qid, sid) => state.allQuizSubmissions.find((x) => x.quizId === qid && x.studentId === sid);
           document.getElementById("perQuizMatrixTbody").innerHTML = roster
             .map((st) => {
               const qAgg = computeStudentQuizAggregates(quizzes, st.studentId, pol.quizDrop);
@@ -9421,7 +9517,7 @@
                     .map(
                       (item) => `
                       <td class="py-2 px-3 font-mono whitespace-nowrap ${item.dropped ? "text-slate-400 line-through bg-amber-50/40" : ""}">
-                        ${item.maxPts ? `${item.totalPts}/${item.maxPts} <span class="font-sans font-bold ${item.dropped ? "text-slate-400" : "text-soil-800"}">(${item.pctStr}%)</span>${item.pendingManual ? ` <span class="no-underline inline-block text-[10px] font-sans font-bold px-1.5 rounded bg-amber-100 text-amber-900">${item.pendingManual} to grade</span>` : ""}${item.dropped ? ' <span class="no-underline inline-block text-[9px] font-sans font-bold text-amber-700">drop</span>' : ""}` : "—"}
+                        ${item.maxPts ? `${item.totalPts}/${item.maxPts} <span class="font-sans font-bold ${item.dropped ? "text-slate-400" : "text-soil-800"}">(${item.pctStr}%)</span>${item.pendingManual ? ` <span class="no-underline inline-block text-[10px] font-sans font-bold px-1.5 rounded bg-amber-100 text-amber-900">${item.pendingManual} to grade</span>` : ""}${item.dropped ? ' <span class="no-underline inline-block text-[9px] font-sans font-bold text-amber-700">drop</span>' : ""}` : "—"}${can("owner") && subOf(item.quiz.id, st.studentId) ? ` <button type="button" data-del-sub="${escapeHtml(subOf(item.quiz.id, st.studentId).id)}" data-name="${escapeHtml(st.name)}" data-title="${escapeHtml(item.quiz.title)}" title="Delete this result" aria-label="Delete ${escapeHtml(st.name)}'s result for ${escapeHtml(item.quiz.title)}" class="ml-1 px-1.5 rounded font-sans text-slate-400 hover:text-red-700 hover:bg-red-50">✕</button>` : ""}
                       </td>
                     `
                     )
@@ -9432,6 +9528,9 @@
               `;
             })
             .join("");
+          document.querySelectorAll("#perQuizMatrixTbody [data-del-sub]").forEach((b) => {
+            b.onclick = () => deleteQuizResult(b.dataset.delSub, b.dataset.name, b.dataset.title);
+          });
         }
       }
     }
