@@ -1346,6 +1346,24 @@
     </form>
   </div>
 
+  <!-- ======================= GIVE A QUIZ AGAIN ======================= -->
+  <div id="relaunchModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div role="dialog" aria-labelledby="relaunchTitle" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
+      <h3 id="relaunchTitle" class="text-lg font-bold text-slate-900">This quiz was already given</h3>
+      <p id="relaunchInfo" class="text-sm text-slate-600"></p>
+      <button type="button" id="relaunchNewBtn" class="w-full text-left rounded-xl bg-soil-800 hover:bg-soil-900 disabled:bg-slate-400 text-white p-3.5">
+        <span class="block text-sm font-bold">Give it again as a new quiz</span>
+        <span class="block text-xs opacity-90">Everyone can take it. It gets today's date and time and its own scores.</span>
+      </button>
+      <button type="button" id="relaunchReopenBtn" class="w-full text-left rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 p-3.5">
+        <span class="block text-sm font-bold">Reopen the original</span>
+        <span class="block text-xs text-slate-600">For students who missed it. Scores go in the same column.</span>
+      </button>
+      <p id="relaunchReleasedNote" class="hidden text-xs text-slate-500">The original can't be reopened because its answers have been released.</p>
+      <div class="text-right"><button type="button" id="relaunchCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button></div>
+    </div>
+  </div>
+
   <!-- ======================= ASSIGN GRADERS MODAL ======================= -->
   <div id="graderModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-xl w-full p-6 space-y-4 fade-in max-h-[92vh] overflow-y-auto">
@@ -2532,8 +2550,8 @@
                 earned += ev.accPts;
                 if (ev.isPendingManual) pending++;
               });
-              countsInAvg = max > 0;
-              stateTag = "graded";
+              countsInAvg = max > 0 && !pending; // an ungraded answer is not a zero
+              stateTag = pending ? "pending" : "graded";
             } else {
               stateTag = "unreleased";
             }
@@ -2632,7 +2650,7 @@
                         <div class="flex items-center justify-between gap-2 px-3 py-2 ${r.missed ? "bg-red-50/40" : "bg-white"}">
                           <div class="min-w-0">
                             <div class="font-semibold text-slate-800 text-sm truncate">${escapeHtml(r.title || "Quiz")}</div>
-                            <div class="text-[11px] text-slate-500">${r.mode === "live" ? "Live poll" : "Timed quiz"}${r.when ? " • " + escapeHtml(new Date(r.when).toLocaleDateString()) : ""}</div>
+                            <div class="text-[11px] text-slate-500">${r.mode === "live" ? "Live poll" : "Timed quiz"}${r.when ? " • " + escapeHtml(shortDateTime(r.when)) : ""}</div>
                           </div>
                           <span class="shrink-0 text-xs font-bold ${
                             r.stateTag === "missed"
@@ -2649,6 +2667,8 @@
                               ? `Missed • 0 / ${r.max} pts (0%)`
                               : r.stateTag === "open"
                               ? "Open — not submitted yet"
+                              : r.stateTag === "pending"
+                              ? `Waiting for grading • ${r.earned} of ${r.max} pts so far`
                               : r.stateTag === "graded"
                               ? `${r.earned} / ${r.max} pts${r.max ? ` (${r.pct.toFixed(0)}%)` : ""}${r.pending ? ` • ${r.pending} pending` : ""}`
                               : "Not released yet"
@@ -4358,6 +4378,7 @@
       if (!quizId) {
         state.activeQuiz = null;
         state.studentQuizSubmission = null;
+        watchMySubmission(null);
         renderStudentQuiz();
         renderActiveQuizController();
         return;
@@ -4379,15 +4400,37 @@
       );
     }
 
+    let mySubUnsub = null;
+    let mySubId = null;
+    function watchMySubmission(subId) {
+      if (subId === mySubId) return;
+      if (mySubUnsub) mySubUnsub();
+      mySubUnsub = null;
+      mySubId = subId;
+      if (!subId) return;
+      mySubUnsub = onSnapshot(doc(db, "quiz_submissions", subId), (snap) => {
+        if (mySubId !== subId || snap.metadata?.hasPendingWrites) return;
+        const next = snap.exists() ? { id: snap.id, ...snap.data() } : null;
+        const changed = JSON.stringify(next) !== JSON.stringify(state.studentQuizSubmission);
+        state.studentQuizSubmission = next;
+        if (changed) renderStudentQuiz();
+      }, (err) => {
+        console.warn("Submission listener:", err);
+        if (mySubId === subId) { mySubId = null; mySubUnsub = null; }
+      });
+    }
+
     async function loadStudentSubmissionForActiveQuiz() {
       if (!state.activeQuiz || !state.studentProfile || !db) {
         state.studentQuizSubmission = null;
+        watchMySubmission(null);
         return;
       }
       try {
         const subId = `${state.activeQuiz.id}__${state.studentProfile.studentId}`;
         const snap = await getDoc(doc(db, "quiz_submissions", subId));
         state.studentQuizSubmission = snap.exists() ? { id: snap.id, ...snap.data() } : null;
+        watchMySubmission(subId);
       } catch (e) {
         console.error(e);
       }
@@ -5997,7 +6040,9 @@
               <div class="text-xs mt-1">
                 ${
                   hasRevealed
-                    ? `Score: <strong>${earnedTotal} / ${maxTotal} pts (${maxTotal ? ((earnedTotal / maxTotal) * 100).toFixed(1) : "0.0"}%)</strong>${pendingCount > 0 ? ` • ${pendingCount} written response${pendingCount > 1 ? "s" : ""} pending instructor review` : ""}.`
+                    ? (pendingCount > 0
+                        ? `<strong>Not final yet.</strong> ${pendingCount} written answer${pendingCount > 1 ? "s are" : " is"} waiting to be graded. Points so far: ${earnedTotal} of ${maxTotal}.`
+                        : `Score: <strong>${earnedTotal} / ${maxTotal} pts (${maxTotal ? ((earnedTotal / maxTotal) * 100).toFixed(1) : "0.0"}%)</strong>.`)
                     : "Your answers are recorded. Your instructor will release grades and the answer key after the quiz closes."
                 }
               </div>
@@ -7424,7 +7469,7 @@
                       maxTot += Number(qu.type === "hotspot" ? (kDoc.points?.[String(i)] ?? qu.points ?? 0) : (kDoc.points?.[String(i)] ?? qu.points ?? 2));
                     });
                     return `<div class="text-xs text-slate-500 mt-1">
-                      ${qList.length} questions${gStats.shortCount ? ` (${gStats.shortCount} short-answer)` : ""} • <strong>${maxTot} pts max</strong> ${can("scores") || can("live") || gradingScope(q.id).allowed ? `• ${subs.length} submissions ` : ""}• ${q.requireGeofence ? "Geo-walled" : "Open GPS"}
+                      ${qList.length} questions${gStats.shortCount ? ` (${gStats.shortCount} short-answer)` : ""} • <strong>${maxTot} pts max</strong> ${can("scores") || can("live") || gradingScope(q.id).allowed ? `• ${subs.length} submissions ` : ""}• ${q.requireGeofence ? "Geo-walled" : "Open GPS"} • ${q.launchedAt ? `<strong>Given ${escapeHtml(shortDateTime(q.launchedAt))}</strong>` : `Created ${escapeHtml(shortDateTime(q.createdAtMs || 0))}`}
                     </div>`;
                   })()}
                 </div>
@@ -7800,11 +7845,81 @@
         `${subs.length} submission(s) • ${stats.pendingManual} pending written • ${stats.nearMiss} near-miss typo(s)`;
     }
 
+    function shortDateTime(ms) {
+      return new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    }
+
+    // Written answers count as 0 until graded, so check before students see their scores.
+    function okToRelease(quiz) {
+      const n = getQuizGradingStats(quiz).pendingManual;
+      return !n || confirm(`${n} written answer${n === 1 ? " is" : "s are"} not graded yet. Students will see "waiting for grading" for ${n === 1 ? "it" : "them"}. Release anyway?`);
+    }
+
+    function wasGivenBefore(q) {
+      return state.allQuizSubmissions.some((x) => x.quizId === q.id) || Object.keys(q.revealedAnswers || {}).length > 0;
+    }
+
+    function openRelaunchModal(q) {
+      const n = state.allQuizSubmissions.filter((x) => x.quizId === q.id).length;
+      const released = Object.keys(q.revealedAnswers || {}).length > 0;
+      const when = q.launchedAt ? ` on ${shortDateTime(q.launchedAt)}` : "";
+      document.getElementById("relaunchInfo").textContent = `"${q.title}" was given${when}. ${n} student${n === 1 ? " has" : "s have"} submitted it.`;
+      const again = document.getElementById("relaunchNewBtn");
+      const reopen = document.getElementById("relaunchReopenBtn");
+      again.classList.toggle("hidden", !can("quizzes"));
+      reopen.classList.toggle("hidden", released && q.mode === "timed");
+      document.getElementById("relaunchReleasedNote").classList.toggle("hidden", !(released && q.mode === "timed"));
+      const close = () => document.getElementById("relaunchModal").classList.add("hidden");
+      document.getElementById("relaunchCancelBtn").onclick = close;
+      reopen.onclick = async () => { close(); await startQuiz(q, true); };
+      again.onclick = async () => {
+        if (again.disabled) return;
+        again.disabled = true;
+        try {
+          const now = Date.now();
+          const base = q.title.replace(/ \([A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}\s?[AP]M\)$/, "");
+          const copy = await cloneSingleQuizToCourse(q.id, getCourse().id, { title: `${base} (${shortDateTime(now)})`, launchedAt: now });
+          await copyGraders(q.id, copy.id);
+          await startQuiz(copy);
+          close();
+        } catch (err) {
+          showToast("Could not start it again: " + err.message, "error");
+        } finally {
+          again.disabled = false;
+        }
+      };
+      document.getElementById("relaunchModal").classList.remove("hidden");
+    }
+
+    // The same TAs grade the new copy.
+    async function copyGraders(fromId, toId) {
+      if (!state.isInstructor) return;
+      const cid = getCourse().id;
+      for (const t of courseGraders()) {
+        const a = t.courses[cid].assign?.[fromId];
+        if (!a) continue;
+        const next = JSON.parse(JSON.stringify({ email: t.email, name: t.name, studentId: t.studentId, courses: t.courses }));
+        next.courses[cid].assign[toId] = JSON.parse(JSON.stringify(a));
+        await saveTaRecord(t.uid, next, t);
+      }
+    }
+
     async function launchQuiz(quizId) {
       const q = state.allQuizzes.find((x) => x.id === quizId);
       if (!q) return;
+      if (getCourse().activeQuizId === q.id && q.status === "open") {
+        // Already running: go to its controls. Launching again would restart the clock.
+        document.getElementById("activeQuizControlCard").scrollIntoView({ block: "start", behavior: "smooth" });
+        return;
+      }
+      if (wasGivenBefore(q)) { openRelaunchModal(q); return; }
+      await startQuiz(q);
+    }
 
+    async function startQuiz(q, reopening = false) {
+      const quizId = q.id;
       const patch = { status: "open", updatedAt: Date.now() };
+      if (state.isInstructor && !reopening) patch.launchedAt = Date.now();
       if (q.mode === "live") {
         patch.currentQuestionIndex = q.currentQuestionIndex || 0;
         patch.questionState = "open";
@@ -8157,13 +8272,42 @@
         document.getElementById("timedCloseBtn").onclick = () =>
           updateDoc(doc(db, "quizzes", q.id), isOpen ? { status: "closed", closesAt: Date.now() } : { status: "open", closesAt: Date.now() + 10 * 60000 });
         document.getElementById("timedReleaseBtn").onclick = async () => {
+          if (!okToRelease(q)) return;
           await updateDoc(doc(db, "quizzes", q.id), { status: "closed", revealedAnswers: keyDoc.answers || {} });
           showToast("Answer key & grades released to students!", "success");
         };
         const sgBtn = document.getElementById("ctrlOpenSgBtn");
         if (sgBtn) sgBtn.onclick = () => openSpeedGrader(q.id);
         document.getElementById("timedFocusBtn").onclick = () => openFocusReport(q.id);
+        renderTimedProjector(q, completedCount, rosterCount, isOpen);
       }
+    }
+
+    // Timed quizzes are taken on each student's own device, often in shuffled order, so the big screen
+    // shows how to join, the clock and the submitted count rather than the questions.
+    function renderTimedProjector(q, completedCount, rosterCount, isOpen) {
+      if (document.getElementById("projectorOverlay").classList.contains("hidden")) return;
+      const url = buildDirectCourseUrl(getCourse().id);
+      const nQ = (q.questions || []).length;
+      document.getElementById("projCourseTag").textContent = `${getCourseShortLabel(getCourse())} • Timed Quiz`;
+      document.getElementById("projTitle").textContent = q.title;
+      document.getElementById("projectorBody").innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+          <div class="md:col-span-7 rounded-3xl border border-slate-700 bg-slate-800/70 p-8 text-center flex flex-col items-center justify-center gap-4">
+            <div class="text-lg font-semibold text-slate-300">${isOpen ? "Time left" : "This quiz is closed"}</div>
+            <div id="projTimerDisplay" data-open="${isOpen ? "1" : ""}" class="font-mono text-6xl sm:text-8xl font-black ${isOpen ? "text-amber-300" : "text-slate-400"}">${isOpen ? (q.closesAt ? "⏱ " + formatCountdown(q.closesAt - Date.now()) : "Open") : "⏱ Closed"}</div>
+            <div class="text-2xl sm:text-3xl font-bold text-white">${completedCount}${rosterCount ? ` of ${rosterCount}` : ""} submitted</div>
+            <div class="text-base text-slate-300">${nQ} question${nQ === 1 ? "" : "s"}${isOpen ? " • You can change your answers until time runs out" : ""}</div>
+          </div>
+          <div class="md:col-span-5 rounded-3xl bg-white text-slate-900 p-8 text-center flex flex-col items-center justify-center gap-4">
+            <div class="text-xl font-bold">Scan to take the quiz</div>
+            <div id="projTimedQr" class="min-h-[220px] flex items-center justify-center"></div>
+            <div class="text-sm font-mono break-all">${escapeHtml(url.replace(/^https?:\/\//, ""))}</div>
+          </div>
+        </div>`;
+      const qrBox = document.getElementById("projTimedQr");
+      if (typeof QRCode !== "undefined") new QRCode(qrBox, { text: url, width: 220, height: 220, colorDark: "#0f172a", colorLight: "#ffffff" });
+      else qrBox.textContent = "Type the address below in your browser.";
     }
 
     function renderProjectorTimerOnly() {
@@ -8177,11 +8321,13 @@
       const txt = rem > 0 ? "⏱ " + formatCountdown(rem) : "⏱ Closed";
       if (el1) el1.textContent = txt;
       if (el2) el2.textContent = txt;
+      if (rem <= 0 && el2?.dataset.open) { el2.dataset.open = ""; renderActiveQuizController(); }
     }
 
     function renderProjectorView(q, qu, qIdx, totalQ, counts, responded, correctKey, isRevealed, isOpen, shortResponses = []) {
       if (document.getElementById("projectorOverlay").classList.contains("hidden")) return;
       const qType = qu.type || "mcq";
+      document.getElementById("projCourseTag").textContent = `${getCourseShortLabel(getCourse())} • Live Poll`;
       document.getElementById("projTitle").textContent = `${q.title} — Question ${qIdx + 1} of ${totalQ}`;
 
       let mainContent = "";
@@ -8535,7 +8681,7 @@
           document.getElementById("perQuizMatrixThead").innerHTML = `
             <tr>
               <th class="py-2 px-3">Student</th>
-              ${quizzes.map((q) => `<th class="py-2 px-3">${escapeHtml(q.title)}</th>`).join("")}
+              ${quizzes.map((q) => `<th class="py-2 px-3">${escapeHtml(q.title)}<span class="block normal-case font-normal text-[10px]">${escapeHtml(shortDateTime(q.launchedAt || q.createdAtMs || 0))}</span></th>`).join("")}
               <th class="py-2 px-3">Total Pts (%)${pol.quizDrop ? ` (Drop ${pol.quizDrop})` : ""}</th>
               <th class="py-2 px-3">Avg Quiz %</th>
             </tr>
@@ -8550,7 +8696,7 @@
                     .map(
                       (item) => `
                       <td class="py-2 px-3 font-mono whitespace-nowrap ${item.dropped ? "text-slate-400 line-through bg-amber-50/40" : ""}">
-                        ${item.maxPts ? `${item.totalPts}/${item.maxPts} <span class="font-sans font-bold ${item.dropped ? "text-slate-400" : "text-soil-800"}">(${item.pctStr}%)</span>${item.dropped ? ' <span class="no-underline inline-block text-[9px] font-sans font-bold text-amber-700">drop</span>' : ""}` : "—"}
+                        ${item.maxPts ? `${item.totalPts}/${item.maxPts} <span class="font-sans font-bold ${item.dropped ? "text-slate-400" : "text-soil-800"}">(${item.pctStr}%)</span>${item.pendingManual ? ` <span class="no-underline inline-block text-[10px] font-sans font-bold px-1.5 rounded bg-amber-100 text-amber-900">${item.pendingManual} to grade</span>` : ""}${item.dropped ? ' <span class="no-underline inline-block text-[9px] font-sans font-bold text-amber-700">drop</span>' : ""}` : "—"}
                       </td>
                     `
                     )
@@ -9050,13 +9196,13 @@
       document.getElementById("newCourseModal").classList.remove("hidden");
     }
 
-    async function cloneSingleQuizToCourse(sourceQuizId, targetCourseId) {
+    async function cloneSingleQuizToCourse(sourceQuizId, targetCourseId, extra = {}) {
       const srcQ = state.allQuizzes.find((x) => x.id === sourceQuizId);
       if (!srcQ) return;
       const srcKey = state.quizKeys[sourceQuizId];
       const newQuizId = `quiz_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
-      await setDoc(doc(db, "quizzes", newQuizId), {
+      const newQuiz = {
         courseId: targetCourseId,
         createdBy: state.user.uid,
         title: srcQ.title,
@@ -9073,8 +9219,10 @@
         questionState: "closed",
         revealedAnswers: {},
         questions: srcQ.questions || [],
-        createdAtMs: Date.now()
-      });
+        createdAtMs: Date.now(),
+        ...extra
+      };
+      await setDoc(doc(db, "quizzes", newQuizId), newQuiz);
 
       if (srcKey) {
         await setDoc(doc(db, "quiz_keys", newQuizId), {
@@ -9093,6 +9241,7 @@
           });
         }
       }
+      return { id: newQuizId, ...newQuiz };
     }
 
     // =========================================================================
@@ -9854,6 +10003,7 @@
       document.getElementById("sgReleaseKeyBtn").onclick = async () => {
         const q = state.allQuizzes.find((x) => x.id === state.speedGraderQuizId);
         if (!q) return;
+        if (!okToRelease(q)) return;
         const keyDoc = state.quizKeys[q.id] || { answers: {} };
         await updateDoc(doc(db, "quizzes", q.id), {
           status: "closed",
