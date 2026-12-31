@@ -9005,6 +9005,10 @@
         return;
       }
 
+      if (state.openProjectorFor === q.id) {
+        state.openProjectorFor = null;
+        document.getElementById("projectorOverlay").classList.remove("hidden");
+      }
       card.classList.remove("hidden");
       document.getElementById("ctrlQuizTitle").textContent = q.title;
       document.getElementById("ctrlQuizModeBadge").textContent = q.mode === "live" ? "Live Poll" : "Timed Quiz";
@@ -9455,8 +9459,8 @@
               </span>
             </div>
             <div class="relative rounded-3xl bg-slate-950/90 border border-slate-700 p-4 shadow-2xl flex flex-col items-center justify-center overflow-hidden">
-              <div class="w-full mx-auto" style="max-width:min(100%, 1040px)">
-                ${hotspotBoardHtml(q.id, qIdx, showPins ? allPins : [], { boardId: "projHotspotBoard", size: "lg", maxHeightClass: "max-h-[62vh] object-contain mx-auto", onReady: () => renderActiveQuizController() })}
+              <div class="w-full mx-auto" style="max-width:min(100%, 1040px, calc(62vh * ${(Number(qu.imgW) || 3) / (Number(qu.imgH) || 2)}))">
+                ${hotspotBoardHtml(q.id, qIdx, showPins ? allPins : [], { boardId: "projHotspotBoard", size: "lg", onReady: () => renderActiveQuizController() })}
               </div>
               <div class="text-base text-slate-400 text-center mt-2">${showPins ? "" : "Tap the image on your device to place your pin…"}</div>
               <div id="projHsQrCard" class="${state.hsShowProjQr ? "" : "hidden"} absolute bottom-4 right-4 bg-white text-slate-900 rounded-2xl p-3 shadow-2xl border-2 border-sky-400 text-center space-y-1">
@@ -10624,8 +10628,9 @@
         document.getElementById("wcPromptInput").value = "";
         showToast("☁️ Live Word Cloud is open! Student answers will appear in real time.", "success");
         if (openProjectorImmediately) {
-          document.getElementById("projectorOverlay").classList.remove("hidden");
-          setTimeout(() => renderActiveQuizController(), 150);
+          // The poll may not have loaded yet, so the big screen opens as soon as it has.
+          state.openProjectorFor = quizId;
+          renderActiveQuizController();
         }
       }
 
@@ -10753,8 +10758,9 @@
         document.getElementById("hsPromptInput").value = "";
         showToast("📍 Clickable Diagram Poll is live! Student pins will appear in real time.", "success");
         if (openProjectorImmediately) {
-          document.getElementById("projectorOverlay").classList.remove("hidden");
-          setTimeout(() => renderActiveQuizController(), 180);
+          // The poll may not have loaded yet, so the big screen opens as soon as it has.
+          state.openProjectorFor = quizId;
+          renderActiveQuizController();
         }
       }
 
