@@ -593,6 +593,7 @@
               </button>
             </div>
           </div>
+          <button id="pvWcBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">👁 Preview</button>
         </div>
 
         <!-- Instant Clickable Diagram / Image Pin Poll Launcher -->
@@ -657,6 +658,7 @@
           </div>
           <div id="hsQueue" class="hidden space-y-1.5 text-sm"></div>
           <div class="flex flex-wrap gap-2 text-xs font-semibold">
+            <button id="pvHsBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white px-3 py-2 rounded-xl">👁 Preview</button>
             <button id="hsAddBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white px-3 py-2 rounded-xl">➕ Add another image to this poll</button>
             <button id="hsSaveBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white px-3 py-2 rounded-xl">💾 Save for later</button>
           </div>
@@ -739,6 +741,7 @@
               <input id="quizCsvFileInput" type="file" accept=".csv,text/csv" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-soil-100 file:text-soil-800 hover:file:bg-soil-200" />
             </div>
             <div id="csvUploadPreview" class="hidden text-xs bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-900"></div>
+            <button id="pvCsvBtn" type="button" disabled class="w-full bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold py-2.5 rounded-xl text-sm transition disabled:opacity-50">👁 Preview</button>
             <button id="saveCsvQuizBtn" disabled class="w-full bg-soil-700 hover:bg-soil-800 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-xl text-sm transition">
               Save Uploaded Quiz to Current Course
             </button>
@@ -892,6 +895,7 @@
             </div>
 
             <div id="manualDraftList" class="text-xs text-slate-500 space-y-1 max-h-32 overflow-y-auto">No questions drafted yet.</div>
+            <button id="pvManualBtn" type="button" disabled class="w-full bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold py-2.5 rounded-xl text-sm transition disabled:opacity-50">👁 Preview</button>
             <button id="saveManualQuizBtn" type="button" disabled
               class="w-full bg-soil-700 hover:bg-soil-800 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-xl text-sm transition">
               Save Manual Quiz to Current Course
@@ -1400,6 +1404,7 @@
         <div id="qeError" role="alert" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
         <div class="flex justify-end gap-2">
           <button type="button" id="qeCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button type="button" id="qePreviewBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-800 border border-slate-300 hover:bg-slate-100">👁 Preview</button>
           <button type="button" id="qeSaveBtn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-soil-800 hover:bg-soil-900 disabled:bg-slate-400 text-white">Save changes</button>
         </div>
       </div>
@@ -1419,6 +1424,28 @@
       </div>
       <div id="rmError" role="alert" class="hidden text-xs text-red-700"></div>
       <div class="text-right"><button type="button" id="rmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button></div>
+    </div>
+  </div>
+
+  <!-- ======================= PREVIEW ======================= -->
+  <div id="previewModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 flex items-center justify-center p-3">
+    <div role="dialog" aria-labelledby="pvTitle" class="bg-slate-50 rounded-2xl border border-slate-200 shadow-xl max-w-xl w-full flex flex-col fade-in max-h-[94vh]">
+      <div class="px-5 pt-4 pb-3 bg-white rounded-t-2xl border-b border-slate-200">
+        <h3 class="text-lg font-bold text-slate-900">Preview: <span id="pvTitle"></span></h3>
+        <p id="pvSub" class="text-xs text-slate-600 mt-0.5"></p>
+      </div>
+      <div id="pvBody" class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div id="pvProblems" class="space-y-2" aria-live="polite"></div>
+        <div id="pvQuestions" class="space-y-3"></div>
+      </div>
+      <div class="px-5 py-3 bg-white rounded-b-2xl border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs text-slate-600">Only you see this. Nothing is saved.</span>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="pvLaunchBtn" class="hidden px-4 py-2 rounded-xl text-sm font-medium text-red-700 border border-red-300 hover:bg-red-50">Launch anyway</button>
+          <button type="button" id="pvCheckBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-800 border border-slate-300 hover:bg-slate-100"></button>
+          <button type="button" id="pvCloseBtn" class="px-5 py-2 rounded-xl text-sm font-semibold bg-soil-800 hover:bg-soil-900 text-white">Close</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -8056,6 +8083,182 @@
       finished: "This quiz has finished. You can still correct the answer key and points before you release grades. The app rescores automatically graded questions."
     };
 
+    // ---- PREVIEW: what students will see, with a check for mistakes. Nothing here is saved or sent. ----
+    // p = { id, title, mode, minutes, questions, key: { answers, points, model, areas } | null, notes: [{ bad, text }], settings }
+    let pv = null;
+
+    function quizProblems(questions, key, imageState = () => "ok") {
+      const out = [];
+      const add = (i, bad, text) => out.push({ i, bad, text });
+      if (!questions?.length) add(-1, true, "There are no questions.");
+      const seen = new Map();
+      (questions || []).forEach((qu, i) => {
+        const type = qu.type || "mcq";
+        const text = String(qu.text || "").trim();
+        if (!text) add(i, true, "has no question text.");
+        else if (seen.has(text.toLowerCase())) add(i, false, `has the same text as question ${seen.get(text.toLowerCase()) + 1}.`);
+        else seen.set(text.toLowerCase(), i);
+        const opts = Object.entries(qu.options || {}).map(([L, v]) => [L, String(v || "").trim()]).filter(([, v]) => v);
+        const k = key ? String(key.answers?.[String(i)] ?? "").trim() : null;
+        if ([text, ...opts.map(([, v]) => v), k || ""].some((v) => v.includes("\uFFFD"))) add(i, true, "has unreadable characters (�). Retype that symbol.");
+        if (type === "mcq") {
+          if (opts.length < 2) add(i, true, "needs at least two choices.");
+          const vals = opts.map(([, v]) => v.toLowerCase());
+          if (new Set(vals).size < vals.length) add(i, true, "has two identical choices.");
+          if (k !== null && !opts.some(([L]) => L === k.toUpperCase())) add(i, true, k ? `has "${k}" as the correct answer, but that choice is empty.` : "has no correct answer.");
+        } else if (type === "numeric") {
+          if (k !== null && !parseNumericRule(k)) add(i, true, `needs a correct number, such as 50.9 +- 0.5.${k ? ` It has "${k}", so every answer would be marked wrong.` : ""}`);
+        } else if (type === "keyword") {
+          if (k !== null && !k.split("|").some((x) => normalizeKeyword(x))) add(i, true, "has no accepted answer, so every answer would be marked wrong.");
+        } else if (type === "hotspot" && imageState(i) === "missing") add(i, true, "has no image.");
+        const pts = Number(key?.points?.[String(i)] ?? qu.points ?? 2);
+        if (!isUngradedType(type) && type !== "hotspot" && !(pts > 0)) add(i, false, "is worth 0 points.");
+      });
+      return out;
+    }
+
+    const problemLine = (x) => (x.i < 0 ? x.text : `Question ${x.i + 1} ${x.text}`);
+
+    function savedQuizPreview(q) {
+      const key = state.quizKeys[q.id] || null;
+      return {
+        id: q.id, title: q.title, mode: q.mode, minutes: q.durationMinutes || 10, questions: q.questions || [], key, notes: [],
+        shuffleQuestions: q.shuffleQuestions ?? true, shuffleOptions: q.shuffleOptions ?? true, oneAtATime: q.oneAtATime ?? true, requireGeofence: Boolean(q.requireGeofence)
+      };
+    }
+
+    function pvImageState(p, i) {
+      return hotspotImageCache[hotspotKey(p.id, i)] === "missing" ? "missing" : "ok";
+    }
+
+    // images: { index: dataUrl } for a quiz that isn't saved yet
+    function openPreview(p, { images = null, onLaunch = null } = {}) {
+      pv = { ...p, answers: {}, showKey: false, onLaunch };
+      pv.questions.forEach((qu, i) => {
+        if (qu.type !== "hotspot") return;
+        const k = hotspotKey(pv.id, i);
+        if (images) hotspotImageCache[k] = images[i] || "missing";
+        else if (hotspotImageCache[k] === "missing") delete hotspotImageCache[k]; // it may have been a dropped connection, so look again
+      });
+      renderPreview();
+      document.getElementById("previewModal").classList.remove("hidden");
+      document.getElementById("pvBody").scrollTop = 0;
+    }
+
+    function closePreview() {
+      document.getElementById("previewModal").classList.add("hidden");
+      if (pv) Object.keys(hotspotImageCache).filter((k) => k.startsWith("preview_")).forEach((k) => delete hotspotImageCache[k]);
+      pv = null;
+    }
+
+    function renderPreview() {
+      const el = (id) => document.getElementById(id);
+      el("pvTitle").textContent = pv.title || "Untitled";
+      const pts = pv.questions.reduce((n, qu, i) => n + (isUngradedType(qu.type) ? 0 : Number(pv.key?.points?.[String(i)] ?? qu.points ?? 2) || 0), 0);
+      const bits = [pv.mode === "live" ? "Live poll" : `Timed, ${pv.minutes} min`, plural(pv.questions.length, "question"), plural(round2(pts), "point")];
+      if (pv.mode === "timed" && pv.oneAtATime) bits.push("shown one at a time");
+      if (pv.mode === "timed" && (pv.shuffleQuestions || pv.shuffleOptions)) bits.push("order is shuffled for each student");
+      bits.push(pv.requireGeofence ? "must be in the classroom" : "can answer from anywhere");
+      el("pvSub").textContent = bits.join(" • ");
+      el("pvCheckBtn").textContent = pv.showKey ? "Hide answers" : "Check my answers";
+      el("pvCheckBtn").classList.toggle("hidden", !pv.key);
+      el("pvCheckBtn").onclick = () => { pv.showKey = !pv.showKey; renderPreview(); };
+      el("pvCloseBtn").onclick = closePreview;
+      el("pvLaunchBtn").classList.toggle("hidden", !pv.onLaunch);
+      el("pvLaunchBtn").onclick = () => { const go = pv.onLaunch; closePreview(); go(); };
+      el("pvQuestions").innerHTML = pv.questions.map((_, i) => `<div data-pv-card="${i}" class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3"></div>`).join("");
+      pv.questions.forEach((_, i) => renderPreviewCard(i));
+      renderPreviewProblems();
+    }
+
+    function renderPreviewProblems() {
+      const list = [...pv.notes, ...quizProblems(pv.questions, pv.key, (i) => pvImageState(pv, i)).map((x) => ({ bad: x.bad, text: problemLine(x) }))];
+      const part = (bad, head, cls) => {
+        const rows = list.filter((x) => Boolean(x.bad) === bad);
+        return rows.length ? `<div class="rounded-xl border px-3.5 py-2.5 text-sm ${cls}"><div class="font-bold">${head}</div><ul class="list-disc pl-5 mt-1 space-y-0.5">${rows.map((x) => `<li>${escapeHtml(x.text)}</li>`).join("")}</ul></div>` : "";
+      };
+      document.getElementById("pvProblems").innerHTML = (part(true, "Fix before launching", "border-red-300 bg-red-50 text-red-900") + part(false, "Worth a look", "border-amber-300 bg-amber-50 text-amber-950"))
+        || `<div class="rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 px-3.5 py-2.5 text-sm"><strong>No problems found.</strong> ${pv.key ? "Answer the questions below to check that your answer key is right." : "You don't have access to the answer key, so only the questions were checked."}</div>`;
+    }
+
+    function renderPreviewCard(i) {
+      const card = document.querySelector(`[data-pv-card="${i}"]`);
+      if (!card || !pv) return;
+      const mine = pv;
+      const qu = pv.questions[i], type = qu.type || "mcq";
+      const val = pv.answers[String(i)] || "";
+      if (type === "hotspot") ensureHotspotImage(pv.id, i, () => { if (pv === mine) { renderPreviewCard(i); renderPreviewProblems(); } });
+      let input;
+      if (type === "wordcloud") {
+        input = `<input type="text" data-qidx="${i}" value="${escapeHtml(val)}" placeholder="Type a word or short phrase..." class="timed-text-input w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-3 text-sm outline-none" />
+          <p class="text-[11px] text-slate-500">Each student can send up to ${Number(qu.maxEntries) || 3}. Words appear on the classroom screen.</p>`;
+      } else {
+        // Same code that draws the student's screen, given the preview's answers. Choices keep the order you wrote them in.
+        const real = state.studentTimedDraft;
+        state.studentTimedDraft = pv.answers;
+        try { input = renderStudentTimedQuestionInput({ id: pv.id, mode: "live", questions: pv.questions }, qu, i, ["A", "B", "C", "D"]).replaceAll('name="timed_q_', 'name="pv_q_'); }
+        finally { state.studentTimedDraft = real; }
+      }
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold text-slate-900">Question ${i + 1} of ${pv.questions.length}</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">${escapeHtml(QTYPE_LABELS[type] || "MCQ")}</span></div>
+        <div class="text-base font-bold text-slate-900 leading-snug whitespace-pre-wrap break-words">${escapeHtml(qu.text || "(no question text)")}</div>
+        ${input}
+        <div data-pv-result></div>`;
+      const set = (v) => { pv.answers[String(i)] = v; renderPreviewCard(i); };
+      card.querySelectorAll(".timed-radio").forEach((r) => { r.onchange = () => set(r.value); });
+      card.querySelectorAll(".timed-text-input").forEach((t) => { t.oninput = () => { pv.answers[String(i)] = t.value; renderPreviewResult(i); }; });
+      const board = card.querySelector(".hs-board");
+      if (board) {
+        const pin = parseHotspotPoint(val), areas = pv.key?.areas?.[String(i)];
+        paintHotspotBoardCanvas(board, pin ? [{ ...pin, mine: true }] : [], {
+          mode: "dots", showPins: true, targetZone: pv.showKey ? parseHotspotTarget(pv.key?.answers?.[String(i)]) : null, showTarget: pv.showKey,
+          areas: pv.showKey && areas?.length ? { type: "boxes", list: areas } : null, outlines: true
+        });
+        bindHotspotTap(card, set);
+      }
+      renderPreviewResult(i);
+    }
+
+    function renderPreviewResult(i) {
+      const box = document.querySelector(`[data-pv-card="${i}"] [data-pv-result]`);
+      if (!box) return;
+      if (!pv.showKey || !pv.key) { box.innerHTML = ""; return; }
+      const qu = pv.questions[i], type = qu.type || "mcq", k = pv.key.answers?.[String(i)];
+      const ans = pv.answers[String(i)];
+      const areas = pv.key.areas?.[String(i)];
+      const pin = type === "hotspot" ? parseHotspotPoint(ans) : null;
+      const ev = evaluateQuestionResponse(qu, k, pv.key.points?.[String(i)], ans);
+      const scored = ev.maxAccPts > 0;
+      const line = type === "manual" ? `You or a TA will grade this, out of ${ev.maxAccPts}.`
+        : pin && areas?.length ? `Your tap counts as: ${areaOfPin({ type: "boxes", list: areas }, pin)}`
+        : !scored ? (type === "hotspot" && parseHotspotTarget(k) && pin ? ev.statusLabel : "Not scored.")
+        : ev.answered ? `Your answer: ${ev.isCorrect ? "correct" : "not correct"}, ${ev.accPts} of ${plural(ev.maxAccPts, "point")}`
+        : `Worth ${plural(ev.maxAccPts, "point")}. Answer it above to test it.`;
+      const model = pv.key.model?.[String(i)];
+      const keyText = isUngradedType(type) || type === "hotspot" ? "" : type === "manual" ? String(k || "").replace(/^MANUAL:?\s*/i, "").trim() : formatKeyDisplay(type, k, qu);
+      box.innerHTML = `<div class="rounded-xl border px-3 py-2.5 text-sm space-y-1 ${scored && ev.answered && type !== "manual" ? (ev.isCorrect ? "border-emerald-300 bg-emerald-50" : "border-red-300 bg-red-50") : "border-slate-300 bg-slate-50"} text-slate-900">
+        <div class="font-semibold">${escapeHtml(line)}</div>
+        ${keyText ? `<div><span class="text-slate-600">${type === "manual" ? "Rubric (students never see this):" : type === "keyword" ? "Accepted answers:" : "Correct answer:"}</span> ${escapeHtml(keyText)}</div>` : ""}
+        ${model ? `<div><span class="text-slate-600">Model answer:</span> ${escapeHtml(model)}</div>` : ""}</div>`;
+    }
+
+    // Before a saved quiz opens to students: stop and show the preview if something would go wrong.
+    async function launchAfterCheck(quizId) {
+      const q = state.allQuizzes.find((x) => x.id === quizId);
+      const active = q && q.status === "open" && getCourse().activeQuizId === q.id;
+      if (!q || active) return launchQuiz(quizId);
+      const pics = (q.questions || []).map((qu, i) => i).filter((i) => q.questions[i].type === "hotspot");
+      pics.forEach((i) => { const k = hotspotKey(q.id, i); if (hotspotImageCache[k] === "missing") delete hotspotImageCache[k]; });
+      await Promise.race([
+        Promise.all(pics.map((i) => new Promise((done) => { if (ensureHotspotImage(q.id, i, done)) done(); }))),
+        new Promise((done) => setTimeout(done, 4000))
+      ]);
+      const p = savedQuizPreview(q);
+      if (quizProblems(p.questions, p.key, (i) => pvImageState(p, i)).some((x) => x.bad)) openPreview(p, { onLaunch: () => launchQuiz(quizId) });
+      else launchQuiz(quizId);
+    }
+
     let qe = null;
     function openQuizEditor(quizId) {
       const q = state.allQuizzes.find((x) => x.id === quizId);
@@ -8246,6 +8449,14 @@
       };
       document.getElementById("qeCancelBtn").onclick = hide("quizEditModal");
       document.getElementById("qeSaveBtn").onclick = saveQuizEdit;
+      document.getElementById("qePreviewBtn").onclick = () => {
+        const by = (f) => Object.fromEntries(qe.questions.map((x, i) => [String(i), f(x)]));
+        openPreview({
+          ...qe, id: qe.id, minutes: qe.minutes, notes: [],
+          questions: qe.questions.map((x) => ({ ...x.q, points: Number(x.points) })),
+          key: { answers: by((x) => (x.q.type === "manual" ? `MANUAL: ${x.key}` : x.key)), points: by((x) => Number(x.points)), model: by((x) => x.model || ""), areas: state.quizKeys[qe.id]?.areas || {} }
+        });
+      };
     }
 
     // =========================================================================
@@ -8490,6 +8701,10 @@
                     ${shufQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">🔀 Shuffled</span>' : ""}
                     ${oneQ ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">1-at-a-time</span>' : ""}
                     ${isActive ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">ACTIVE</span>' : ""}
+                    ${(() => {
+                      const n = q.status === "draft" && (can("run") || can("quizzes")) ? quizProblems(q.questions, state.quizKeys[q.id]).filter((x) => x.bad).length : 0;
+                      return n ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 border border-red-300 text-red-800">⚠ ${plural(n, "problem")}. Click Preview</span>` : "";
+                    })()}
                     ${q.excludeFromGrade ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">Doesn\'t count</span>' : ""}
                     ${q.scheduledFor ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-600 text-white">Opens ${escapeHtml(centralLabel(q.scheduledFor))}</span>` : ""}
                   </div>
@@ -8514,6 +8729,7 @@
                   ${can("live") || (can("run") && q.mode === "live") ? `<button data-launch-quiz="${escapeHtml(q.id)}" class="launch-quiz-btn text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
                     ${isActive ? "Focus Live Controls" : "▶ Launch"}
                   </button>` : ""}
+                  ${can("run") || can("quizzes") ? `<button type="button" data-preview-quiz="${escapeHtml(q.id)}" class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">👁 Preview</button>` : ""}
                   ${
                     gStats.hasShortAnswers && gradingScope(q.id).allowed
                       ? `<button data-grade-quiz="${escapeHtml(q.id)}" class="grade-quiz-btn text-xs font-semibold px-3 py-1.5 rounded-lg border ${
@@ -8558,8 +8774,9 @@
           .join("");
 
         container.querySelectorAll(".launch-quiz-btn").forEach((b) => {
-          b.addEventListener("click", () => launchQuiz(b.dataset.launchQuiz));
+          b.addEventListener("click", () => launchAfterCheck(b.dataset.launchQuiz));
         });
+        container.querySelectorAll("[data-preview-quiz]").forEach((b) => { b.onclick = () => openPreview(savedQuizPreview(state.allQuizzes.find((x) => x.id === b.dataset.previewQuiz))); });
         container.querySelectorAll(".grade-quiz-btn").forEach((b) => {
           b.addEventListener("click", () => openSpeedGrader(b.dataset.gradeQuiz));
         });
@@ -11047,13 +11264,29 @@
         showToast("Added. Now type the next question and choose its image.", "success");
       };
 
-      async function createImagePoll(live) {
+      function allHsItems() {
         const items = [...state.hsQueue];
         if (!items.length || hsEl("hsPromptInput").value.trim() || state.hsInstantImage) {
           const item = currentHsItem();
           if (!item) return null;
           items.push(item);
         }
+        return items;
+      }
+
+      hsEl("pvHsBtn").onclick = () => {
+        const items = allHsItems();
+        if (!items) return;
+        const by = (f) => Object.fromEntries(items.map((x, i) => [String(i), f(x)]));
+        openPreview({
+          id: "preview_hs", title: "Image poll", mode: "live", questions: items.map((x) => ({ type: "hotspot", text: x.text, points: 0, map: x.image.map || "" })),
+          key: { answers: by((x) => x.key), points: by(() => 0), areas: by((x) => x.areas) }, notes: [], requireGeofence: hsEl("hsRequireGeo").checked
+        }, { images: items.map((x) => x.image.dataUrl) });
+      };
+
+      async function createImagePoll(live) {
+        const items = allHsItems();
+        if (!items) return null;
         const c = getCourse();
         const quizId = "quiz_" + Date.now();
         const text = items[0].text;
@@ -11167,12 +11400,16 @@
         const saveBtn = document.getElementById("saveCsvQuizBtn");
         state.csvParsedQuiz = null;
         saveBtn.disabled = true;
+        document.getElementById("pvCsvBtn").disabled = true;
 
         if (!file) {
           prev.classList.add("hidden");
           return;
         }
-        const text = await file.text();
+        // Excel's plain "CSV" format isn't UTF-8, which would turn symbols such as ± into �
+        const bytes = await file.arrayBuffer();
+        let text;
+        try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { text = new TextDecoder("windows-1252").decode(bytes); }
         const rows = parseCsv(text);
         if (rows.length < 2) {
           showToast("CSV must have a header row and at least one question row.", "error");
@@ -11205,11 +11442,15 @@
         const pointKey = {};
         const typeCounts = { mcq: 0, numeric: 0, keyword: 0, wordcloud: 0, open: 0, manual: 0 };
         let quizTitle = file.name.replace(/\.csv$/i, "");
+        const notes = [];
 
-        rows.slice(1).forEach((r) => {
+        rows.slice(1).forEach((r, rowIdx) => {
           const qName = r[colQuizName] || quizTitle;
           const qText = r[colQuestion];
-          if (!qText) return;
+          if (!qText) {
+            if (r.some((v) => String(v || "").trim())) notes.push({ bad: true, text: `Row ${rowIdx + 2} of your file has no question text, so it was left out.` });
+            return;
+          }
           quizTitle = qName;
           const qIdx = questions.length;
           const opts = {
@@ -11226,7 +11467,10 @@
 
           let storedKey = rawCorrect;
           if (qType === "mcq") {
-            storedKey = (rawCorrect || "A").toUpperCase().slice(0, 1);
+            // A letter, or the full text of a choice. Anything else is left for the preview to report.
+            const letter = rawCorrect.match(/^\s*\(?([A-Da-d])\s*[).:]?\s*$/);
+            const byText = Object.keys(opts).find((L) => opts[L].trim() && opts[L].trim().toLowerCase() === rawCorrect.toLowerCase());
+            storedKey = letter ? letter[1].toUpperCase() : byText || rawCorrect.slice(0, 60);
           } else if (qType === "open") {
             storedKey = "OPEN";
           } else if (qType === "wordcloud") {
@@ -11235,6 +11479,9 @@
             storedKey = rawCorrect || "MANUAL";
           }
 
+          if (String(explicitType || "").trim() && detectCsvRowType(explicitType, {}, "", "short_open") !== detectCsvRowType(explicitType, { A: "x" }, "", "short_open")) {
+            notes.push({ bad: false, text: `Question ${qIdx + 1}: "${explicitType}" isn't a question type the app knows, so it was treated as ${QTYPE_LABELS[qType]}.` });
+          }
           typeCounts[qType] = (typeCounts[qType] || 0) + 1;
           questions.push({
             index: qIdx,
@@ -11258,9 +11505,11 @@
           .join(", ");
 
         const accTotal = Object.values(pointKey).reduce((s, v) => s + Number(v || 0), 0);
-        state.csvParsedQuiz = { title: quizTitle, questions, answerKey, pointKey, typeCounts, breakdown, accTotal };
-        prev.textContent = `Parsed "${quizTitle}" — ${questions.length} question(s) (${breakdown}) • Max: ${accTotal} pts. Click Save Uploaded Quiz to add to ${getCourseShortLabel(getCourse())}.`;
-        prev.classList.remove("hidden");
+        state.csvParsedQuiz = { title: quizTitle, questions, answerKey, pointKey, typeCounts, breakdown, accTotal, notes };
+        const nBad = notes.filter((x) => x.bad).length + quizProblems(questions, { answers: answerKey, points: pointKey }).filter((x) => x.bad).length;
+        prev.textContent = `Parsed "${quizTitle}" — ${questions.length} question(s) (${breakdown}) • Max: ${accTotal} pts. ${nBad ? `⚠ ${plural(nBad, "problem")} found. Click Preview to see ${nBad === 1 ? "it" : "them"}.` : `Click Preview to check it, then save it to ${getCourseShortLabel(getCourse())}.`}`;
+        prev.className = `text-xs border rounded-xl p-3 ${nBad ? "bg-red-50 border-red-300 text-red-900" : "bg-emerald-50 border-emerald-200 text-emerald-900"}`;
+        document.getElementById("pvCsvBtn").disabled = false;
         saveBtn.disabled = false;
       };
 
@@ -11293,7 +11542,35 @@
         document.getElementById("quizCsvFileInput").value = "";
         document.getElementById("csvUploadPreview").classList.add("hidden");
         document.getElementById("saveCsvQuizBtn").disabled = true;
+        document.getElementById("pvCsvBtn").disabled = true;
         showToast(`Saved "${title}" to ${getCourseShortLabel(c)}!`, "success");
+      };
+
+      const on = (id) => document.getElementById(id).checked;
+      document.getElementById("pvCsvBtn").onclick = () => {
+        const d = state.csvParsedQuiz;
+        if (!d) return;
+        openPreview({
+          id: "preview_csv", title: d.title, mode: document.getElementById("csvQuizMode").value, minutes: Number(document.getElementById("csvQuizDuration").value) || 15,
+          questions: d.questions, key: { answers: d.answerKey, points: d.pointKey }, notes: d.notes,
+          shuffleQuestions: on("csvShuffleQ"), shuffleOptions: on("csvShuffleOpt"), oneAtATime: on("csvOneAtATime"), requireGeofence: on("csvRequireGeo")
+        });
+      };
+      document.getElementById("pvManualBtn").onclick = () => {
+        const d = state.manualDraftQuestions;
+        const by = (f) => Object.fromEntries(d.map((x, i) => [String(i), f(x)]));
+        openPreview({
+          id: "preview_manual", title: document.getElementById("manQuizTitle").value.trim() || "Untitled quiz", mode: document.getElementById("manQuizMode").value, minutes: Number(document.getElementById("manDuration").value) || 10,
+          questions: d.map((x) => ({ type: x.type || "mcq", text: x.text, options: x.options, points: x.points, unitHint: x.unitHint, maxEntries: x.maxEntries, map: x.imageData?.map || "" })),
+          key: { answers: by((x) => x.correct), points: by((x) => x.points), model: by((x) => x.model || "") },
+          notes: document.getElementById("manQText").value.trim() ? [{ bad: true, text: 'The question you are typing now is not in the quiz yet. Click "+ Add Question" to include it.' }] : [],
+          shuffleQuestions: on("manShuffleQ"), shuffleOptions: on("manShuffleOpt"), oneAtATime: on("manOneAtATime"), requireGeofence: on("manRequireGeo")
+        }, { images: d.map((x) => x.imageData?.dataUrl) });
+      };
+      document.getElementById("pvWcBtn").onclick = () => {
+        const text = document.getElementById("wcPromptInput").value.trim();
+        if (!text) { showToast("Type a prompt first.", "warn"); document.getElementById("wcPromptInput").focus(); return; }
+        openPreview({ id: "preview_wc", title: "Word cloud", mode: "live", questions: [{ type: "wordcloud", text, maxEntries: Number(document.getElementById("wcMaxEntries").value) || 3, points: 0 }], key: { answers: { 0: "WORDCLOUD" }, points: { 0: 0 } }, notes: [], requireGeofence: on("wcRequireGeo") });
       };
 
       // Manual Quiz Builder (supports Mixed + all 5 question types)
@@ -11901,9 +12178,11 @@
       if (!state.manualDraftQuestions.length) {
         box.innerHTML = "No questions drafted yet.";
         saveBtn.disabled = true;
+        document.getElementById("pvManualBtn").disabled = true;
         return;
       }
       saveBtn.disabled = false;
+      document.getElementById("pvManualBtn").disabled = false;
       box.innerHTML = state.manualDraftQuestions
         .map(
           (q, i) => `
