@@ -593,7 +593,12 @@
               </button>
             </div>
           </div>
-          <button id="pvWcBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">👁 Preview</button>
+          <div id="wcQueue" class="hidden space-y-1.5 text-sm"></div>
+          <div class="flex flex-wrap gap-2">
+            <button id="pvWcBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">👁 Preview</button>
+            <button id="wcAddBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">➕ Add another prompt</button>
+            <button id="wcSaveBtn" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">💾 Save for later</button>
+          </div>
         </div>
 
         <!-- Instant Clickable Diagram / Image Pin Poll Launcher -->
@@ -8244,10 +8249,11 @@
     }
 
     // Before a saved quiz opens to students: stop and show the preview if something would go wrong.
-    async function launchAfterCheck(quizId) {
+    async function launchAfterCheck(quizId, projector = false) {
+      const launch = () => { if (projector) state.openProjectorFor = quizId; return launchQuiz(quizId); };
       const q = state.allQuizzes.find((x) => x.id === quizId);
       const active = q && q.status === "open" && getCourse().activeQuizId === q.id;
-      if (!q || active) return launchQuiz(quizId);
+      if (!q || active) return launch();
       const pics = (q.questions || []).map((qu, i) => i).filter((i) => q.questions[i].type === "hotspot");
       pics.forEach((i) => { const k = hotspotKey(q.id, i); if (hotspotImageCache[k] === "missing") delete hotspotImageCache[k]; });
       await Promise.race([
@@ -8255,8 +8261,8 @@
         new Promise((done) => setTimeout(done, 4000))
       ]);
       const p = savedQuizPreview(q);
-      if (quizProblems(p.questions, p.key, (i) => pvImageState(p, i)).some((x) => x.bad)) openPreview(p, { onLaunch: () => launchQuiz(quizId) });
-      else launchQuiz(quizId);
+      if (quizProblems(p.questions, p.key, (i) => pvImageState(p, i)).some((x) => x.bad)) openPreview(p, { onLaunch: launch });
+      else launch();
     }
 
     let qe = null;
@@ -8729,6 +8735,7 @@
                   ${can("live") || (can("run") && q.mode === "live") ? `<button data-launch-quiz="${escapeHtml(q.id)}" class="launch-quiz-btn text-xs font-semibold bg-soil-700 hover:bg-soil-800 text-white px-3 py-1.5 rounded-lg">
                     ${isActive ? "Focus Live Controls" : "▶ Launch"}
                   </button>` : ""}
+                  ${can("live") && q.mode === "live" && q.status === "draft" ? `<button type="button" data-launch-proj="${escapeHtml(q.id)}" class="text-xs font-semibold bg-sky-700 hover:bg-sky-800 text-white px-3 py-1.5 rounded-lg">🖥️ Launch on projector</button>` : ""}
                   ${can("run") || can("quizzes") ? `<button type="button" data-preview-quiz="${escapeHtml(q.id)}" class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg">👁 Preview</button>` : ""}
                   ${
                     gStats.hasShortAnswers && gradingScope(q.id).allowed
@@ -8776,6 +8783,7 @@
         container.querySelectorAll(".launch-quiz-btn").forEach((b) => {
           b.addEventListener("click", () => launchAfterCheck(b.dataset.launchQuiz));
         });
+        container.querySelectorAll("[data-launch-proj]").forEach((b) => { b.onclick = () => launchAfterCheck(b.dataset.launchProj, true); });
         container.querySelectorAll("[data-preview-quiz]").forEach((b) => { b.onclick = () => openPreview(savedQuizPreview(state.allQuizzes.find((x) => x.id === b.dataset.previewQuiz))); });
         container.querySelectorAll(".grade-quiz-btn").forEach((b) => {
           b.addEventListener("click", () => openSpeedGrader(b.dataset.gradeQuiz));
@@ -9471,6 +9479,7 @@
         patch.questionState = "open";
         patch.timerEndsAt = null;
         if ((q.questions || []).every((qu) => qu.type === "hotspot")) state.showLiveBars = true; // same as launching it straight away
+        if ((q.questions || []).some((qu) => qu.type === "wordcloud")) state.wcHideLive = false;
       } else {
         patch.closesAt = Date.now() + (Number(q.durationMinutes) || 10) * 60 * 1000;
       }
@@ -11081,68 +11090,98 @@
       document.getElementById("liveFeedSessionSelect").onchange = renderLiveFeed;
 
       // Instant Live Word Cloud (Wordle) Launcher
-      async function launchInstantWordCloud(openProjectorImmediately = false) {
-        const c = getCourse();
-        const promptText = document.getElementById("wcPromptInput").value.trim();
-        if (!promptText) {
-          showToast('Type a prompt first (e.g., "What is soil to you?")', "warn");
-          document.getElementById("wcPromptInput").focus();
-          return;
-        }
-        const maxEntries = Number(document.getElementById("wcMaxEntries").value) || 3;
-        const requireGeofence = document.getElementById("wcRequireGeo").checked;
-        const quizId = "quiz_" + Date.now();
-        const shortTitle = promptText.length > 48 ? promptText.slice(0, 48) + "…" : promptText;
+      let wcBusy = false;
+      state.wcQueue = [];
+      const wcEl = (id) => document.getElementById(id);
 
-        await setDoc(doc(db, "quizzes", quizId), {
-          courseId: c.id,
-          createdBy: state.user.uid,
-          title: `Word Cloud: ${shortTitle}`,
-          quizFormat: "wordcloud",
-          mode: "live",
-          durationMinutes: 10,
-          participationPoints: 0,
-          requireGeofence,
-          shuffleQuestions: false,
-          shuffleOptions: false,
-          oneAtATime: false,
-          status: "open",
-          currentQuestionIndex: 0,
-          questionState: "open",
-          timerEndsAt: null,
-          revealedAnswers: {},
-          questions: [
-            {
-              index: 0,
-              type: "wordcloud",
-              text: promptText,
-              maxEntries,
-              options: { A: "", B: "", C: "", D: "" },
-              points: 0
-            }
-          ],
-          createdAtMs: Date.now()
-        });
-        await setDoc(doc(db, "quiz_keys", quizId), { answers: { "0": "WORDCLOUD" }, points: { "0": 0 }, updatedAt: Date.now() });
-        state.wcHideLive = false;
-        await setActiveQuizId(quizId);
-        document.getElementById("wcPromptInput").value = "";
-        showToast("☁️ Live Word Cloud is open! Student answers will appear in real time.", "success");
-        if (openProjectorImmediately) {
-          // The poll may not have loaded yet, so the big screen opens as soon as it has.
-          state.openProjectorFor = quizId;
-          renderActiveQuizController();
+      // The prompts added so far, plus the one being typed. null (with a message) when there are none.
+      function allWcItems() {
+        const text = wcEl("wcPromptInput").value.trim();
+        if (!text && !state.wcQueue.length) {
+          showToast('Type a prompt first, such as "What is soil to you?"', "warn");
+          wcEl("wcPromptInput").focus();
+          return null;
+        }
+        return [...state.wcQueue, ...(text ? [{ text, maxEntries: Number(wcEl("wcMaxEntries").value) || 3 }] : [])];
+      }
+
+      function renderWcQueue() {
+        const box = wcEl("wcQueue");
+        box.classList.toggle("hidden", !state.wcQueue.length);
+        box.innerHTML = `<div class="text-xs text-soil-200">In this word cloud so far:</div>` + state.wcQueue.map((x, i) => `
+          <div class="flex items-center gap-2 bg-slate-950/50 border border-soil-600 rounded-lg px-2.5 py-1.5"><span class="flex-1 min-w-0 truncate">${i + 1}. ${escapeHtml(x.text)}</span><span class="text-xs text-soil-200 shrink-0">up to ${x.maxEntries}</span><button type="button" data-wcq="${i}" class="text-xs text-soil-200 hover:text-white underline shrink-0">Remove</button></div>`).join("");
+        box.querySelectorAll("[data-wcq]").forEach((b) => { b.onclick = () => { state.wcQueue.splice(Number(b.dataset.wcq), 1); renderWcQueue(); }; });
+      }
+
+      async function runWc(live, projector) {
+        if (wcBusy) return;
+        const items = allWcItems();
+        if (!items) return;
+        wcBusy = true;
+        const c = getCourse();
+        const quizId = "quiz_" + Date.now();
+        const first = items[0].text;
+        try {
+          await setDoc(doc(db, "quizzes", quizId), {
+            courseId: c.id,
+            createdBy: state.user.uid,
+            title: `Word Cloud: ${first.length > 48 ? first.slice(0, 48) + "…" : first}${items.length > 1 ? ` (+${items.length - 1} more)` : ""}`,
+            quizFormat: "wordcloud",
+            mode: "live",
+            durationMinutes: 10,
+            participationPoints: 0,
+            requireGeofence: wcEl("wcRequireGeo").checked,
+            shuffleQuestions: false,
+            shuffleOptions: false,
+            oneAtATime: false,
+            status: live ? "open" : "draft",
+            currentQuestionIndex: 0,
+            questionState: live ? "open" : "closed",
+            timerEndsAt: null,
+            revealedAnswers: {},
+            questions: items.map((x, i) => ({ index: i, type: "wordcloud", text: x.text, maxEntries: x.maxEntries, options: { A: "", B: "", C: "", D: "" }, points: 0 })),
+            createdAtMs: Date.now()
+          });
+          const byIdx = (v) => Object.fromEntries(items.map((_, i) => [String(i), v]));
+          try {
+            await setDoc(doc(db, "quiz_keys", quizId), { answers: byIdx("WORDCLOUD"), points: byIdx(0), updatedAt: Date.now() });
+          } catch (err) {
+            await deleteDoc(doc(db, "quizzes", quizId)).catch(() => {});
+            throw err;
+          }
+          if (live) {
+            state.wcHideLive = false;
+            await setActiveQuizId(quizId);
+          }
+          state.wcQueue = [];
+          wcEl("wcPromptInput").value = "";
+          renderWcQueue();
+          showToast(live ? "☁️ Live Word Cloud is open! Student answers will appear in real time." : "Saved. It's in your quiz list below, ready to launch in class.", "success");
+          if (projector) {
+            // The poll may not have loaded yet, so the big screen opens as soon as it has.
+            state.openProjectorFor = quizId;
+            renderActiveQuizController();
+          }
+        } catch (err) {
+          showToast("That didn't work: " + err.message, "error");
+        } finally {
+          wcBusy = false;
         }
       }
 
-      document.getElementById("launchWordCloudBtn").onclick = () => launchInstantWordCloud(false);
-      document.getElementById("launchWordCloudProjBtn").onclick = () => launchInstantWordCloud(true);
-      document.getElementById("wcPromptInput").onkeydown = (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          launchInstantWordCloud(false);
-        }
+      const addWcPrompt = () => {
+        if (!wcEl("wcPromptInput").value.trim()) { showToast("Type a prompt first.", "warn"); wcEl("wcPromptInput").focus(); return; }
+        state.wcQueue = allWcItems();
+        wcEl("wcPromptInput").value = "";
+        wcEl("wcPromptInput").focus();
+        renderWcQueue();
       };
+      wcEl("launchWordCloudBtn").onclick = () => runWc(true, false);
+      wcEl("launchWordCloudProjBtn").onclick = () => runWc(true, true);
+      wcEl("wcSaveBtn").onclick = () => runWc(false, false);
+      wcEl("wcAddBtn").onclick = addWcPrompt;
+      // Enter no longer launches: prompts are now prepared ahead, and a stray Enter would open one to students.
+      wcEl("wcPromptInput").onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };
 
       // Instant Clickable Diagram / Image Pin Poll bindings (stores image in /quiz_images/ & optional Target Zone privately in /quiz_keys/)
       function updateHsInstantTargetRing() {
@@ -11568,9 +11607,10 @@
         }, { images: d.map((x) => x.imageData?.dataUrl) });
       };
       document.getElementById("pvWcBtn").onclick = () => {
-        const text = document.getElementById("wcPromptInput").value.trim();
-        if (!text) { showToast("Type a prompt first.", "warn"); document.getElementById("wcPromptInput").focus(); return; }
-        openPreview({ id: "preview_wc", title: "Word cloud", mode: "live", questions: [{ type: "wordcloud", text, maxEntries: Number(document.getElementById("wcMaxEntries").value) || 3, points: 0 }], key: { answers: { 0: "WORDCLOUD" }, points: { 0: 0 } }, notes: [], requireGeofence: on("wcRequireGeo") });
+        const items = allWcItems();
+        if (!items) return;
+        const by = (v) => Object.fromEntries(items.map((_, i) => [String(i), v]));
+        openPreview({ id: "preview_wc", title: "Word cloud", mode: "live", questions: items.map((x) => ({ type: "wordcloud", text: x.text, maxEntries: x.maxEntries, points: 0 })), key: { answers: by("WORDCLOUD"), points: by(0) }, notes: [], requireGeofence: on("wcRequireGeo") });
       };
 
       // Manual Quiz Builder (supports Mixed + all 5 question types)
